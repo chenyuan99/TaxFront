@@ -1,13 +1,11 @@
 // @vitest-environment node
-import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTaxCore, type TaxCore } from '../../../functions/tax-core/index.mjs';
+import { loadTaxCore, type TaxCore } from '@taxfront/core/node';
 import { estimateWorksheet, newWorksheet, validateWorksheetStep } from './taxWorksheet';
 
 let core: TaxCore;
 beforeAll(async () => {
-    const bytes = await readFile(new URL('../../../functions/tax-core/tax_core.wasm', import.meta.url));
-    core = await createTaxCore(Uint8Array.from(bytes));
+    core = await loadTaxCore();
 });
 
 describe('browser worksheet composition', () => {

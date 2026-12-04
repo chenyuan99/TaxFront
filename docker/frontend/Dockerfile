@@ -5,6 +5,7 @@ WORKDIR /app
 
 # Install dependencies
 COPY package*.json ./
+COPY vendor ./vendor
 RUN npm ci
 
 # Copy source code

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Add 2023 federal rate schedules and deductions, retaining all v0.1.0 APIs.
+- Public browser/Node npm SDK, version-pinned app integration, release CI.
+- NJ and Schedule SE remain supported for 2024–2027.
+- Form 1040 tax-table and filing compatibility remain out of scope.
+
 ## 0.1.0
 
 Initial standalone library release.

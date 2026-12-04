@@ -2,7 +2,7 @@ import { z } from "genkit";
 import { getAI } from "../ai";
 
 import { getTaxCore, amountCents, dollars } from "../taxCore";
-import type { FilingStatus, TaxCore } from "../../tax-core/index.mjs";
+import type { FilingStatus, TaxCore } from "@taxfront/core" with { "resolution-mode": "import" };
 
 function normalizeFilingStatus(status: string): FilingStatus | null {
   const map: Record<string, FilingStatus> = {

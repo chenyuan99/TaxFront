@@ -1,15 +1,23 @@
-name: TaxFront Core release
+name: Release TaxFront Core
 
 on:
+  pull_request:
+    paths:
+      - 'crates/tax-core/**'
+      - 'frontend/vendor/**'
+      - 'functions/vendor/**'
+      - 'frontend/package*.json'
+      - 'functions/package*.json'
+      - 'scripts/verify-tax-core-release.mjs'
+      - '.github/workflows/tax-core-release.yml'
   workflow_dispatch:
     inputs:
-      version:
-        description: Expected taxfront-core version on main
-        required: true
-        type: string
-      publish:
-        description: Publish to crates.io (immutable; requires registry credential)
-        required: true
+      publish_crates:
+        description: Publish taxfront-core 0.2.0 to crates.io
+        type: boolean
+        default: false
+      publish_npm:
+        description: Publish @taxfront/core 0.2.0 to npm
         type: boolean
         default: false
 
@@ -17,56 +25,90 @@ permissions:
   contents: read
 
 concurrency:
-  group: taxfront-core-release
+  group: taxfront-core-v0.2.0-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  RUSTUP_TOOLCHAIN: '1.100.1'
+
 jobs:
-  verify:
-    if: github.ref == 'refs/heads/main'
+  validate:
     runs-on: ubuntu-latest
-    env:
-      RUSTUP_TOOLCHAIN: '1.100.1'
-      EXPECTED_VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Install Rust toolchain and WASM target
+      - name: Install Rust and WASM target
         run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
-      - name: Verify exact package version
-        working-directory: crates/tax-core
+      - name: Native, WASM and release package checks
         run: |
-          actual=$(cargo metadata --locked --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "taxfront-core") | .version')
-          test "$actual" = "$EXPECTED_VERSION"
-      - name: Verify native package
-        working-directory: crates/tax-core
-        run: |
-          cargo test --locked
-          cargo package --locked --list
-          cargo publish --locked --dry-run
-      - name: Verify checked-in WASM and consumer adapter
-        run: |
+          cargo test --locked --manifest-path crates/tax-core/Cargo.toml
+          cargo package --locked --manifest-path crates/tax-core/Cargo.toml
           cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
-          node scripts/sync-tax-core.mjs
+          node crates/tax-core/prepare.mjs
           node --test crates/tax-core/js/index.test.mjs
-          git diff --exit-code -- functions/tax-core/tax_core.wasm
+          node scripts/verify-tax-core-release.mjs
+      - name: Install, build and test both TaxFront consumers
+        run: |
+          npm ci --prefix frontend --ignore-scripts
+          npm test --prefix frontend
+          npm run build --prefix frontend
+          npm ci --prefix functions --ignore-scripts
+          npm test --prefix functions
+          npm run build --prefix functions
+          node -e 'require("./functions/lib/taxCore.js").getTaxCore().then(c => { if (c.ordinaryTaxCents(2025, "single", 4847500n) !== 557850n || c.stateIncomeTaxCents(2026,"NJ","single",10000000n) !== 424375n || c.selfEmploymentTax(2027,10000000n,19230000n).taxCents !== 267815n) throw Error("SDK verification failed"); })'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: taxfront-core-v0.2.0
+          if-no-files-found: error
+          path: |
+            crates/tax-core/target/package/taxfront-core-0.2.0.crate
+            frontend/vendor/taxfront-core-0.2.0.tgz
 
-  publish:
-    if: inputs.publish && github.ref == 'refs/heads/main'
-    needs: verify
+  publish-crates:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_crates
     runs-on: ubuntu-latest
     environment: crates-io
-    env:
-      RUSTUP_TOOLCHAIN: '1.100.1'
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Install Rust toolchain
-        run: rustup toolchain install 1.100.1 --profile minimal
-      - name: Publish verified source
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Authenticate with crates.io trusted publisher
+        id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
+      - name: Publish crate
         working-directory: crates/tax-core
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
-        run: |
-          test -n "$CARGO_REGISTRY_TOKEN" || { echo 'Configure the crates-io environment secret CRATES_IO_TOKEN first.'; exit 1; }
-          cargo publish --locked
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked --registry crates-io
+
+  publish-npm:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_npm
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - name: Publish exact validated npm archive
+        env:
+          # A new package requires a scoped bootstrap token; after first publication
+          # configure trusted publishing and remove this environment secret.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish frontend/vendor/taxfront-core-0.2.0.tgz --access public --provenance --ignore-scripts

@@ -1,8 +1,8 @@
 # TaxFront Core (`taxfront-core`)
 
 A dependency-free Rust library with a browser and Node-compatible WebAssembly interface.
-Version 0.1.0 supports ordinary federal and New Jersey rate-schedule estimates
-and ordinary Schedule SE estimates for tax years 2024–2027. Federal estimates
+Version 0.2.0 supports federal ordinary rate-schedule estimates for 2023–2027
+and retains New Jersey and ordinary Schedule SE estimates for 2024–2027. Federal estimates
 cover all five individual filing statuses. Results are estimates, not return preparation.
 
 Tax year 2026 is generally filed in 2027; tax year 2027 is generally filed in 2028.
@@ -12,7 +12,7 @@ and rounds the final rate-schedule estimate to cents.
 
 ## Native Rust usage
 
-Once 0.1.0 is published, add it with `cargo add taxfront-core`. The library
+Add the published crate with `cargo add taxfront-core`. The library
 import name is deliberately `tax_core` (and the WASM file is still
 `tax_core.wasm`).
 
@@ -48,7 +48,7 @@ A Vite client can load its bytes from an application asset and pass them
 to the same JS adapter that Node uses.
 
 ```js
-import { createTaxCore } from "../../functions/tax-core/index.mjs";
+import { createTaxCore } from "@taxfront/core";
 
 const response = await fetch("/tax_core.wasm");
 if (!response.ok) throw new Error("Could not load the tax engine");
@@ -64,7 +64,16 @@ Tax Table lookup, credits, residency
 and return filing are outside the ordinary federal rate-schedule estimate.
 The final Form 1040 tax calculation may differ.
 
+## npm SDK (v0.2.0)
+
+After publication, use `npm install @taxfront/core@0.2.0`. Import
+`loadTaxCore` from `@taxfront/core/browser` or `@taxfront/core/node`.
+All calculations run locally; the separate federal, state and SE scope remains
+explicit. Native import name `tax_core` and the original WASM ABI are retained.
+
 ## Sources and reference projects
+
+- [IRS Revenue Procedure 2022-38](https://www.irs.gov/pub/irs-drop/rp-22-38.pdf), 2023 federal rates and deductions.
 
 - [IRS Revenue Procedure 2023-34](https://www.irs.gov/pub/irs-drop/rp-23-34.pdf), 2024 rates and deductions.
 - [IRS Revenue Procedure 2024-40](https://www.irs.gov/irb/2024-45_IRB), 2025 rates; base deductions revised by Rev. Proc. 2025-32.
@@ -95,8 +104,8 @@ deductions. Firebase's accountant tools use the same adapter and artifact for
 income estimates, standard deductions, and filing comparisons. Their default
 year remains 2024; other years must be explicitly requested.
 
-The JavaScript adapter and TypeScript declarations live in `functions/tax-core/`
-and are shared directly by both consumers and the native WASM integration tests.
+The applications install the identical v0.2.0 npm release artifact; the legacy
+`functions/tax-core/` entrypoints re-export the installed SDK for compatibility.
 Only the compiled `tax_core.wasm` is generated and checked in so npm builds and
 Firebase packaging work without installing Rust at runtime. Regenerate the
 binary from the repository root using Rust 1.100.1:
