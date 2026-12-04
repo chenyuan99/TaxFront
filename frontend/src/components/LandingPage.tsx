@@ -139,7 +139,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                                     <p className="text-base font-medium text-gray-900">
                                         Start your free trial today. No credit card required.
                                     </p>
-                                    <div className="mt-8 flex gap-x-4">
+                                    <div className="mt-8 flex flex-wrap gap-4">
                                         <Link
                                             to="/register"
                                             className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
@@ -148,10 +148,10 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                                             <ArrowRight className="ml-2 h-5 w-5" />
                                         </Link>
                                         <Link
-                                            to="/demo"
+                                            to="/start"
                                             className="inline-flex items-center px-6 py-3 border border-dark text-base font-medium rounded-md text-dark bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
                                         >
-                                            Live Demo
+                                            Start in browser
                                         </Link>
                                     </div>
                                 </div>
