@@ -4,6 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { mountWasmRoute } from '../test/mountWasmRoute';
 
 const firebaseLoaded = vi.hoisted(() => vi.fn());
+const createWorksheetPdf = vi.hoisted(() => vi.fn());
+vi.mock('../services/taxPdf', () => ({ createWorksheetPdf }));
 vi.mock('../FirebaseApp', () => {
     firebaseLoaded();
     return { default: () => <div>Firebase app shell</div> };
@@ -41,6 +43,31 @@ it('guides a local worksheet from start through review without Firebase or sendi
         expect(container.querySelector('[data-testid=worksheet-total]')?.textContent).toBe('$10,230.75');
         expect(container.textContent).toContain('No forms have been generated or filed.');
         expect(fetchAsset).toHaveBeenCalledTimes(1);
+        expect(createWorksheetPdf).not.toHaveBeenCalled();
+        const makeUrl = vi.fn().mockReturnValue('blob:synthetic-report');
+        const revokeUrl = vi.fn();
+        vi.stubGlobal('URL', class extends URL {
+            static createObjectURL = makeUrl;
+            static revokeObjectURL = revokeUrl;
+        });
+        const downloadLink = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        try {
+            createWorksheetPdf.mockRejectedValueOnce(new Error('PDF engine unavailable'))
+                .mockResolvedValueOnce(Uint8Array.of(37, 80, 68, 70));
+            await click('Download draft worksheet PDF');
+            await waitForRender(() => expect(container.querySelector('main [role=alert]')?.textContent).toContain('Try downloading again'));
+            expect(container.querySelector('[data-testid=worksheet-total]')?.textContent).toBe('$10,230.75');
+            await click('Download draft worksheet PDF');
+            await waitForRender(() => expect(downloadLink).toHaveBeenCalledTimes(1));
+            expect(createWorksheetPdf).toHaveBeenLastCalledWith(expect.objectContaining({
+                year: 2027, statusLabel: 'Single', summary: expect.objectContaining({ total: 1023075n }),
+            }));
+            expect(makeUrl).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/pdf' }));
+            expect(fetchAsset).toHaveBeenCalledTimes(1);
+            await vi.waitFor(() => expect(revokeUrl).toHaveBeenCalledWith('blob:synthetic-report'), { timeout: 2000 });
+        } finally {
+            downloadLink.mockRestore();
+        }
         await click('Back to edit');
         expect(container.querySelector('[data-testid=worksheet-total]')).toBeNull();
         await change('#njIncome', '20000');

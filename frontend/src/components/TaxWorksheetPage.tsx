@@ -3,7 +3,8 @@ import { ArrowRight, CheckCircle2, ShieldCheck, FileText, Calculator, ListChecks
 import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
-import { estimateWorksheet, newWorksheet, validateWorksheetStep, type TaxWorksheet } from '../services/taxWorksheet';
+import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, worksheetLimitations, type TaxWorksheet } from '../services/taxWorksheet';
+import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { PublicTaxLayout } from './PublicTaxLayout';
 
 const steps = ['Tax basics', 'Income', 'Deductions', 'New Jersey', 'Review'];
@@ -53,19 +54,16 @@ function WorksheetEngineStatus({ ready, loadError, onRetry }: Readonly<{
 function WorksheetReview({ draft, result, onEdit, onRestart }: Readonly<{
     draft: Readonly<TaxWorksheet>; result: Result; onEdit: () => void; onRestart: () => void;
 }>) {
+    const summary = worksheetSummary(result);
+    const statusLabel = statuses.find(([value]) => value === draft.filingStatus)?.[1] ?? draft.filingStatus;
     return <>
-        <p className="text-sm text-gray-600 mb-4">Tax year {draft.year} · {statuses.find(([value]) => value === draft.filingStatus)?.[1]}</p>
+        <p className="text-sm text-gray-600 mb-4">Tax year {draft.year} · {statusLabel}</p>
         <dl className="divide-y divide-gray-200">
-            {([
-                ['Ordinary income', result.ordinaryIncome], ['Deductible half of SE tax', result.se.deductibleHalfCents],
-                ['Estimated adjusted gross income', result.agi], ['Federal deduction', result.deduction],
-                ['Federal taxable income', result.taxableIncome], ['Ordinary federal income tax', result.federal],
-                ['Ordinary self-employment tax', result.se.taxCents],
-                ...(result.nj === null ? [] : [['NJ ordinary income tax', result.nj] as const]),
-            ] as [string, bigint][]).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3 text-sm"><dt className="text-gray-700">{label}</dt><dd className="font-semibold tabular-nums text-dark">{formatTaxMoney(value)}</dd></div>)}
+            {summary.rows.map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3 text-sm"><dt className="text-gray-700">{label}</dt><dd className="font-semibold tabular-nums text-dark">{formatTaxMoney(value)}</dd></div>)}
         </dl>
-        <div className="bg-light-bg rounded-xl p-5 mt-5"><p className="text-sm font-semibold text-dark">Combined estimated tax from included components only</p><p data-testid="worksheet-total" className="text-3xl font-bold text-dark mt-2 tabular-nums">{formatTaxMoney(result.federal + result.se.taxCents + (result.nj ?? 0n))}</p></div>
-        <p className="text-xs text-gray-600 mt-4">This is not total return liability. Credits, special rates, additional taxes, withholding, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.</p>
+        <div className="bg-light-bg rounded-xl p-5 mt-5"><p className="text-sm font-semibold text-dark">Combined estimated tax from included components only</p><p data-testid="worksheet-total" className="text-3xl font-bold text-dark mt-2 tabular-nums">{formatTaxMoney(summary.total)}</p></div>
+        <p className="text-xs text-gray-600 mt-4">{worksheetLimitations}</p>
+        <WorksheetPdfDownload year={draft.year} statusLabel={statusLabel} summary={summary} />
         <div className="flex flex-wrap justify-between gap-3 mt-6">
             <button className={secondaryButton} type="button" onClick={onEdit}>Back to edit</button>
             <button className={primaryButton} type="button" onClick={onRestart}>Start over</button>
@@ -134,7 +132,7 @@ function Worksheet() {
                     <div className="grid md:grid-cols-3 gap-4">
                         <section className="bg-white border border-gray-200 rounded-xl p-5"><FileText className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported income</h2><p className="text-sm text-gray-600 mt-2">Ordinary wages, other ordinary taxable income and permitted net self-employment profit or loss for one individual.</p></section>
                         <section className="bg-white border border-gray-200 rounded-xl p-5"><Calculator className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported estimates</h2><p className="text-sm text-gray-600 mt-2">Federal ordinary income tax, basic Schedule SE and New Jersey resident income tax rate schedules, 2024–2027.</p></section>
-                        <section className="bg-white border border-gray-200 rounded-xl p-5"><ListChecks className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Review your figures</h2><p className="text-sm text-gray-600 mt-2">View a calculation breakdown before using official forms. This is an estimate, not a completed filing.</p></section>
+                        <section className="bg-white border border-gray-200 rounded-xl p-5"><ListChecks className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Review your figures</h2><p className="text-sm text-gray-600 mt-2">View a calculation breakdown and download a draft PDF before using official forms. This is an estimate, not a completed filing.</p></section>
                     </div>
                     <aside className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
                         <strong>Before you start:</strong> This first release is for ordinary resident federal estimates, optionally New Jersey. It doesn't calculate credits, capital gains, special deductions, withholding/refunds, other states, or generate or submit a return. Do not enter SSNs or other identifiers. The worksheet is not saved by TaxFront; use Start over to clear it.
