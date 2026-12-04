@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { auth } from '../firebase';
-import { User, LogOut, LayoutDashboard, Briefcase, Bug, Menu, X } from 'lucide-react';
+import { User, LogOut, LayoutDashboard, Briefcase, Bug, Menu, X, FileText } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 
 export function Navbar() {
@@ -15,6 +15,7 @@ export function Navbar() {
         { name: 'Dashboard', href: '/', icon: LayoutDashboard },
         { name: 'Jobs', href: '/jobs', icon: Briefcase },
         { name: 'Calculator', href: '/calculator', icon: null },
+        { name: 'Start worksheet', href: '/start', icon: FileText },
         { name: 'Forms', href: '/forms', icon: null },
     ];
 

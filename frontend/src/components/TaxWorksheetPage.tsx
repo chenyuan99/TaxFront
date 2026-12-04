@@ -1,0 +1,188 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowRight, CheckCircle2, ShieldCheck, FileText, Calculator, ListChecks } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
+import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
+import { estimateWorksheet, newWorksheet, validateWorksheetStep, type TaxWorksheet } from '../services/taxWorksheet';
+import { PublicTaxLayout } from './PublicTaxLayout';
+
+const steps = ['Tax basics', 'Income', 'Deductions', 'New Jersey', 'Review'];
+const statuses: [FilingStatus, string][] = [
+    ['single', 'Single'], ['married_filing_jointly', 'Married filing jointly'],
+    ['married_filing_separately', 'Married filing separately'], ['head_of_household', 'Head of household'],
+    ['qualifying_surviving_spouse', 'Qualifying surviving spouse'],
+];
+const fieldStyle = 'w-full border border-gray-300 rounded-lg py-2.5 px-3 focus:ring-primary focus:border-primary';
+const primaryButton = 'inline-flex items-center justify-center gap-2 rounded-lg bg-dark text-white px-5 py-3 font-semibold hover:bg-dark-hover disabled:opacity-50 disabled:cursor-not-allowed';
+const secondaryButton = 'rounded-lg border border-gray-300 px-4 py-3 text-dark font-medium hover:bg-gray-50';
+
+function MoneyField({ id, label, value, onChange, help }: {
+    id: string; label: string; value: string; onChange: (value: string) => void; help?: string;
+}) {
+    return <div>
+        <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-2">{label} ($)</label>
+        <input id={id} type="text" inputMode="text" autoComplete="off" className={fieldStyle}
+            value={value} placeholder="0.00" onChange={e => onChange(formatTaxInput(e.target.value))}
+            aria-describedby={help ? id + '-help' : undefined} />
+        {help && <p id={id + '-help'} className="text-xs text-gray-600 mt-1">{help}</p>}
+    </div>;
+}
+
+type Result = ReturnType<typeof estimateWorksheet>;
+
+function Worksheet() {
+    const [draft, setDraft] = useState(newWorksheet);
+    const [step, setStep] = useState(-1);
+    const [engine, setEngine] = useState<TaxCore | null>(null);
+    const [loadError, setLoadError] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const [error, setError] = useState('');
+    const [result, setResult] = useState<Result | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        getTaxCore().then(core => { if (active) setEngine(core); })
+            .catch(() => { if (active) setLoadError(true); });
+        return () => { active = false; };
+    }, [attempt]);
+
+    function update<K extends keyof TaxWorksheet>(key: K, value: TaxWorksheet[K]) {
+        setDraft(previous => ({ ...previous, [key]: value }));
+        setError('');
+        setResult(null);
+    }
+
+    function advance(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setError('');
+        if (!engine) return;
+        try {
+            validateWorksheetStep(draft, step);
+            if (step === 3) setResult(estimateWorksheet(engine, draft));
+            setStep(previous => previous + 1);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Check the amounts and try again.');
+        }
+    }
+
+    function restart() {
+        setDraft(newWorksheet());
+        setStep(-1);
+        setResult(null);
+        setError('');
+    }
+
+    const money = (key: 'wages' | 'otherIncome' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'njIncome', label: string, help?: string) =>
+        <MoneyField id={key} label={label} value={draft[key]} onChange={value => update(key, value)} help={help} />;
+
+    return (
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+            <div className="flex flex-wrap items-center gap-2 mb-5 text-sm text-dark">
+                <ShieldCheck aria-hidden="true" className="w-5 h-5 text-primary" />
+                <span className="font-semibold">Private browser workspace</span>
+                <span role="status" className="rounded-full bg-white border border-gray-200 px-3 py-1 text-xs">
+                    Rust + WebAssembly · {engine ? 'Active' : loadError ? 'Unavailable' : 'Loading'}
+                </span>
+            </div>
+            {loadError && <div role="alert" className="p-4 bg-white border border-red-200 rounded-lg mb-4 text-red-700">
+                Could not load the calculation engine. <button className="underline font-semibold" type="button" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>Retry</button>
+            </div>}
+            {step === -1 ? (
+                <div className="space-y-6">
+                    <section className="rounded-2xl bg-dark text-white p-7 md:p-10">
+                        <p className="text-sm font-semibold text-white/80 mb-2">TaxFront · Local tax preparation</p>
+                        <h1 className="text-3xl md:text-4xl font-bold max-w-2xl">Start your tax worksheet</h1>
+                        <p className="mt-4 text-white/90 max-w-2xl">Work through income, deductions and tax estimates in a guided workspace. Your entries stay in this browser session. No account or document upload required.</p>
+                        <button type="button" onClick={() => setStep(0)} disabled={!engine} className="mt-6 bg-white text-dark rounded-lg px-5 py-3 font-semibold inline-flex gap-2 items-center disabled:opacity-50">Start in browser <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
+                    </section>
+                    <div className="grid md:grid-cols-3 gap-4">
+                        <section className="bg-white border border-gray-200 rounded-xl p-5"><FileText className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported income</h2><p className="text-sm text-gray-600 mt-2">Ordinary wages, other ordinary taxable income and permitted net self-employment profit or loss for one individual.</p></section>
+                        <section className="bg-white border border-gray-200 rounded-xl p-5"><Calculator className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported estimates</h2><p className="text-sm text-gray-600 mt-2">Federal ordinary income tax, basic Schedule SE and New Jersey resident income tax rate schedules, 2024–2027.</p></section>
+                        <section className="bg-white border border-gray-200 rounded-xl p-5"><ListChecks className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Review your figures</h2><p className="text-sm text-gray-600 mt-2">View a calculation breakdown before using official forms. This is an estimate, not a completed filing.</p></section>
+                    </div>
+                    <aside className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+                        <strong>Before you start:</strong> This first release is for ordinary resident federal estimates, optionally New Jersey. It doesn't calculate credits, capital gains, special deductions, withholding/refunds, other states, or generate or submit a return. Do not enter SSNs or other identifiers. The worksheet is not saved by TaxFront; use Start over to clear it.
+                    </aside>
+                    <Link to="/calculator" className="text-sm font-semibold text-dark underline">Just want a quick calculation?</Link>
+                </div>
+            ) : (
+                <div className="grid lg:grid-cols-[220px_1fr] gap-6 items-start">
+                    <aside className="bg-white border border-gray-200 rounded-xl p-4">
+                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Your worksheet</p>
+                        <ol aria-label="Worksheet progress" className="space-y-2">
+                            {steps.map((label, index) => <li key={label} aria-current={step === index ? 'step' : undefined}
+                                className={'flex items-center gap-3 p-2 rounded-lg text-sm ' + (step === index ? 'bg-light-bg font-semibold text-dark' : 'text-gray-600')}>
+                                {index < step ? <CheckCircle2 className="w-5 h-5 text-green-700" aria-hidden="true" /> : <span className="w-5 text-center tabular-nums">{index + 1}</span>}
+                                {label}
+                            </li>)}
+                        </ol>
+                    </aside>
+                    <section className="bg-white border border-gray-200 rounded-xl p-6 md:p-8">
+                        <div className="text-xs font-semibold text-gray-500 mb-2">Step {step + 1} of {steps.length}</div>
+                        <h1 className="text-2xl font-bold text-dark mb-5">{steps[step]}</h1>
+                        {step < 4 ? <form onSubmit={advance} noValidate className="space-y-5">
+                            {step === 0 && <>
+                                <label className="block text-sm font-medium text-gray-700">Tax year
+                                    <select className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); }}>
+                                        {[2024, 2025, 2026, 2027].map(year => <option key={year}>{year}</option>)}
+                                    </select>
+                                </label>
+                                <label className="block text-sm font-medium text-gray-700">Federal filing status
+                                    <select className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); }}>
+                                        {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    </select>
+                                </label>
+                                <label className="flex gap-2 items-start text-sm text-gray-700"><input type="checkbox" checked={draft.nj} onChange={e => update('nj', e.target.checked)} className="mt-1" /> Include a New Jersey resident rate-schedule estimate</label>
+                                <p className="text-xs text-gray-600">Federal only otherwise. Confirm filing status and residency independently; this worksheet does not determine eligibility.</p>
+                            </>}
+                            {step === 1 && <>
+                                <p className="text-sm text-gray-600">Enter same-year amounts. Leave a field blank only if it is zero.</p>
+                                {money('wages', 'Federal taxable wages', 'Generally your W-2 Box 1 total.')}
+                                {money('otherIncome', 'Other ordinary taxable income', 'Exclude capital gains, qualified dividends and income subject to special rates.')}
+                                {money('netProfit', 'Net self-employment profit or loss', 'After expenses and any applicable loss limitations. Only one self-employed individual is supported, including on joint estimates.')}
+                                {money('coveredWages', 'Social Security-covered wages of self-employed individual', 'Enter the amount for that individual only; do not include a spouse’s covered wages.')}
+                            </>}
+                            {step === 2 && <>
+                                {money('adjustments', 'Other eligible income adjustments', 'Do not include the deductible half of self-employment tax; the worksheet calculates it once.')}
+                                <fieldset className="space-y-3">
+                                    <legend className="font-semibold text-dark mb-2">Federal deduction</legend>
+                                    <label className="flex gap-2 text-sm"><input type="radio" name="deduction" checked={draft.deductionMode === 'standard'} onChange={() => update('deductionMode', 'standard')} /> Use the published base standard deduction</label>
+                                    {draft.deductionMode === 'standard' && <label className="flex gap-2 items-start text-sm bg-gray-50 p-3 rounded-lg"><input type="checkbox" checked={draft.standardConfirmed} onChange={e => update('standardConfirmed', e.target.checked)} className="mt-1" /> I have confirmed eligibility for the base amount only ({engine && formatTaxMoney(engine.baseStandardDeductionCents(draft.year, draft.filingStatus))}); no dependent, age, blindness or other adjustment is needed.</label>}
+                                    <label className="flex gap-2 text-sm"><input type="radio" name="deduction" checked={draft.deductionMode === 'entered'} onChange={() => update('deductionMode', 'entered')} /> Enter my independently determined eligible deduction</label>
+                                    {draft.deductionMode === 'entered' && money('enteredDeduction', 'Eligible deduction amount')}
+                                </fieldset>
+                            </>}
+                            {step === 3 && (draft.nj ? money('njIncome', 'New Jersey taxable income', 'Use independently computed NJ taxable income after applicable state deductions and exemptions. It is not the federal taxable income above.') : <p className="text-gray-600 text-sm">You selected federal only; no state estimate will be included. Go back to tax basics if you want a New Jersey estimate.</p>)}
+                            {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
+                            <div className="flex flex-wrap justify-between gap-3 pt-4 border-t border-gray-200">
+                                <button type="button" className={secondaryButton} onClick={() => { setError(''); setResult(null); setStep(value => value - 1); }}>Back</button>
+                                <button type="submit" disabled={!engine} className={primaryButton}>{step === 3 ? 'Calculate estimate' : 'Continue'} <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
+                            </div>
+                        </form> : result && <>
+                            <p className="text-sm text-gray-600 mb-4">Tax year {draft.year} · {statuses.find(([value]) => value === draft.filingStatus)?.[1]}</p>
+                            <dl className="divide-y divide-gray-200">
+                                {([
+                                    ['Ordinary income', result.ordinaryIncome], ['Deductible half of SE tax', result.se.deductibleHalfCents],
+                                    ['Estimated adjusted gross income', result.agi], ['Federal deduction', result.deduction],
+                                    ['Federal taxable income', result.taxableIncome], ['Ordinary federal income tax', result.federal],
+                                    ['Ordinary self-employment tax', result.se.taxCents],
+                                    ...(result.nj === null ? [] : [['NJ ordinary income tax', result.nj] as const]),
+                                ] as [string, bigint][]).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3 text-sm"><dt className="text-gray-700">{label}</dt><dd className="font-semibold tabular-nums text-dark">{formatTaxMoney(value)}</dd></div>)}
+                            </dl>
+                            <div className="bg-light-bg rounded-xl p-5 mt-5"><p className="text-sm font-semibold text-dark">Combined estimated tax from included components only</p><p data-testid="worksheet-total" className="text-3xl font-bold text-dark mt-2 tabular-nums">{formatTaxMoney(result.federal + result.se.taxCents + (result.nj ?? 0n))}</p></div>
+                            <p className="text-xs text-gray-600 mt-4">This is not total return liability. Credits, special rates, additional taxes, withholding, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.</p>
+                            <div className="flex flex-wrap justify-between gap-3 mt-6">
+                                <button className={secondaryButton} type="button" onClick={() => { setResult(null); setStep(3); }}>Back to edit</button>
+                                <button className={primaryButton} type="button" onClick={restart}>Start over</button>
+                            </div>
+                        </>}
+                    </section>
+                </div>
+            )}
+        </main>
+    );
+}
+
+export default function TaxWorksheetPage() {
+    return <PublicTaxLayout><Worksheet /></PublicTaxLayout>;
+}

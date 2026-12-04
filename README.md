@@ -9,14 +9,14 @@ TaxFront is an AI-assisted tax document management platform for individual filer
 
 ## Current Architecture
 
-TaxFront has two runtime paths: a **browser-first tax calculator** and the
+TaxFront has two runtime paths: a **browser-first tax worksheet and calculator** and the
 Firebase-backed document management and AI workflow. Both use the same
 deterministic Rust tax engine where tax computation is needed.
 
 ```mermaid
 flowchart TD
     subgraph Browser["Browser — React 18 / TypeScript / Vite / TailwindCSS"]
-        Calculator["Public /calculator"] --> BrowserWasm["Local WASM instance"]
+        Calculator["Public /start and /calculator"] --> BrowserWasm["Local WASM instance"]
         App["Document and AI application"]
     end
     subgraph Cloud["Firebase / Google Cloud"]
@@ -39,7 +39,7 @@ flowchart TD
 
 | Layer | Responsibility |
 | --- | --- |
-| Browser calculator | Public, local federal and New Jersey ordinary income tax estimates and ordinary Schedule SE estimates for tax years 2024–2027. No calculator input is submitted to a calculation server; the route does not initialize Firebase. |
+| Browser worksheet and calculator | Public, guided worksheet and local federal and New Jersey ordinary income tax estimates and ordinary Schedule SE estimates for tax years 2024–2027. No calculator input is submitted to a calculation server; the route does not initialize Firebase. |
 | Shared calculation engine | Dependency-free Rust, integer-cent inputs and outputs, tax-year rules and explicit unsupported-year errors. Compiled WASM and one JS/TypeScript adapter are shared across React and Node. |
 | Firebase application | Authentication, uploads, document status, profiles, jobs, and authenticated callable Functions. |
 | Cloud Functions | Document extraction, accountant/auditor orchestration and semantic field aggregation. Accountant calculation tools call the same WASM engine. |
@@ -52,6 +52,7 @@ other standalone WASM runtimes are not part of the current deployment.
 
 ## Main Capabilities
 
+- Guided [browser tax worksheet](https://taxfront.io/start) with tax basics, income, deductions, optional NJ estimate and review. No account or document upload is required.
 - Browser-local Rust/WASM tax calculators for 2024–2027: federal ordinary income, New Jersey ordinary income, and separate self-employment estimates.
 - Firebase Authentication with separate user and accountant experiences.
 - Direct document upload from the browser to Firebase Storage.
@@ -66,7 +67,7 @@ other standalone WASM runtimes are not part of the current deployment.
 ### Frontend (`frontend/`)
 
 The frontend is a React 18, TypeScript, Vite, TailwindCSS application.
-`frontend/src/App.tsx` routes to either the public calculator or
+`frontend/src/App.tsx` routes to either the public worksheet/calculator or
 `frontend/src/FirebaseApp.tsx`. The latter initializes Firebase through
 `frontend/src/firebase.ts`, uploads documents from dashboard components,
 and calls Cloud Functions through `frontend/src/services/api.ts`.
