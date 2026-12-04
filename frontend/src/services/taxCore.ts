@@ -1,7 +1,7 @@
 import { createTaxCore, type TaxCore } from '../../../functions/tax-core/index.mjs';
 import wasmUrl from '../../../functions/tax-core/tax_core.wasm?url';
 
-export { dollarCents, type FilingStatus, type StateCode, type TaxCore } from '../../../functions/tax-core/index.mjs';
+export { dollarCents, type FilingStatus, type StateCode, type SelfEmploymentTax, type TaxCore } from '../../../functions/tax-core/index.mjs';
 
 let engine: Promise<TaxCore> | undefined;
 

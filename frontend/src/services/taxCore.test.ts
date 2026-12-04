@@ -8,15 +8,16 @@ afterEach(() => vi.unstubAllGlobals());
 describe('browser tax-core loader', () => {
     it('loads real WASM and calculates 2027 ordinary federal tax in exact cents', async () => {
         const bytes = await readFile(new URL('../../../functions/tax-core/tax_core.wasm', import.meta.url));
-        const fetchAsset = vi.fn().mockResolvedValue(new Response(new Uint8Array(bytes)));
+        const fetchAsset = vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValue(new Response(new Uint8Array(bytes)));
         vi.stubGlobal('fetch', fetchAsset);
+        await expect(getTaxCore()).rejects.toThrow('Could not load the tax calculator');
         const core = await getTaxCore();
         expect(core.ordinaryTaxCents(2027, 'single', dollarCents('52025.00'))).toBe(598700n);
         expect(core.ordinaryTaxCents(2026, 'single', dollarCents('50400'))).toBe(580000n);
         expect(core.ordinaryTaxCents(2027, 'single', dollarCents('.05'))).toBe(1n);
         expect(core.marginalRatePercent(2027, 'single', dollarCents('52025.01'))).toBe(22);
         expect(await getTaxCore()).toBe(core);
-        expect(fetchAsset).toHaveBeenCalledTimes(1);
+        expect(fetchAsset).toHaveBeenCalledTimes(2);
     });
 
     it('rejects invalid decimal input without parsing partial values', () => {

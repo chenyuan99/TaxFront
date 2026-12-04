@@ -13,15 +13,31 @@ TaxFront helps you organize documents, review AI-generated findings, and find th
 3. **Run Analyze My Taxes.** The dashboard sends one request for the accountant and auditor reports. The accountant uses your profile filing status when available. The auditor adds the 2024 cross-form checks below. Uploads from other tax years are excluded from this checklist.
 4. **Review official forms.** The Tax Forms Guide uses your confirmed status and saved year to direct you to Form 1040 for citizens and resident aliens or Form 1040-NR for nonresident aliens. If you indicated that you excluded days as an exempt individual, it also links to Form 8843. Choose the IRS revision for your filing year. TaxFront currently links to IRS forms. Filled PDF generation and return submission are outside the current workflow. [IRS prior-year forms](https://www.irs.gov/prior-year-forms-and-instructions)
 
-## Federal tax calculator
+## Browser tax calculators
 
-The standalone calculator uses the shared Rust WebAssembly engine in the
-browser for ordinary federal taxable income and supports tax years 2024–2027.
-Select the tax year and filing status, then enter taxable income after applicable
-deductions. The result is a rate-schedule estimate. The Firebase accountant
-uses the same engine for federal estimates, standard deductions and filing
-comparisons. Existing accountant and auditor filing workflows default to 2024;
-later-year estimates require explicit year selection and same-year inputs.
+Open the [Tax Calculator](https://taxfront-1e142.web.app/calculator). Its public
+route loads the shared Rust WebAssembly engine without initializing Firebase;
+the entered amounts remain in browser memory and are not submitted to a
+calculation server. Each calculator supports tax years 2024–2027.
+
+- **Federal ordinary income tax:** select a year and filing status, then enter
+  federal taxable income after applicable deductions.
+- **New Jersey ordinary income tax:** select New Jersey and enter separately
+  computed NJ taxable income after applicable state deductions and exemptions.
+  No other state is supported. The combined estimate includes ordinary federal
+  and NJ income tax only.
+- **Self-employment tax:** enter the individual’s net business profit (or
+  loss) and Social Security-covered wages. The separate Schedule SE estimate
+  shows net earnings, wage base, Social Security and Medicare components,
+  total and deductible half.
+
+These are rate-schedule estimates, not return liability. State filing
+thresholds, credits, allocation, tax tables, special methods, Additional
+Medicare Tax, and other adjustments are excluded. The deductible half of
+self-employment tax is not automatically applied to the income-tax estimate.
+The Firebase accountant uses the same engine for the supported computations.
+Existing full accountant and auditor filing workflows default to 2024;
+later-year estimates require explicit same-year inputs.
 
 ## Auditor checklist
 

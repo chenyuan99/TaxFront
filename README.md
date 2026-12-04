@@ -9,31 +9,50 @@ TaxFront is an AI-assisted tax document management platform for individual filer
 
 ## Current Architecture
 
-```text
-Browser
-  React 18 + TypeScript + Vite + TailwindCSS
-  Firebase SDK for Auth, Storage, Firestore, callable Functions
-    |
-    v
-Firebase / Google Cloud
-  Firebase Auth             user identity
-  Firebase Storage          uploaded PDFs and images
-  Cloud Firestore           profiles, document metadata, extractedData
-  Firebase Cloud Functions  production API, extraction, agent runtime
-    |
-    v
-Genkit + Gemini 2.5 Flash
-  document extraction
-  accountant and auditor agents
+TaxFront has two runtime paths: a **browser-first tax calculator** and the
+Firebase-backed document management and AI workflow. Both use the same
+deterministic Rust tax engine where tax computation is needed.
 
-Self-hosting
-  Docker Compose builds and serves the frontend behind Nginx
+```mermaid
+flowchart TD
+    subgraph Browser["Browser — React 18 / TypeScript / Vite / TailwindCSS"]
+        Calculator["Public /calculator"] --> BrowserWasm["Local WASM instance"]
+        App["Document and AI application"]
+    end
+    subgraph Cloud["Firebase / Google Cloud"]
+        Auth["Firebase Auth"]
+        Data["Storage + Firestore"]
+        Functions["Cloud Functions — Node 22"]
+        Agents["Genkit + Gemini"]
+        NodeWasm["Accountant WASM instance"]
+    end
+    App --> Auth
+    App --> Data
+    App --> Functions
+    Data -->|New document| Functions
+    Functions --> Agents
+    Functions --> NodeWasm
+    Core["Rust tax-core — crates/tax-core"] --> Artifact["Shared WASM + JS adapter"]
+    Artifact -.-> BrowserWasm
+    Artifact -.-> NodeWasm
 ```
 
-All server-side work runs in the root `functions/` TypeScript Cloud Functions.
+| Layer | Responsibility |
+| --- | --- |
+| Browser calculator | Public, local federal and New Jersey ordinary income tax estimates and ordinary Schedule SE estimates for tax years 2024–2027. No calculator input is submitted to a calculation server; the route does not initialize Firebase. |
+| Shared calculation engine | Dependency-free Rust, integer-cent inputs and outputs, tax-year rules and explicit unsupported-year errors. Compiled WASM and one JS/TypeScript adapter are shared across React and Node. |
+| Firebase application | Authentication, uploads, document status, profiles, jobs, and authenticated callable Functions. |
+| Cloud Functions | Document extraction, accountant/auditor orchestration and semantic field aggregation. Accountant calculation tools call the same WASM engine. |
+| Deployment | Firebase Hosting serves static frontend assets, including WASM. Firebase Cloud Functions remains the production backend. Docker/Nginx is a separate self-hosting configuration. |
+
+The browser route is loaded independently from the Firebase application.
+The checked-in WASM binary is generated from Rust and packaged with the frontend;
+the calculation engine does not require a separate HTTP service. Spin or
+other standalone WASM runtimes are not part of the current deployment.
 
 ## Main Capabilities
 
+- Browser-local Rust/WASM tax calculators for 2024–2027: federal ordinary income, New Jersey ordinary income, and separate self-employment estimates.
 - Firebase Authentication with separate user and accountant experiences.
 - Direct document upload from the browser to Firebase Storage.
 - Firestore-backed document status, summaries, profile data, and extracted fields.
@@ -46,9 +65,27 @@ All server-side work runs in the root `functions/` TypeScript Cloud Functions.
 
 ### Frontend (`frontend/`)
 
-The frontend is a React 18, TypeScript, Vite, TailwindCSS application. It initializes Firebase in `frontend/src/firebase.ts`, routes in `frontend/src/App.tsx`, uploads documents from dashboard components, and calls Cloud Functions through `frontend/src/services/api.ts`.
+The frontend is a React 18, TypeScript, Vite, TailwindCSS application.
+`frontend/src/App.tsx` routes to either the public calculator or
+`frontend/src/FirebaseApp.tsx`. The latter initializes Firebase through
+`frontend/src/firebase.ts`, uploads documents from dashboard components,
+and calls Cloud Functions through `frontend/src/services/api.ts`.
+The calculator loads its JS and WASM assets independently and keeps entered
+tax amounts in browser memory.
 
 Key routes and views include login, registration, dashboard, accountant dashboard, tax calculator, tax forms, jobs, profile, storage test, and static legal/info pages.
+
+### Shared Rust/WASM Tax Core (`crates/tax-core/`)
+
+The native Rust library implements federal ordinary income rate schedules,
+New Jersey Table A/B rate schedules, and ordinary Schedule SE estimates.
+All calculations are estimates, not full tax-return preparation. The frontend
+loads the versioned WASM asset through `frontend/src/services/taxCore.ts`;
+Functions load the same artifact from `functions/tax-core/` using its shared
+adapter. The Rust crate, WASM ABI, and test fixtures are maintained together.
+
+See [tax-core documentation](crates/tax-core/README.md) for supported rules,
+official sources, exclusions, and the reproducible WASM build commands.
 
 ### Production Cloud Functions (`functions/`)
 
@@ -173,6 +210,11 @@ npm run deploy
 Required runtime configuration includes Firebase project credentials and Google AI/Genkit access for Gemini.
 
 ## Docker
+
+> The existing Docker frontend build context needs to include the shared
+> `functions/tax-core/` artifact and adapter from the repository root.
+> The browser WASM build has been verified with Vite and Firebase Hosting's
+> static asset layout; the Docker image has not yet been verified.
 
 ```bash
 docker-compose up --build
