@@ -125,7 +125,7 @@ fn rounding_and_validation() {
         Err(TaxError::UnsupportedYear)
     );
     assert_eq!(
-        base_standard_deduction_cents(2023, Single),
+        base_standard_deduction_cents(2022, Single),
         Err(TaxError::UnsupportedYear)
     );
     assert_eq!(tax_core_ordinary_tax(2027, 99, 100), -2);
@@ -149,4 +149,62 @@ fn historical_rates_and_additional_deductions() {
     );
     assert_eq!(marginal_rate_percent(2027, Single, 5_202_500), Ok(12));
     assert_eq!(marginal_rate_percent(2027, Single, 5_202_501), Ok(22));
+}
+
+#[test]
+fn historical_2023_rate_schedule() {
+    use tax_core::{additional_deduction_cents, SUPPORTED_TAX_YEARS};
+    assert!(SUPPORTED_TAX_YEARS.contains(&2023));
+    for (status, bounds, taxes, deduction, additional) in [
+        (
+            Single,
+            [11_000, 44_725, 95_375, 182_100, 231_250, 578_125],
+            [
+                110_000, 514_700, 1_629_000, 3_710_400, 5_283_200, 17_423_825,
+            ],
+            13_850,
+            1850,
+        ),
+        (
+            MarriedFilingJointly,
+            [22_000, 89_450, 190_750, 364_200, 462_500, 693_750],
+            [
+                220_000, 1_029_400, 3_258_000, 7_420_800, 10_566_400, 18_660_150,
+            ],
+            27_700,
+            1500,
+        ),
+        (
+            MarriedFilingSeparately,
+            [11_000, 44_725, 95_375, 182_100, 231_250, 346_875],
+            [110_000, 514_700, 1_629_000, 3_710_400, 5_283_200, 9_330_075],
+            13_850,
+            1500,
+        ),
+        (
+            HeadOfHousehold,
+            [15_700, 59_850, 95_350, 182_100, 231_250, 578_100],
+            [
+                157_000, 686_800, 1_467_800, 3_549_800, 5_122_600, 17_262_350,
+            ],
+            20_800,
+            1850,
+        ),
+    ] {
+        for (bound, tax) in bounds.into_iter().zip(taxes) {
+            assert_eq!(ordinary_tax_cents(2023, status, bound * 100), Ok(tax));
+        }
+        assert_eq!(
+            base_standard_deduction_cents(2023, status),
+            Ok(deduction * 100)
+        );
+        assert_eq!(
+            additional_deduction_cents(2023, status),
+            Ok(additional * 100)
+        );
+    }
+    assert_eq!(
+        ordinary_tax_cents(2023, QualifyingSurvivingSpouse, 22_000_00),
+        Ok(220_000)
+    );
 }

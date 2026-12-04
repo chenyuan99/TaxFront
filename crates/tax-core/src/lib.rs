@@ -44,6 +44,22 @@ pub enum TaxError {
     InvalidField = -5,
 }
 
+/// Supported federal ordinary-income tax years; state and SE support is separate.
+pub const SUPPORTED_TAX_YEARS: &[u32] = &[2023, 2024, 2025, 2026, 2027];
+
+impl std::fmt::Display for TaxError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::UnsupportedYear => "Unsupported tax year",
+            Self::InvalidFilingStatus => "Invalid filing status",
+            Self::NegativeTaxableIncome => "Taxable income cannot be negative",
+            Self::UnsupportedState => "Unsupported state",
+            Self::InvalidField => "Invalid calculation field",
+        })
+    }
+}
+impl std::error::Error for TaxError {}
+
 /// Apply the ordinary federal income tax rate schedule to taxable income.
 ///
 /// This estimate excludes other taxes, credits, special rates, and IRS Tax Table
@@ -134,6 +150,8 @@ pub fn additional_deduction_cents(year: u32, status: FilingStatus) -> Result<i64
     rules::for_year(year, status)?;
     let unmarried = matches!(status, FilingStatus::Single | FilingStatus::HeadOfHousehold);
     let amount = match (year, unmarried) {
+        (2023, true) => 1850,
+        (2023, false) => 1500,
         (2024, true) => 1950,
         (2024, false) => 1550,
         (2025, true) => 2000,

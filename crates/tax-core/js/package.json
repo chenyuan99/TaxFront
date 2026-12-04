@@ -1,0 +1,54 @@
+{
+  "name": "@taxfront/core",
+  "version": "0.2.0",
+  "description": "Offline federal, New Jersey and self-employment tax rate-schedule estimates",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chenyuan99/TaxFront.git",
+    "directory": "crates/tax-core/js"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "import": "./index.mjs"
+    },
+    "./browser": {
+      "types": "./browser.d.mts",
+      "import": "./browser.mjs"
+    },
+    "./node": {
+      "import": {
+        "types": "./node.d.mts",
+        "default": "./node.mjs"
+      },
+      "require": {
+        "types": "./node.d.cts",
+        "default": "./node.cjs"
+      }
+    },
+    "./taxfront_core.wasm": "./tax_core.wasm",
+    "./tax_core.wasm": "./tax_core.wasm"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.mts",
+    "browser.mjs",
+    "browser.d.mts",
+    "node.mjs",
+    "node.d.mts",
+    "node.cjs",
+    "node.d.cts",
+    "tax_core.wasm",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "prepack": "node ../prepare.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
