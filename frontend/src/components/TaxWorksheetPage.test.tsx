@@ -1,10 +1,7 @@
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { expect, it, vi } from 'vitest';
-import App from '../App';
+import { mountWasmRoute } from '../test/mountWasmRoute';
 
 const firebaseLoaded = vi.hoisted(() => vi.fn());
 vi.mock('../FirebaseApp', () => {
@@ -13,14 +10,7 @@ vi.mock('../FirebaseApp', () => {
 });
 
 it('guides a local worksheet from start through review without Firebase or sending input', async () => {
-    const bytes = await readFile(resolve('../functions/tax-core/tax_core.wasm'));
-    const fetchAsset = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => Uint8Array.from(bytes).buffer });
-    vi.stubGlobal('fetch', fetchAsset);
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    window.history.replaceState({}, '', '/start');
-    const container = document.createElement('div');
-    document.body.append(container);
-    const root = createRoot(container);
+    const { container, fetchAsset, waitForRender, cleanup } = await mountWasmRoute('/start');
     const findButton = (label: string) => Array.from(container.querySelectorAll<HTMLButtonElement>('main button')).find(b => b.textContent?.trim() === label)!;
     const click = async (label: string) => act(async () => findButton(label).click());
     const change = async (selector: string, value: string) => {
@@ -28,11 +18,7 @@ it('guides a local worksheet from start through review without Firebase or sendi
         await act(async () => { input.value = value; Simulate.change(input); });
     };
     try {
-        await act(async () => root.render(<App />));
-        await vi.waitFor(async () => {
-            await act(async () => { await vi.dynamicImportSettled(); });
-            expect(findButton('Start in browser')?.disabled).toBe(false);
-        }, { timeout: 10_000 });
+        await waitForRender(() => expect(findButton('Start in browser')?.disabled).toBe(false));
         expect(firebaseLoaded).not.toHaveBeenCalled();
         await click('Start in browser');
         await change('main select', '2027');
@@ -66,9 +52,6 @@ it('guides a local worksheet from start through review without Firebase or sendi
         expect(firebaseLoaded).not.toHaveBeenCalled();
         expect(fetchAsset).toHaveBeenCalledTimes(1);
     } finally {
-        await act(async () => root.unmount());
-        container.remove();
-        window.history.replaceState({}, '', '/');
-        vi.unstubAllGlobals();
+        await cleanup();
     }
 }, 15_000);
