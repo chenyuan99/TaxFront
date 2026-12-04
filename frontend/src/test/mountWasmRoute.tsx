@@ -10,16 +10,16 @@ export async function mountWasmRoute(path: string) {
     const bytes = await readFile(resolve('../functions/tax-core/tax_core.wasm'));
     const fetchAsset = vi.fn().mockResolvedValue({
         ok: true,
-        arrayBuffer: async () => Uint8Array.from(bytes).buffer,
+        arrayBuffer: () => Promise.resolve(Uint8Array.from(bytes).buffer),
     });
     const originalUrl = window.location.pathname + window.location.search + window.location.hash;
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
 
-    async function cleanup() {
+    function cleanup() {
         try {
-            await act(async () => root.unmount());
+            act(() => root.unmount());
         } finally {
             container.remove();
             window.history.replaceState({}, '', originalUrl);
@@ -30,7 +30,7 @@ export async function mountWasmRoute(path: string) {
     // Coverage instrumentation can slow lazy imports. Flush Suspense and
     // scheduled WASM updates inside act before checking the rendered state.
     const waitForRender = (assertion: () => void) => vi.waitFor(async () => {
-        await act(async () => { await vi.dynamicImportSettled(); });
+        await act(() => vi.dynamicImportSettled());
         assertion();
     }, { timeout: 10_000, interval: 50 });
 
@@ -38,10 +38,13 @@ export async function mountWasmRoute(path: string) {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     window.history.replaceState({}, '', path);
     try {
-        await act(async () => root.render(<App />));
+        await act(() => {
+            root.render(<App />);
+            return vi.dynamicImportSettled();
+        });
         return { container, fetchAsset, waitForRender, cleanup };
     } catch (error) {
-        await cleanup();
+        cleanup();
         throw error;
     }
 }

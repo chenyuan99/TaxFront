@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Footer } from './Footer';
 import { CookieBanner } from './CookieBanner';
 
-export function PublicTaxLayout({ children }: { children: ReactNode }) {
+export function PublicTaxLayout({ children }: Readonly<{ children: ReactNode }>) {
     return (
         <div className="min-h-screen bg-gray-50">
             <header className="bg-white border-b border-gray-200">

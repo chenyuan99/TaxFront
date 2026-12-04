@@ -20,6 +20,7 @@ it('guides a local worksheet from start through review without Firebase or sendi
     try {
         await waitForRender(() => expect(findButton('Start in browser')?.disabled).toBe(false));
         expect(firebaseLoaded).not.toHaveBeenCalled();
+        expect(container.querySelector('main output')?.textContent).toContain('Rust + WebAssembly · Active');
         await click('Start in browser');
         await change('main select', '2027');
         await act(async () => container.querySelector<HTMLInputElement>('main input[type=checkbox]')!.click());
@@ -52,6 +53,6 @@ it('guides a local worksheet from start through review without Firebase or sendi
         expect(firebaseLoaded).not.toHaveBeenCalled();
         expect(fetchAsset).toHaveBeenCalledTimes(1);
     } finally {
-        await cleanup();
+        cleanup();
     }
 }, 15_000);

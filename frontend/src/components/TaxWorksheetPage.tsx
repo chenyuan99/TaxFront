@@ -16,9 +16,9 @@ const fieldStyle = 'w-full border border-gray-300 rounded-lg py-2.5 px-3 focus:r
 const primaryButton = 'inline-flex items-center justify-center gap-2 rounded-lg bg-dark text-white px-5 py-3 font-semibold hover:bg-dark-hover disabled:opacity-50 disabled:cursor-not-allowed';
 const secondaryButton = 'rounded-lg border border-gray-300 px-4 py-3 text-dark font-medium hover:bg-gray-50';
 
-function MoneyField({ id, label, value, onChange, help }: {
+function MoneyField({ id, label, value, onChange, help }: Readonly<{
     id: string; label: string; value: string; onChange: (value: string) => void; help?: string;
-}) {
+}>) {
     return <div>
         <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-2">{label} ($)</label>
         <input id={id} type="text" inputMode="text" autoComplete="off" className={fieldStyle}
@@ -29,6 +29,50 @@ function MoneyField({ id, label, value, onChange, help }: {
 }
 
 type Result = ReturnType<typeof estimateWorksheet>;
+
+function WorksheetEngineStatus({ ready, loadError, onRetry }: Readonly<{
+    ready: boolean; loadError: boolean; onRetry: () => void;
+}>) {
+    let status = 'Loading';
+    if (loadError) status = 'Unavailable';
+    if (ready) status = 'Active';
+    return <>
+        <div className="flex flex-wrap items-center gap-2 mb-5 text-sm text-dark">
+            <ShieldCheck aria-hidden="true" className="w-5 h-5 text-primary" />
+            <span className="font-semibold">Private browser workspace</span>
+            <output className="rounded-full bg-white border border-gray-200 px-3 py-1 text-xs">
+                Rust + WebAssembly · {status}
+            </output>
+        </div>
+        {loadError && <div role="alert" className="p-4 bg-white border border-red-200 rounded-lg mb-4 text-red-700">
+            Could not load the calculation engine. <button className="underline font-semibold" type="button" onClick={onRetry}>Retry</button>
+        </div>}
+    </>;
+}
+
+function WorksheetReview({ draft, result, onEdit, onRestart }: Readonly<{
+    draft: Readonly<TaxWorksheet>; result: Result; onEdit: () => void; onRestart: () => void;
+}>) {
+    return <>
+        <p className="text-sm text-gray-600 mb-4">Tax year {draft.year} · {statuses.find(([value]) => value === draft.filingStatus)?.[1]}</p>
+        <dl className="divide-y divide-gray-200">
+            {([
+                ['Ordinary income', result.ordinaryIncome], ['Deductible half of SE tax', result.se.deductibleHalfCents],
+                ['Estimated adjusted gross income', result.agi], ['Federal deduction', result.deduction],
+                ['Federal taxable income', result.taxableIncome], ['Ordinary federal income tax', result.federal],
+                ['Ordinary self-employment tax', result.se.taxCents],
+                ...(result.nj === null ? [] : [['NJ ordinary income tax', result.nj] as const]),
+            ] as [string, bigint][]).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3 text-sm"><dt className="text-gray-700">{label}</dt><dd className="font-semibold tabular-nums text-dark">{formatTaxMoney(value)}</dd></div>)}
+        </dl>
+        <div className="bg-light-bg rounded-xl p-5 mt-5"><p className="text-sm font-semibold text-dark">Combined estimated tax from included components only</p><p data-testid="worksheet-total" className="text-3xl font-bold text-dark mt-2 tabular-nums">{formatTaxMoney(result.federal + result.se.taxCents + (result.nj ?? 0n))}</p></div>
+        <p className="text-xs text-gray-600 mt-4">This is not total return liability. Credits, special rates, additional taxes, withholding, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.</p>
+        <div className="flex flex-wrap justify-between gap-3 mt-6">
+            <button className={secondaryButton} type="button" onClick={onEdit}>Back to edit</button>
+            <button className={primaryButton} type="button" onClick={onRestart}>Start over</button>
+        </div>
+
+    </>;
+}
 
 function Worksheet() {
     const [draft, setDraft] = useState(newWorksheet);
@@ -77,16 +121,8 @@ function Worksheet() {
 
     return (
         <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-            <div className="flex flex-wrap items-center gap-2 mb-5 text-sm text-dark">
-                <ShieldCheck aria-hidden="true" className="w-5 h-5 text-primary" />
-                <span className="font-semibold">Private browser workspace</span>
-                <span role="status" className="rounded-full bg-white border border-gray-200 px-3 py-1 text-xs">
-                    Rust + WebAssembly · {engine ? 'Active' : loadError ? 'Unavailable' : 'Loading'}
-                </span>
-            </div>
-            {loadError && <div role="alert" className="p-4 bg-white border border-red-200 rounded-lg mb-4 text-red-700">
-                Could not load the calculation engine. <button className="underline font-semibold" type="button" onClick={() => { setLoadError(false); setAttempt(value => value + 1); }}>Retry</button>
-            </div>}
+            <WorksheetEngineStatus ready={engine !== null} loadError={loadError}
+                onRetry={() => { setLoadError(false); setAttempt(value => value + 1); }} />
             {step === -1 ? (
                 <div className="space-y-6">
                     <section className="rounded-2xl bg-dark text-white p-7 md:p-10">
@@ -122,16 +158,18 @@ function Worksheet() {
                         <h1 className="text-2xl font-bold text-dark mb-5">{steps[step]}</h1>
                         {step < 4 ? <form onSubmit={advance} noValidate className="space-y-5">
                             {step === 0 && <>
-                                <label className="block text-sm font-medium text-gray-700">Tax year
-                                    <select className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); }}>
+                                <div>
+                                    <label htmlFor="worksheet-year" className="block text-sm font-medium text-gray-700">Tax year</label>
+                                    <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); }}>
                                         {[2024, 2025, 2026, 2027].map(year => <option key={year}>{year}</option>)}
                                     </select>
-                                </label>
-                                <label className="block text-sm font-medium text-gray-700">Federal filing status
-                                    <select className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); }}>
+                                </div>
+                                <div>
+                                    <label htmlFor="worksheet-status" className="block text-sm font-medium text-gray-700">Federal filing status</label>
+                                    <select id="worksheet-status" className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); }}>
                                         {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                     </select>
-                                </label>
+                                </div>
                                 <label className="flex gap-2 items-start text-sm text-gray-700"><input type="checkbox" checked={draft.nj} onChange={e => update('nj', e.target.checked)} className="mt-1" /> Include a New Jersey resident rate-schedule estimate</label>
                                 <p className="text-xs text-gray-600">Federal only otherwise. Confirm filing status and residency independently; this worksheet does not determine eligibility.</p>
                             </>}
@@ -158,24 +196,8 @@ function Worksheet() {
                                 <button type="button" className={secondaryButton} onClick={() => { setError(''); setResult(null); setStep(value => value - 1); }}>Back</button>
                                 <button type="submit" disabled={!engine} className={primaryButton}>{step === 3 ? 'Calculate estimate' : 'Continue'} <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
                             </div>
-                        </form> : result && <>
-                            <p className="text-sm text-gray-600 mb-4">Tax year {draft.year} · {statuses.find(([value]) => value === draft.filingStatus)?.[1]}</p>
-                            <dl className="divide-y divide-gray-200">
-                                {([
-                                    ['Ordinary income', result.ordinaryIncome], ['Deductible half of SE tax', result.se.deductibleHalfCents],
-                                    ['Estimated adjusted gross income', result.agi], ['Federal deduction', result.deduction],
-                                    ['Federal taxable income', result.taxableIncome], ['Ordinary federal income tax', result.federal],
-                                    ['Ordinary self-employment tax', result.se.taxCents],
-                                    ...(result.nj === null ? [] : [['NJ ordinary income tax', result.nj] as const]),
-                                ] as [string, bigint][]).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3 text-sm"><dt className="text-gray-700">{label}</dt><dd className="font-semibold tabular-nums text-dark">{formatTaxMoney(value)}</dd></div>)}
-                            </dl>
-                            <div className="bg-light-bg rounded-xl p-5 mt-5"><p className="text-sm font-semibold text-dark">Combined estimated tax from included components only</p><p data-testid="worksheet-total" className="text-3xl font-bold text-dark mt-2 tabular-nums">{formatTaxMoney(result.federal + result.se.taxCents + (result.nj ?? 0n))}</p></div>
-                            <p className="text-xs text-gray-600 mt-4">This is not total return liability. Credits, special rates, additional taxes, withholding, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.</p>
-                            <div className="flex flex-wrap justify-between gap-3 mt-6">
-                                <button className={secondaryButton} type="button" onClick={() => { setResult(null); setStep(3); }}>Back to edit</button>
-                                <button className={primaryButton} type="button" onClick={restart}>Start over</button>
-                            </div>
-                        </>}
+                        </form> : result && <WorksheetReview draft={draft} result={result}
+                            onEdit={() => { setResult(null); setStep(3); }} onRestart={restart} />}
                     </section>
                 </div>
             )}

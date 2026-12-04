@@ -21,6 +21,6 @@ it('opens the public calculator without loading the Firebase application', async
         await waitForRender(() => expect(container.textContent).toContain('Firebase app shell'));
         expect(firebaseLoaded).toHaveBeenCalledTimes(1);
     } finally {
-        await cleanup();
+        cleanup();
     }
 }, 15_000);
