@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { createTaxCore, dollarCents } from "./index.mjs";
+import { createTaxCore, dollarCents } from "../../../functions/tax-core/index.mjs";
 
 const wasm = await readFile(new URL(
   "../target/wasm32-unknown-unknown/release/tax_core.wasm",

@@ -44,7 +44,7 @@ jobs:
         run: |
           node scripts/build-tax-core.mjs
           node --test crates/tax-core/js/index.test.mjs
-          git diff --exit-code -- functions/tax-core
+          git diff --exit-code -- functions/tax-core/tax_core.wasm
       - name: Install Functions dependencies
         run: npm ci --prefix functions
       - name: Test and build Firebase consumer

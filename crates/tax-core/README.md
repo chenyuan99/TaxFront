@@ -24,7 +24,7 @@ A Vite client can load its bytes from an application asset and pass them
 to the same JS adapter that Node uses.
 
 ```js
-import { createTaxCore } from "./js/index.mjs";
+import { createTaxCore } from "../../functions/tax-core/index.mjs";
 
 const response = await fetch("/tax_core.wasm");
 if (!response.ok) throw new Error("Could not load the tax engine");
@@ -71,8 +71,9 @@ deductions. Firebase's accountant tools use the same adapter and artifact for
 income estimates, standard deductions, and filing comparisons. Their default
 year remains 2024; other years must be explicitly requested.
 
-The generated files in `functions/tax-core/` are checked in so npm builds and
-Firebase packaging work without installing Rust at runtime. Regenerate them
-from the repository root with `node scripts/build-tax-core.mjs` using Rust
-1.100.1 and the `wasm32-unknown-unknown` target. The WASM and adapter are
-shared by both consumers.
+The JavaScript adapter and TypeScript declarations live in `functions/tax-core/`
+and are shared directly by both consumers and the native WASM integration tests.
+Only the compiled `tax_core.wasm` is generated and checked in so npm builds and
+Firebase packaging work without installing Rust at runtime. Regenerate the
+binary from the repository root with `node scripts/build-tax-core.mjs` using
+Rust 1.100.1 and the `wasm32-unknown-unknown` target.
