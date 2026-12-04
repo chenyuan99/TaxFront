@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { createTaxCore, dollarCents } from "./index.mjs";
+
+const wasm = await readFile(new URL(
+  "../target/wasm32-unknown-unknown/release/tax_core.wasm",
+  import.meta.url,
+));
+const core = await createTaxCore(wasm);
+
+test("WASM matches published rate schedules", () => {
+  assert.equal(core.ordinaryTaxCents(2027, "single", 5_202_500n), 598_700n);
+  assert.equal(core.ordinaryTaxCents(2027, "single", 5_202_600n), 598_722n);
+  assert.equal(core.ordinaryTaxCents(2026, "married_filing_jointly", 10_080_000n), 1_160_000n);
+  assert.equal(core.baseStandardDeductionCents(2027, "head_of_household"), 2_492_500n);
+  assert.equal(core.baseStandardDeductionCents(2026, "single"), 1_610_000n);
+  assert.equal(core.ordinaryTaxCents(2027, "single", 5n), 1n);
+  assert.equal(core.additionalDeductionCents(2027, "single"), 210_000n);
+  assert.equal(core.marginalRatePercent(2027, "single", 5_202_501n), 22);
+  assert.equal(dollarCents("0.05"), 5n);
+  assert.throws(() => dollarCents("2.001"));
+});
+
+test("invalid inputs fail before unsafe coercion or calculation", () => {
+  assert.throws(() => core.ordinaryTaxCents(2028, "single", 100n), /Unsupported tax year/);
+  assert.throws(() => core.ordinaryTaxCents(2027, "unknown", 100n), /Invalid filing status/);
+  assert.throws(() => core.ordinaryTaxCents(2027, "single", 100), /bigint/);
+  assert.throws(() => core.ordinaryTaxCents(2027, "single", -1n), /range/);
+  assert.throws(() => core.ordinaryTaxCents(2027, "single", 2n ** 63n), /range/);
+  assert.throws(() => core.ordinaryTaxCents(2027 + 2 ** 32, "single", 0n), /Invalid tax year/);
+});
