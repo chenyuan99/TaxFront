@@ -1,22 +1,46 @@
-# TaxFront tax-core
+# TaxFront Core (`taxfront-core`)
 
 A dependency-free Rust library with a browser and Node-compatible WebAssembly interface.
-The first release implements **ordinary federal income tax rate-schedule estimates**
-for tax years 2024–2027, across all five individual filing statuses.
+Version 0.1.0 supports ordinary federal and New Jersey rate-schedule estimates
+and ordinary Schedule SE estimates for tax years 2024–2027. Federal estimates
+cover all five individual filing statuses. Results are estimates, not return preparation.
 
 Tax year 2026 is generally filed in 2027; tax year 2027 is generally filed in 2028.
 Consumers must pass the year explicitly. Amounts cross the API as integer cents
 (`i64` in Rust, `bigint` in JavaScript). The engine uses exact intermediates
 and rounds the final rate-schedule estimate to cents.
 
+## Native Rust usage
+
+Once 0.1.0 is published, add it with `cargo add taxfront-core`. The library
+import name is deliberately `tax_core` (and the WASM file is still
+`tax_core.wasm`).
+
+```rust
+use tax_core::{ordinary_tax_cents, FilingStatus};
+
+fn main() {
+    let estimate = ordinary_tax_cents(2027, FilingStatus::Single, 5_202_500)
+        .expect("supported year and taxable income");
+    assert_eq!(estimate, 598_700);
+}
+```
+
+This uses $52,025 of **already computed taxable ordinary income**, not gross
+income, and returns $5,987.00. No personal data, network connection or external
+service is required. The crate does not prepare, transmit or file tax returns.
+
 ## Build and test
+
+Native builds and tests work from the published crate. The JavaScript integration
+and WASM synchronization steps below require the full TaxFront checkout.
 
 ```sh
 cd crates/tax-core
 rustup target add wasm32-unknown-unknown
 cargo test --locked
 cargo build --release --locked --target wasm32-unknown-unknown
-node --test js/index.test.mjs
+node --test js/index.test.mjs # TaxFront repository only: shared JS adapter
 ```
 
 The compiled artifact is `target/wasm32-unknown-unknown/release/tax_core.wasm`.

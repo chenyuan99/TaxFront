@@ -1,0 +1,72 @@
+name: TaxFront Core release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Expected taxfront-core version on main
+        required: true
+        type: string
+      publish:
+        description: Publish to crates.io (immutable; requires registry credential)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taxfront-core-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+      EXPECTED_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Rust toolchain and WASM target
+        run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+      - name: Verify exact package version
+        working-directory: crates/tax-core
+        run: |
+          actual=$(cargo metadata --locked --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "taxfront-core") | .version')
+          test "$actual" = "$EXPECTED_VERSION"
+      - name: Verify native package
+        working-directory: crates/tax-core
+        run: |
+          cargo test --locked
+          cargo package --locked --list
+          cargo publish --locked --dry-run
+      - name: Verify checked-in WASM and consumer adapter
+        run: |
+          cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
+          node scripts/sync-tax-core.mjs
+          node --test crates/tax-core/js/index.test.mjs
+          git diff --exit-code -- functions/tax-core/tax_core.wasm
+
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: crates-io
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Publish verified source
+        working-directory: crates/tax-core
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          test -n "$CARGO_REGISTRY_TOKEN" || { echo 'Configure the crates-io environment secret CRATES_IO_TOKEN first.'; exit 1; }
+          cargo publish --locked

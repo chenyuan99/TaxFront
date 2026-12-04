@@ -1,11 +1,19 @@
 [package]
-name = "tax-core"
+name = "taxfront-core"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Year-specific US federal, NJ, and self-employment tax estimates for TaxFront"
+description = "Year-specific US federal, New Jersey, and self-employment tax estimates in integer cents"
+repository = "https://github.com/chenyuan99/TaxFront"
+homepage = "https://taxfront.io/"
+readme = "README.md"
+keywords = ["tax", "finance", "us-tax", "wasm"]
+categories = ["finance", "wasm"]
+include = ["src/**", "tests/**", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [lib]
+# Preserve the native import name and existing tax_core.wasm artifact.
+name = "tax_core"
 crate-type = ["rlib", "cdylib"]
 
 [profile.release]

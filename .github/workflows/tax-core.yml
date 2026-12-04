@@ -40,6 +40,11 @@ jobs:
       - name: Test native tax calculations
         working-directory: crates/tax-core
         run: cargo test --locked
+      - name: Check publishable Rust package
+        working-directory: crates/tax-core
+        run: |
+          cargo package --locked --list
+          cargo package --locked
       - name: Rebuild and test WASM
         run: |
           cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
