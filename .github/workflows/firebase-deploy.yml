@@ -6,6 +6,8 @@ on:
     paths:
       - 'frontend/**'
       - 'functions/**'
+      - 'crates/tax-core/**'
+      - 'scripts/sync-tax-core.mjs'
       - 'firebase.json'
       - '.github/workflows/firebase-deploy.yml'
   workflow_dispatch:
@@ -52,6 +54,9 @@ jobs:
 
       - name: Build functions
         run: npm run build --prefix functions
+
+      - name: Test functions
+        run: npm test --prefix functions
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2

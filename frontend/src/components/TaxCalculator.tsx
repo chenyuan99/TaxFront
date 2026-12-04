@@ -1,57 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { dollarCents, getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
 import { Calculator, DollarSign, Percent, RefreshCw } from 'lucide-react';
-
-interface TaxBracket {
-    min: number;
-    max: number | null;
-    rate: number;
-}
 
 interface StateTax {
     name: string;
     rate: number;
     type: 'flat' | 'progressive';
-    brackets?: TaxBracket[];
 }
 
 export function TaxCalculator() {
     const [income, setIncome] = useState<string>('');
-    const [filingStatus, setFilingStatus] = useState<string>('single');
+    const [filingStatus, setFilingStatus] = useState<FilingStatus>('single');
+    const [taxYear, setTaxYear] = useState(2026);
+    const [engine, setEngine] = useState<TaxCore | null>(null);
+    const [error, setError] = useState('');
+    const [loadError, setLoadError] = useState('');
     const [selectedState, setSelectedState] = useState<string>('');
     const [calculatedTax, setCalculatedTax] = useState<number | null>(null);
     const [stateTax, setStateTax] = useState<number | null>(null);
     const [effectiveRate, setEffectiveRate] = useState<number | null>(null);
     const [stateEffectiveRate, setStateEffectiveRate] = useState<number | null>(null);
 
-    const taxBrackets: Record<string, TaxBracket[]> = {
-        single: [
-            { min: 0, max: 11000, rate: 10 },
-            { min: 11001, max: 44725, rate: 12 },
-            { min: 44726, max: 95375, rate: 22 },
-            { min: 95376, max: 182100, rate: 24 },
-            { min: 182101, max: 231250, rate: 32 },
-            { min: 231251, max: 578125, rate: 35 },
-            { min: 578126, max: null, rate: 37 }
-        ],
-        joint: [
-            { min: 0, max: 22000, rate: 10 },
-            { min: 22001, max: 89450, rate: 12 },
-            { min: 89451, max: 190750, rate: 22 },
-            { min: 190751, max: 364200, rate: 24 },
-            { min: 364201, max: 462500, rate: 32 },
-            { min: 462501, max: 693750, rate: 35 },
-            { min: 693751, max: null, rate: 37 }
-        ],
-        head: [
-            { min: 0, max: 15700, rate: 10 },
-            { min: 15701, max: 59850, rate: 12 },
-            { min: 59851, max: 95350, rate: 22 },
-            { min: 95351, max: 182100, rate: 24 },
-            { min: 182101, max: 231250, rate: 32 },
-            { min: 231251, max: 578100, rate: 35 },
-            { min: 578101, max: null, rate: 37 }
-        ]
-    };
+    useEffect(() => {
+        let active = true;
+        getTaxCore().then(core => {
+            if (active) setEngine(core);
+        }).catch(() => {
+            if (active) setLoadError('Tax calculator could not load. Refresh to try again.');
+        });
+        return () => { active = false; };
+    }, []);
 
     const stateTaxes: Record<string, StateTax> = {
         CA: { name: 'California', rate: 13.3, type: 'progressive' },
@@ -66,48 +44,35 @@ export function TaxCalculator() {
         VA: { name: 'Virginia', rate: 5.75, type: 'progressive' },
     };
 
+    const clearResults = () => {
+        setCalculatedTax(null);
+        setStateTax(null);
+        setEffectiveRate(null);
+        setStateEffectiveRate(null);
+        setError('');
+    };
+
     const calculateTax = () => {
-        const incomeNum = parseFloat(income.replace(/,/g, ''));
-        if (isNaN(incomeNum)) return;
-
-        // Calculate Federal Tax
-        let totalTax = 0;
-        const brackets = taxBrackets[filingStatus];
-        const bracketDetails: { rate: number; amount: number }[] = [];
-
-        brackets.forEach((bracket) => {
-            const taxableInBracket = Math.min(
-                incomeNum > bracket.min ? incomeNum - bracket.min : 0,
-                bracket.max ? bracket.max - bracket.min : incomeNum - bracket.min
-            );
-
-            if (taxableInBracket > 0) {
-                const taxInBracket = (taxableInBracket * bracket.rate) / 100;
-                totalTax += taxInBracket;
-                bracketDetails.push({ rate: bracket.rate, amount: taxInBracket });
-            }
-        });
-
-        // Calculate State Tax
-        let totalStateTax = 0;
-        if (selectedState && stateTaxes[selectedState]) {
-            const stateTaxInfo = stateTaxes[selectedState];
-            if (stateTaxInfo.type === 'flat') {
-                totalStateTax = (incomeNum * stateTaxInfo.rate) / 100;
-            } else {
-                // Simplified progressive calculation for states
-                totalStateTax = (incomeNum * stateTaxInfo.rate) / 100;
-            }
+        if (!engine) return;
+        try {
+            const cents = dollarCents(income.replace(/,/g, ''));
+            const incomeNum = Number(cents) / 100;
+            const totalTax = Number(engine.ordinaryTaxCents(taxYear, filingStatus, cents)) / 100;
+            const totalStateTax = selectedState ? incomeNum * stateTaxes[selectedState].rate / 100 : 0;
+            setCalculatedTax(totalTax);
+            setStateTax(Math.round(totalStateTax * 100) / 100);
+            setEffectiveRate(incomeNum > 0 ? Math.round(totalTax / incomeNum * 1000) / 10 : 0);
+            setStateEffectiveRate(incomeNum > 0 ? Math.round(totalStateTax / incomeNum * 1000) / 10 : 0);
+            setError('');
+        } catch (err) {
+            clearResults();
+            setError(err instanceof Error ? err.message : 'Unable to calculate tax');
         }
-
-        setCalculatedTax(Math.round(totalTax));
-        setStateTax(Math.round(totalStateTax));
-        setEffectiveRate(Math.round((totalTax / incomeNum) * 1000) / 10);
-        setStateEffectiveRate(Math.round((totalStateTax / incomeNum) * 1000) / 10);
     };
 
     const formatCurrency = (value: string) => {
-        const number = value.replace(/[^\d.]/g, '');
+        const number = value.replace(/,/g, '');
+        if (!/^\d*(?:\.\d{0,2})?$/.test(number)) return value;
         const parts = number.split('.');
         parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         return parts.join('.');
@@ -115,13 +80,13 @@ export function TaxCalculator() {
 
     const handleIncomeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
+        clearResults();
         setIncome(formatCurrency(value));
     };
 
     const reset = () => {
         setIncome('');
-        setCalculatedTax(null);
-        setEffectiveRate(null);
+        clearResults();
     };
 
     return (
@@ -136,17 +101,27 @@ export function TaxCalculator() {
                     <div className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
+                                <label htmlFor="tax-year" className="block text-sm font-medium text-gray-700 mb-2">Tax Year</label>
+                                <select id="tax-year" value={taxYear}
+                                    onChange={e => { clearResults(); setTaxYear(Number(e.target.value)); }}
+                                    className="w-full border border-gray-300 rounded-md py-2 px-3">
+                                    {[2024, 2025, 2026, 2027].map(year => <option key={year} value={year}>{year}</option>)}
+                                </select>
+                            </div>
+                            <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Filing Status
                                 </label>
                                 <select
                                     value={filingStatus}
-                                    onChange={(e) => setFilingStatus(e.target.value)}
+                                    onChange={(e) => { clearResults(); setFilingStatus(e.target.value as FilingStatus); }}
                                     className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
                                 >
                                     <option value="single">Single</option>
-                                    <option value="joint">Married Filing Jointly</option>
-                                    <option value="head">Head of Household</option>
+                                    <option value="married_filing_jointly">Married Filing Jointly</option>
+                                    <option value="married_filing_separately">Married Filing Separately</option>
+                                    <option value="head_of_household">Head of Household</option>
+                                    <option value="qualifying_surviving_spouse">Qualifying Surviving Spouse</option>
                                 </select>
                             </div>
 
@@ -156,7 +131,7 @@ export function TaxCalculator() {
                                 </label>
                                 <select
                                     value={selectedState}
-                                    onChange={(e) => setSelectedState(e.target.value)}
+                                    onChange={(e) => { clearResults(); setSelectedState(e.target.value); }}
                                     className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
                                 >
                                     <option value="">Select a state</option>
@@ -170,13 +145,15 @@ export function TaxCalculator() {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label htmlFor="taxable-income" className="block text-sm font-medium text-gray-700 mb-2">
                                 Annual Taxable Income
                             </label>
                             <div className="relative">
                                 <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                                 <input
+                                    id="taxable-income"
                                     type="text"
+                                    inputMode="decimal"
                                     value={income}
                                     onChange={handleIncomeChange}
                                     placeholder="0.00"
@@ -188,9 +165,11 @@ export function TaxCalculator() {
                         <div className="flex space-x-4">
                             <button
                                 onClick={calculateTax}
-                                className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                disabled={!engine}
+                                aria-busy={!engine && !loadError}
+                                className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                             >
-                                Calculate Tax
+                                {engine ? "Calculate Tax" : loadError ? "Unavailable" : "Loading calculator…"}
                             </button>
                             <button
                                 onClick={reset}
@@ -201,10 +180,12 @@ export function TaxCalculator() {
                             </button>
                         </div>
 
+                        {(error || loadError) && <p role="alert" className="text-sm text-red-600">{error || loadError}</p>}
+
                         {calculatedTax !== null && (
                             <div className="mt-8 space-y-6">
                                 <div className="bg-gray-50 rounded-lg p-6">
-                                    <h2 className="text-lg font-semibold text-gray-900 mb-4">Federal Tax Summary</h2>
+                                    <h2 className="text-lg font-semibold text-gray-900 mb-4">Federal Tax Summary · {taxYear}</h2>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
                                             <h3 className="text-sm font-medium text-gray-500">Estimated Federal Tax</h3>
@@ -224,7 +205,7 @@ export function TaxCalculator() {
 
                                 {selectedState && stateTax !== null && (
                                     <div className="bg-gray-50 rounded-lg p-6">
-                                        <h2 className="text-lg font-semibold text-gray-900 mb-4">State Tax Summary</h2>
+                                        <h2 className="text-lg font-semibold text-gray-900 mb-4">State Tax Summary (rough estimate)</h2>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div>
                                                 <h3 className="text-sm font-medium text-gray-500">Estimated State Tax</h3>
@@ -246,7 +227,7 @@ export function TaxCalculator() {
                                 )}
 
                                 <div className="bg-white border border-gray-200 rounded-lg p-6">
-                                    <h2 className="text-lg font-semibold text-gray-900 mb-4">Total Tax Burden</h2>
+                                    <h2 className="text-lg font-semibold text-gray-900 mb-4">Combined estimate</h2>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
                                             <h3 className="text-sm font-medium text-gray-500">Total Estimated Tax</h3>
@@ -267,16 +248,16 @@ export function TaxCalculator() {
                                 </div>
 
                                 <div className="text-sm space-y-2">
-                                    <p className="text-gray-900">
+                                    <div className="text-gray-900">
                                         <span className="font-semibold">Federal Tax Notes:</span>
                                         <ul className="list-disc pl-5 mt-1 space-y-1">
-                                            <li>Based on 2024 federal tax brackets</li>
-                                            <li>Calculations assume standard deduction</li>
-                                            <li>Does not include credits or additional deductions</li>
+                                            <li>Based on {taxYear} ordinary federal income tax rate schedules</li>
+                                            <li>Enter taxable income after applicable deductions. No deduction is applied again.</li>
+                                            <li>Excludes credits, special tax rates, other taxes and IRS Tax Table rounding</li>
                                         </ul>
-                                    </p>
+                                    </div>
                                     {selectedState && (
-                                        <p className="text-gray-900">
+                                        <div className="text-gray-900">
                                             <span className="font-semibold">State Tax Notes:</span>
                                             <ul className="list-disc pl-5 mt-1 space-y-1">
                                                 <li>
@@ -284,10 +265,10 @@ export function TaxCalculator() {
                                                         ? `${stateTaxes[selectedState].name} has a flat tax rate of ${stateTaxes[selectedState].rate}%`
                                                         : `${stateTaxes[selectedState].name} has a progressive tax system with rates up to ${stateTaxes[selectedState].rate}%`}
                                                 </li>
-                                                <li>Local taxes and special assessments are not included</li>
+                                                <li>State estimates use existing unversioned rates applied to taxable income. Progressive state brackets and state deductions are not modeled.</li>
                                                 <li>Actual rates may vary based on specific circumstances</li>
                                             </ul>
-                                        </p>
+                                        </div>
                                     )}
                                 </div>
                             </div>

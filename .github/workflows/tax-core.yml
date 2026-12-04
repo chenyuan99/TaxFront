@@ -1,0 +1,55 @@
+name: Rust tax core
+
+on:
+  push:
+    paths:
+      - 'crates/tax-core/**'
+      - 'functions/tax-core/**'
+      - 'functions/src/taxCore.ts'
+      - 'functions/src/tools/taxCalc.ts'
+      - 'functions/test/taxCalc.test.ts'
+      - 'scripts/sync-tax-core.mjs'
+      - '.github/workflows/tax-core.yml'
+  pull_request:
+    paths:
+      - 'crates/tax-core/**'
+      - 'functions/tax-core/**'
+      - 'functions/src/taxCore.ts'
+      - 'functions/src/tools/taxCalc.ts'
+      - 'functions/test/taxCalc.test.ts'
+      - 'scripts/sync-tax-core.mjs'
+      - '.github/workflows/tax-core.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - name: Install Rust toolchain and WASM target
+        run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+      - name: Test native tax calculations
+        working-directory: crates/tax-core
+        run: cargo test --locked
+      - name: Rebuild and test WASM
+        run: |
+          cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
+          node scripts/sync-tax-core.mjs
+          node --test crates/tax-core/js/index.test.mjs
+          git diff --exit-code -- functions/tax-core/tax_core.wasm
+      - name: Install Functions dependencies
+        run: npm ci --ignore-scripts --prefix functions
+      - name: Test and build Firebase consumer
+        run: |
+          npm test --prefix functions
+          npm run build --prefix functions
+          node -e 'require("./functions/lib/taxCore.js").getTaxCore().then(core => { if (core.ordinaryTaxCents(2027, "single", 5202500n) !== 598700n) throw new Error("Incorrect compiled Functions result"); })'

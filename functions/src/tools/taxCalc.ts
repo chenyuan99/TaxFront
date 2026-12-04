@@ -1,44 +1,42 @@
 import { z } from "genkit";
 import { getAI } from "../ai";
 
-// 2024 tax brackets: [upperBound, rate]
-const BRACKETS_2024: Record<string, Array<[number, number]>> = {
-  single: [[11600, 0.1], [47150, 0.12], [100525, 0.22], [191950, 0.24], [243725, 0.32], [609350, 0.35], [Infinity, 0.37]],
-  married_filing_jointly: [[23200, 0.1], [94300, 0.12], [201050, 0.22], [383900, 0.24], [487450, 0.32], [731200, 0.35], [Infinity, 0.37]],
-  married_filing_separately: [[11600, 0.1], [47150, 0.12], [100525, 0.22], [191950, 0.24], [243725, 0.32], [365600, 0.35], [Infinity, 0.37]],
-  head_of_household: [[16550, 0.1], [63100, 0.12], [100500, 0.22], [191950, 0.24], [243700, 0.32], [609350, 0.35], [Infinity, 0.37]],
-};
-
-const STANDARD_DEDUCTIONS_2024: Record<string, number> = {
-  single: 14600,
-  married_filing_jointly: 29200,
-  married_filing_separately: 14600,
-  head_of_household: 21900,
-};
+import { getTaxCore, amountCents, dollars } from "../taxCore";
+import type { FilingStatus, TaxCore } from "../../tax-core/index.mjs";
 
 const SS_WAGE_BASE_2024 = 168600;
 
-function normalizeFilingStatus(status: string): string | null {
-  const map: Record<string, string> = {
+function normalizeFilingStatus(status: string): FilingStatus | null {
+  const map: Record<string, FilingStatus> = {
     single: "single", s: "single",
-    mfj: "married_filing_jointly", "married filing jointly": "married_filing_jointly", married_filing_jointly: "married_filing_jointly", jointly: "married_filing_jointly",
+    mfj: "married_filing_jointly", "married filing jointly": "married_filing_jointly", married_filing_jointly: "married_filing_jointly", joint: "married_filing_jointly", jointly: "married_filing_jointly",
     mfs: "married_filing_separately", "married filing separately": "married_filing_separately", married_filing_separately: "married_filing_separately", separately: "married_filing_separately",
-    hoh: "head_of_household", "head of household": "head_of_household", head_of_household: "head_of_household",
+    hoh: "head_of_household", "head of household": "head_of_household", head_of_household: "head_of_household", head: "head_of_household",
+    qss: "qualifying_surviving_spouse", "qualifying surviving spouse": "qualifying_surviving_spouse", qualifying_surviving_spouse: "qualifying_surviving_spouse",
   };
   return map[status.trim().toLowerCase()] ?? null;
 }
 
-function computeTaxFromBrackets(taxableIncome: number, brackets: Array<[number, number]>): number {
-  let tax = 0;
-  let prevUpper = 0;
-  for (const [upper, rate] of brackets) {
-    if (taxableIncome <= 0) break;
-    const band = Math.min(taxableIncome, upper - prevUpper);
-    tax += band * rate;
-    taxableIncome -= band;
-    prevUpper = upper;
-  }
-  return Math.round(tax * 100) / 100;
+function estimate(core: TaxCore, year: number, filingStatus: FilingStatus, income: bigint, deductions: bigint) {
+  if (deductions < 0n) throw new RangeError("Deductions cannot be negative");
+  const standard = core.baseStandardDeductionCents(year, filingStatus);
+  const actual = deductions > standard ? deductions : standard;
+  const taxable = income > actual ? income - actual : 0n;
+  const tax = core.ordinaryTaxCents(year, filingStatus, taxable);
+  return {
+    filingStatus,
+    income: dollars(income),
+    deductionUsed: dollars(actual),
+    usedStandardDeduction: actual === standard,
+    taxableIncome: dollars(taxable),
+    estimatedTax: dollars(tax),
+    taxCents: tax,
+    marginalRatePct: core.marginalRatePercent(year, filingStatus, taxable),
+  };
+}
+
+function taxError(error: unknown) {
+  return { status: "error", message: error instanceof RangeError ? error.message : "Tax calculation unavailable" };
 }
 
 let _tools: ReturnType<typeof buildTaxCalcTools> | null = null;
@@ -49,59 +47,64 @@ function buildTaxCalcTools() {
   const calculateFederalTax = ai.defineTool(
     {
       name: "calculate_federal_tax",
-      description: "Estimate 2024 federal income tax liability given gross income, filing status, optional itemized deductions, and additional income.",
+      description: "Estimate ordinary federal income tax using the selected tax year (2024–2027). Assumes the taxpayer is eligible for the base standard deduction.",
       inputSchema: z.object({
+        taxYear: z.number().int().optional().default(2024).describe("Tax year 2024, 2025, 2026 or 2027; default 2024"),
         grossIncome: z.number().describe("Total wages, salaries, and ordinary income"),
         filingStatus: z.string().describe("single | married_filing_jointly | married_filing_separately | head_of_household"),
         deductions: z.number().optional().default(0).describe("Itemized deductions (0 = use standard deduction)"),
-        additionalIncome: z.number().optional().default(0).describe("Interest, dividends, capital gains, etc."),
+        additionalIncome: z.number().optional().default(0).describe("Additional ordinary income, excluding amounts subject to special rates"),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ grossIncome, filingStatus, deductions = 0, additionalIncome = 0 }) => {
+    async ({ grossIncome, filingStatus, deductions = 0, additionalIncome = 0, taxYear = 2024 }) => {
       const status = normalizeFilingStatus(filingStatus);
       if (!status) return { status: "error", message: `Unknown filing status: '${filingStatus}'` };
-
-      const brackets = BRACKETS_2024[status];
-      const stdDeduction = STANDARD_DEDUCTIONS_2024[status];
-      const actualDeduction = Math.max(deductions, stdDeduction);
-      const totalIncome = grossIncome + additionalIncome;
-      const taxableIncome = Math.max(0, totalIncome - actualDeduction);
-      const estimatedTax = computeTaxFromBrackets(taxableIncome, brackets);
-
-      let marginalRate = 0;
-      for (const [upper, rate] of brackets) {
-        if (taxableIncome <= upper) { marginalRate = rate; break; }
+      try {
+        const core = await getTaxCore();
+        const result = estimate(core, taxYear, status, amountCents(grossIncome) + amountCents(additionalIncome), amountCents(deductions));
+        return {
+          status: "ok", taxYear, filingStatus: status, grossIncome, additionalIncome,
+          totalIncome: result.income, deductionUsed: result.deductionUsed,
+          usedStandardDeduction: result.usedStandardDeduction,
+          taxableIncome: result.taxableIncome, estimatedFederalTax: result.estimatedTax,
+          effectiveRatePct: result.income > 0 ? Math.round(result.estimatedTax / result.income * 10000) / 100 : 0,
+          marginalRatePct: result.marginalRatePct,
+          note: "Ordinary income rate-schedule estimate; assumes base standard deduction eligibility. Excludes IRS Tax Table rounding, special rates, AMT, NIIT, credits, phase-outs and state tax.",
+        };
+      } catch (error) {
+        return taxError(error);
       }
-
-      return {
-        status: "ok", taxYear: 2024, filingStatus: status,
-        grossIncome, additionalIncome, totalIncome,
-        deductionUsed: actualDeduction, usedStandardDeduction: actualDeduction === stdDeduction,
-        taxableIncome, estimatedFederalTax: estimatedTax,
-        effectiveRatePct: totalIncome > 0 ? Math.round((estimatedTax / totalIncome) * 10000) / 100 : 0,
-        marginalRatePct: marginalRate * 100,
-        note: "Simplified estimate. Does not account for AMT, NIIT, credits, phase-outs, or state taxes.",
-      };
     }
   );
 
   const getStandardDeduction = ai.defineTool(
     {
       name: "get_standard_deduction",
-      description: "Return the 2024 standard deduction for a given filing status, including additional amounts for age 65+ or blindness.",
+      description: "Return the published base and age/blindness standard deduction amounts for 2024–2027.",
       inputSchema: z.object({
         filingStatus: z.string(),
-        age65OrBlindCount: z.number().optional().default(0).describe("Number of qualifying conditions (age 65+ or blind per person)"),
+        taxYear: z.number().int().optional().default(2024),
+        age65OrBlindCount: z.number().int().min(0).max(4).optional().default(0).describe("Number of qualifying conditions (age 65+ or blind per person)"),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ filingStatus, age65OrBlindCount = 0 }) => {
+    async ({ filingStatus, age65OrBlindCount = 0, taxYear = 2024 }) => {
       const status = normalizeFilingStatus(filingStatus);
       if (!status) return { status: "error", message: `Unknown filing status: '${filingStatus}'` };
-      const base = STANDARD_DEDUCTIONS_2024[status];
-      const additional = 1550 * age65OrBlindCount;
-      return { status: "ok", taxYear: 2024, filingStatus: status, baseStandardDeduction: base, additionalForAgeOrBlindness: additional, totalStandardDeduction: base + additional };
+      if (age65OrBlindCount > (status === "married_filing_jointly" ? 4 : 2)) {
+        return { status: "error", message: "Too many age or blindness conditions for filing status" };
+      }
+      try {
+        const core = await getTaxCore();
+        const base = core.baseStandardDeductionCents(taxYear, status);
+        const additional = core.additionalDeductionCents(taxYear, status) * BigInt(age65OrBlindCount);
+        return { status: "ok", taxYear, filingStatus: status, baseStandardDeduction: dollars(base),
+          additionalForAgeOrBlindness: dollars(additional), totalStandardDeduction: dollars(base + additional),
+          note: "Published amounts assuming eligibility; dependent limitations and separate senior deductions are outside this lookup." };
+      } catch (error) {
+        return taxError(error);
+      }
     }
   );
 
@@ -183,37 +186,36 @@ function buildTaxCalcTools() {
   const compareFilingScenarios = ai.defineTool(
     {
       name: "compare_filing_scenarios",
-      description: "Compare Married Filing Jointly vs Married Filing Separately tax liability to find which produces a lower bill.",
+      description: "Compare ordinary federal income tax rate-schedule estimates for joint versus separate filing in tax years 2024–2027.",
       inputSchema: z.object({
+        taxYear: z.number().int().optional().default(2024),
         spouse1Income: z.number(),
         spouse2Income: z.number(),
         totalDeductions: z.number().optional().default(0),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ spouse1Income, spouse2Income, totalDeductions = 0 }) => {
-      function compute(status: string, income: number, deductions: number) {
-        const s = normalizeFilingStatus(status)!;
-        const brackets = BRACKETS_2024[s];
-        const std = STANDARD_DEDUCTIONS_2024[s];
-        const deductionUsed = Math.max(deductions, std);
-        const taxable = Math.max(0, income - deductionUsed);
-        return { filingStatus: s, income, deductionUsed, taxableIncome: taxable, estimatedTax: computeTaxFromBrackets(taxable, brackets) };
+    async ({ spouse1Income, spouse2Income, totalDeductions = 0, taxYear = 2024 }) => {
+      try {
+        const core = await getTaxCore();
+        const income1 = amountCents(spouse1Income);
+        const income2 = amountCents(spouse2Income);
+        const deductions = amountCents(totalDeductions);
+        const { taxCents: joint, ...mfj } = estimate(core, taxYear, "married_filing_jointly", income1 + income2, deductions);
+        const { taxCents: spouse1Tax, ...mfs1 } = estimate(core, taxYear, "married_filing_separately", income1, deductions / 2n);
+        const { taxCents: spouse2Tax, ...mfs2 } = estimate(core, taxYear, "married_filing_separately", income2, deductions - deductions / 2n);
+        const combined = spouse1Tax + spouse2Tax;
+        return {
+          status: "ok", taxYear,
+          marriedFilingJointly: mfj,
+          marriedFilingSeparately: { spouse1: mfs1, spouse2: mfs2, combinedTax: dollars(combined) },
+          taxDifferenceMFJMinusMFS: dollars(joint - combined),
+          lowerTaxOption: joint <= combined ? "married_filing_jointly" : "married_filing_separately",
+          note: "Simplified comparison assumes both spouses qualify for base standard deductions or split itemized deductions equally. It excludes credits and other filing-status restrictions.",
+        };
+      } catch (error) {
+        return taxError(error);
       }
-
-      const mfj = compute("married_filing_jointly", spouse1Income + spouse2Income, totalDeductions);
-      const mfs1 = compute("married_filing_separately", spouse1Income, totalDeductions / 2);
-      const mfs2 = compute("married_filing_separately", spouse2Income, totalDeductions / 2);
-      const mfsCombined = Math.round((mfs1.estimatedTax + mfs2.estimatedTax) * 100) / 100;
-
-      return {
-        status: "ok", taxYear: 2024,
-        marriedFilingJointly: mfj,
-        marriedFilingSeparately: { spouse1: mfs1, spouse2: mfs2, combinedTax: mfsCombined },
-        taxDifferenceMFJMinusMFS: Math.round((mfj.estimatedTax - mfsCombined) * 100) / 100,
-        lowerTaxOption: mfj.estimatedTax <= mfsCombined ? "married_filing_jointly" : "married_filing_separately",
-        note: "MFS disqualifies EITC, education credits, child care credit. Lower tax alone may not make MFS the right choice.",
-      };
     }
   );
 
