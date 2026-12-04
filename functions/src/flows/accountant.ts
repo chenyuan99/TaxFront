@@ -42,6 +42,7 @@ export async function runAccountantAgent(db: Firestore, input: AccountantInput):
       taxTools.calculateFederalTax,
       taxTools.getStandardDeduction,
       taxTools.estimateSelfEmploymentTax,
+      taxTools.estimateStateIncomeTax,
       taxTools.identifyApplicableCredits,
       taxTools.compareFilingScenarios,
       acctTools.buildTaxSummary,

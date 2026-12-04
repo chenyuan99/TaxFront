@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { dollarCents, getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
+import { dollarCents, getTaxCore, type FilingStatus, type StateCode, type TaxCore } from '../services/taxCore';
 import { Calculator, DollarSign, Percent, RefreshCw } from 'lucide-react';
 
-interface StateTax {
-    name: string;
-    rate: number;
-    type: 'flat' | 'progressive';
-}
+const stateNames: Record<StateCode, string> = {
+    NJ: 'New Jersey',
+};
 
 export function TaxCalculator() {
     const [income, setIncome] = useState<string>('');
@@ -15,7 +13,8 @@ export function TaxCalculator() {
     const [engine, setEngine] = useState<TaxCore | null>(null);
     const [error, setError] = useState('');
     const [loadError, setLoadError] = useState('');
-    const [selectedState, setSelectedState] = useState<string>('');
+    const [selectedState, setSelectedState] = useState<StateCode | ''>('');
+    const [stateIncome, setStateIncome] = useState('');
     const [calculatedTax, setCalculatedTax] = useState<number | null>(null);
     const [stateTax, setStateTax] = useState<number | null>(null);
     const [effectiveRate, setEffectiveRate] = useState<number | null>(null);
@@ -31,19 +30,6 @@ export function TaxCalculator() {
         return () => { active = false; };
     }, []);
 
-    const stateTaxes: Record<string, StateTax> = {
-        CA: { name: 'California', rate: 13.3, type: 'progressive' },
-        NY: { name: 'New York', rate: 10.9, type: 'progressive' },
-        TX: { name: 'Texas', rate: 0, type: 'flat' },
-        FL: { name: 'Florida', rate: 0, type: 'flat' },
-        IL: { name: 'Illinois', rate: 4.95, type: 'flat' },
-        MA: { name: 'Massachusetts', rate: 5, type: 'flat' },
-        NJ: { name: 'New Jersey', rate: 10.75, type: 'progressive' },
-        PA: { name: 'Pennsylvania', rate: 3.07, type: 'flat' },
-        WA: { name: 'Washington', rate: 0, type: 'flat' },
-        VA: { name: 'Virginia', rate: 5.75, type: 'progressive' },
-    };
-
     const clearResults = () => {
         setCalculatedTax(null);
         setStateTax(null);
@@ -58,11 +44,13 @@ export function TaxCalculator() {
             const cents = dollarCents(income.replace(/,/g, ''));
             const incomeNum = Number(cents) / 100;
             const totalTax = Number(engine.ordinaryTaxCents(taxYear, filingStatus, cents)) / 100;
-            const totalStateTax = selectedState ? incomeNum * stateTaxes[selectedState].rate / 100 : 0;
+            const stateCents = selectedState ? dollarCents(stateIncome.replace(/,/g, '')) : 0n;
+            const stateIncomeNum = Number(stateCents) / 100;
+            const totalStateTax = selectedState ? Number(engine.stateIncomeTaxCents(taxYear, selectedState, filingStatus, stateCents)) / 100 : 0;
             setCalculatedTax(totalTax);
-            setStateTax(Math.round(totalStateTax * 100) / 100);
+            setStateTax(selectedState ? totalStateTax : null);
             setEffectiveRate(incomeNum > 0 ? Math.round(totalTax / incomeNum * 1000) / 10 : 0);
-            setStateEffectiveRate(incomeNum > 0 ? Math.round(totalStateTax / incomeNum * 1000) / 10 : 0);
+            setStateEffectiveRate(stateIncomeNum > 0 ? Math.round(totalStateTax / stateIncomeNum * 1000) / 10 : 0);
             setError('');
         } catch (err) {
             clearResults();
@@ -86,6 +74,7 @@ export function TaxCalculator() {
 
     const reset = () => {
         setIncome('');
+        setStateIncome('');
         clearResults();
     };
 
@@ -103,16 +92,20 @@ export function TaxCalculator() {
                             <div>
                                 <label htmlFor="tax-year" className="block text-sm font-medium text-gray-700 mb-2">Tax Year</label>
                                 <select id="tax-year" value={taxYear}
-                                    onChange={e => { clearResults(); setTaxYear(Number(e.target.value)); }}
+                                    onChange={e => {
+                                        clearResults();
+                                        setTaxYear(Number(e.target.value));
+                                    }}
                                     className="w-full border border-gray-300 rounded-md py-2 px-3">
                                     {[2024, 2025, 2026, 2027].map(year => <option key={year} value={year}>{year}</option>)}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                <label htmlFor="filing-status" className="block text-sm font-medium text-gray-700 mb-2">
                                     Filing Status
                                 </label>
                                 <select
+                                    id="filing-status"
                                     value={filingStatus}
                                     onChange={(e) => { clearResults(); setFilingStatus(e.target.value as FilingStatus); }}
                                     className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
@@ -126,27 +119,30 @@ export function TaxCalculator() {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    State of Residence
+                                <label htmlFor="state-of-residence" className="block text-sm font-medium text-gray-700 mb-2">
+                                    State of Residence (optional)
                                 </label>
                                 <select
+                                    id="state-of-residence"
                                     value={selectedState}
-                                    onChange={(e) => { clearResults(); setSelectedState(e.target.value); }}
+                                    onChange={(e) => { clearResults(); setStateIncome(''); setSelectedState(e.target.value as StateCode | ''); }}
                                     className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
                                 >
-                                    <option value="">Select a state</option>
-                                    {Object.entries(stateTaxes).map(([code, info]) => (
-                                        <option key={code} value={code}>
-                                            {info.name}
-                                        </option>
-                                    ))}
+                                    <option value="">Federal only</option>
+                                    {(Object.entries(stateNames) as [StateCode, string][]).map(([code, name]) => {
+                                        const supported = engine?.supportsStateTax(taxYear, code);
+                                        return <option key={code} value={code} disabled={!supported}>
+                                            {name}{engine && !supported ? ' (year unavailable)' : ''}
+                                        </option>;
+                                    })}
                                 </select>
+                                <p className="mt-1 text-sm text-gray-500">State tax estimates currently support New Jersey only.</p>
                             </div>
                         </div>
 
                         <div>
                             <label htmlFor="taxable-income" className="block text-sm font-medium text-gray-700 mb-2">
-                                Annual Taxable Income
+                                Annual Federal Taxable Income
                             </label>
                             <div className="relative">
                                 <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -162,6 +158,17 @@ export function TaxCalculator() {
                             </div>
                         </div>
 
+                        {selectedState && (
+                            <div>
+                                <label htmlFor="state-taxable-income" className="block text-sm font-medium text-gray-700 mb-2">
+                                    Annual {stateNames[selectedState]} Taxable Income
+                                </label>
+                                <input id="state-taxable-income" type="text" inputMode="decimal" value={stateIncome}
+                                    onChange={e => { clearResults(); setStateIncome(formatCurrency(e.target.value)); }}
+                                    placeholder="0.00" className="w-full border border-gray-300 rounded-md py-2 px-3" />
+                                <p className="mt-1 text-sm text-gray-500">Use taxable income under state rules, after applicable state deductions or exemptions. This may differ from federal taxable income.</p>
+                            </div>
+                        )}
                         <div className="flex space-x-4">
                             <button
                                 onClick={calculateTax}
@@ -194,7 +201,7 @@ export function TaxCalculator() {
                                             </p>
                                         </div>
                                         <div>
-                                            <h3 className="text-sm font-medium text-gray-500">Federal Tax Rate</h3>
+                                            <h3 className="text-sm font-medium text-gray-500">Effective Federal Tax Rate</h3>
                                             <div className="flex items-center mt-1">
                                                 <Percent className="h-5 w-5 text-gray-400 mr-1" />
                                                 <p className="text-2xl font-semibold text-gray-900">{effectiveRate}%</p>
@@ -205,7 +212,7 @@ export function TaxCalculator() {
 
                                 {selectedState && stateTax !== null && (
                                     <div className="bg-gray-50 rounded-lg p-6">
-                                        <h2 className="text-lg font-semibold text-gray-900 mb-4">State Tax Summary (rough estimate)</h2>
+                                        <h2 className="text-lg font-semibold text-gray-900 mb-4">{stateNames[selectedState]} Tax Summary · {taxYear}</h2>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                             <div>
                                                 <h3 className="text-sm font-medium text-gray-500">Estimated State Tax</h3>
@@ -214,7 +221,7 @@ export function TaxCalculator() {
                                                 </p>
                                             </div>
                                             <div>
-                                                <h3 className="text-sm font-medium text-gray-500">State Tax Rate</h3>
+                                                <h3 className="text-sm font-medium text-gray-500">Effective State Tax Rate</h3>
                                                 <div className="flex items-center mt-1">
                                                     <Percent className="h-5 w-5 text-gray-400 mr-1" />
                                                     <p className="text-2xl font-semibold text-gray-900">
@@ -226,26 +233,17 @@ export function TaxCalculator() {
                                     </div>
                                 )}
 
-                                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                                {selectedState && stateTax !== null && <div className="bg-white border border-gray-200 rounded-lg p-6">
                                     <h2 className="text-lg font-semibold text-gray-900 mb-4">Combined estimate</h2>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
                                             <h3 className="text-sm font-medium text-gray-500">Total Estimated Tax</h3>
                                             <p className="mt-1 text-3xl font-bold text-gray-900">
-                                                ${(calculatedTax + (stateTax || 0)).toLocaleString()}
+                                                ${(calculatedTax + (stateTax || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                                             </p>
                                         </div>
-                                        <div>
-                                            <h3 className="text-sm font-medium text-gray-500">Combined Tax Rate</h3>
-                                            <div className="flex items-center mt-1">
-                                                <Percent className="h-5 w-5 text-gray-400 mr-1" />
-                                                <p className="text-2xl font-semibold text-gray-900">
-                                                    {((effectiveRate || 0) + (stateEffectiveRate || 0)).toFixed(1)}%
-                                                </p>
-                                            </div>
-                                        </div>
                                     </div>
-                                </div>
+                                </div>}
 
                                 <div className="text-sm space-y-2">
                                     <div className="text-gray-900">
@@ -260,13 +258,7 @@ export function TaxCalculator() {
                                         <div className="text-gray-900">
                                             <span className="font-semibold">State Tax Notes:</span>
                                             <ul className="list-disc pl-5 mt-1 space-y-1">
-                                                <li>
-                                                    {stateTaxes[selectedState].type === 'flat'
-                                                        ? `${stateTaxes[selectedState].name} has a flat tax rate of ${stateTaxes[selectedState].rate}%`
-                                                        : `${stateTaxes[selectedState].name} has a progressive tax system with rates up to ${stateTaxes[selectedState].rate}%`}
-                                                </li>
-                                                <li>State estimates use existing unversioned rates applied to taxable income. Progressive state brackets and state deductions are not modeled.</li>
-                                                <li>Actual rates may vary based on specific circumstances</li>
+                                                <li>Ordinary state rate-schedule estimate before credits; excludes NJ gross-income filing thresholds, tax forgiveness, residency allocation, tax tables and special income categories.</li>
                                             </ul>
                                         </div>
                                     )}

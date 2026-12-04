@@ -36,8 +36,8 @@ const baseDeduction = core.baseStandardDeductionCents(2027, "single");
 Pass already-computed ordinary taxable income to `ordinaryTaxCents`.
 The base deduction API supplies the published amount; eligibility, dependent
 and additional deductions must be evaluated separately. Special rates, IRS
-Tax Table lookup, credits, payroll/self-employment taxes, state taxes, residency
-and return filing are outside this initial rate-schedule estimate.
+Tax Table lookup, credits, residency
+and return filing are outside the ordinary federal rate-schedule estimate.
 The final Form 1040 tax calculation may differ.
 
 ## Sources and reference projects
@@ -82,3 +82,31 @@ rustup target add wasm32-unknown-unknown
 cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
 node scripts/sync-tax-core.mjs
 ```
+
+## New Jersey and ordinary Schedule SE
+
+`stateIncomeTaxCents(year, "NJ", filingStatus, stateTaxableIncomeCents)`
+returns a resident New Jersey ordinary rate-schedule estimate in cents for
+2024–2027, using the published Table A/B brackets (2020 and after). Pass the
+already-computed NJ taxable amount after state exemptions and deductions.
+The frontend requests this separately from federal taxable income.
+The API does not infer residency, exemptions, deductions, gross-income filing
+thresholds, tax forgiveness or credits. Other states and years are rejected.
+Use `supportsStateTax(year, "NJ")` to check availability.
+
+`selfEmploymentTax(year, netProfitCents, coveredWagesCents = 0n)` estimates
+ordinary Schedule SE for 2024–2027. Negative net profit is accepted; covered wages
+must be nonnegative. The result includes net earnings (92.35% of positive net
+profit), the annual Social Security wage base, both tax components, their sum,
+and the deductible half. Earnings below $400 incur zero ordinary SE tax.
+Wages already subject to Social Security tax reduce the available wage base.
+Exact intermediates are used until individual components are rounded to cents;
+the half deduction is rounded from their sum. Optional methods, church employee
+income, Additional Medicare Tax and return-specific rounding are excluded.
+The accountant tool keeps the historical 2024 default for callers omitting a year.
+
+### Primary sources
+
+- [NJ Division of Taxation: rate schedules 2020 and after](https://www.nj.gov/treasury/taxation/taxtables.shtml)
+- [SSA contribution and benefit bases](https://www.ssa.gov/oact/cola/cbb.html)
+- [IRS Schedule SE 2025](https://www.irs.gov/pub/irs-prior/f1040sse--2025.pdf)
