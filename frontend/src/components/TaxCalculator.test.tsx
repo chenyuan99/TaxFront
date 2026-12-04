@@ -17,7 +17,10 @@ it('calculates in the selected year and clears stale results when the year chang
     const root = createRoot(container);
     try {
         await act(async () => root.render(<TaxCalculator />));
-        await vi.waitFor(() => expect(container.textContent).toContain('Calculate Tax'));
+        await vi.waitFor(async () => {
+            await act(async () => {});
+            expect(container.textContent).toContain('Calculate Tax');
+        }, { timeout: 4000 });
         const year = container.querySelector<HTMLSelectElement>('#tax-year')!;
         const income = container.querySelector<HTMLInputElement>('#taxable-income')!;
         const calculate = container.querySelector<HTMLButtonElement>('button')!;
@@ -53,7 +56,10 @@ it('uses separate state taxable income and supports only New Jersey', async () =
     const root = createRoot(container);
     try {
         await act(async () => root.render(<TaxCalculator />));
-        await vi.waitFor(() => expect(container.textContent).toContain('Calculate Tax'));
+        await vi.waitFor(async () => {
+            await act(async () => {});
+            expect(container.textContent).toContain('Calculate Tax');
+        }, { timeout: 4000 });
         const state = container.querySelector<HTMLSelectElement>('#state-of-residence')!;
         const year = container.querySelector<HTMLSelectElement>('#tax-year')!;
         const income = container.querySelector<HTMLInputElement>('#taxable-income')!;

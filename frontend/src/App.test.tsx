@@ -20,16 +20,23 @@ it('opens the public calculator without loading the Firebase application', async
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
+    // Wait for actual lazy-module resolution and flush React's scheduled
+    // Suspense render inside act. Coverage instrumentation on CI can make
+    // imports considerably slower than Vitest's default one-second wait.
+    const waitForRender = (label: string) => vi.waitFor(async () => {
+        await act(async () => { await vi.dynamicImportSettled(); });
+        expect(container.textContent).toContain(label);
+    }, { timeout: 10_000, interval: 50 });
     try {
         await act(async () => root.render(<App />));
-        await vi.waitFor(() => expect(container.textContent).toContain('Calculate self-employment tax'));
+        await waitForRender('Calculate self-employment tax');
         expect(firebaseLoaded).not.toHaveBeenCalled();
         expect(container.textContent).toContain('Calculated on this device');
         expect(fetchAsset).toHaveBeenCalledTimes(1);
         await act(async () => {
             container.querySelector<HTMLAnchorElement>('header a[href="/"]')!.click();
         });
-        await vi.waitFor(() => expect(container.textContent).toContain('Firebase app shell'));
+        await waitForRender('Firebase app shell');
         expect(firebaseLoaded).toHaveBeenCalledTimes(1);
     } finally {
         await act(async () => root.unmount());
@@ -37,4 +44,4 @@ it('opens the public calculator without loading the Firebase application', async
         window.history.replaceState({}, '', '/');
         vi.unstubAllGlobals();
     }
-});
+}, 15_000);
