@@ -48,7 +48,7 @@ A Vite client can load its bytes from an application asset and pass them
 to the same JS adapter that Node uses.
 
 ```js
-import { createTaxCore } from "../../functions/tax-core/index.mjs";
+import { createTaxCore } from "@taxfront/core";
 
 const response = await fetch("/tax_core.wasm");
 if (!response.ok) throw new Error("Could not load the tax engine");
@@ -105,7 +105,7 @@ income estimates, standard deductions, and filing comparisons. Their default
 year remains 2024; other years must be explicitly requested.
 
 The applications install the identical v0.2.0 npm release artifact; the legacy
-`functions/tax-core/` adapter is retained for compatibility tests.
+`functions/tax-core/` entrypoints re-export the installed SDK for compatibility.
 Only the compiled `tax_core.wasm` is generated and checked in so npm builds and
 Firebase packaging work without installing Rust at runtime. Regenerate the
 binary from the repository root using Rust 1.100.1:
