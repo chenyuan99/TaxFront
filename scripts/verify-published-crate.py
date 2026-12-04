@@ -1,6 +1,5 @@
 """Compare the immutable crates.io package to a locally reviewed Cargo archive."""
 
-import argparse
 import hashlib
 import json
 import tarfile
@@ -43,15 +42,14 @@ def archive_files(path: Path) -> dict[str, bytes]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("reviewed", type=Path)
-    parser.add_argument("published", type=Path)
-    parser.add_argument("metadata", type=Path)
-    args = parser.parse_args()
-    metadata = json.loads(args.metadata.read_text(encoding="utf-8"))["version"]
+    # Use fixed project-relative paths, not caller-supplied filesystem paths.
+    package_dir = Path(__file__).resolve().parents[1] / "crates" / "tax-core" / "target" / "package"
+    reviewed = package_dir / "taxfront-core-0.2.1.crate"
+    registry_dir = package_dir / "registry-check"
+    published = registry_dir / "published.crate"
+    metadata = json.loads((registry_dir / "metadata.json").read_text(encoding="utf-8"))["version"]
     if metadata.get("crate") != "taxfront-core" or metadata.get("num") != "0.2.1":
         raise SystemExit("Unexpected registry release metadata")
-    published = args.published
     if published.stat().st_size > MAX_ARCHIVE_BYTES:
         raise SystemExit("Registry archive exceeds the verification size limit")
     checksum = hashlib.sha256(published.read_bytes()).hexdigest()
@@ -61,7 +59,7 @@ def main() -> None:
     print(f"Registry archive SHA-256: {checksum}")
     if metadata.get("yanked"):
         raise SystemExit("The existing registry version is yanked")
-    reviewed_files = archive_files(args.reviewed)
+    reviewed_files = archive_files(reviewed)
     published_files = archive_files(published)
     different = sorted(name for name in reviewed_files.keys() | published_files.keys()
                        if reviewed_files.get(name) != published_files.get(name))

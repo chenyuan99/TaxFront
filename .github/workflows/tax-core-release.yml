@@ -44,11 +44,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Inspect public SonarCloud findings (temporary diagnostic)
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
-        run: |
-          curl --fail-with-body --silent --show-error --max-time 20 --get 'https://sonarcloud.io/api/issues/search' --data-urlencode 'componentKeys=chenyuan99_TaxFront' --data-urlencode 'pullRequest=105' --data-urlencode 'resolved=false' --data-urlencode 'ps=100' | jq '{total,errors,issues:[.issues[]? | select(.type == "VULNERABILITY" or any(.impacts[]?; .softwareQuality == "SECURITY")) | {rule,severity,component,line,message,impacts}]}'
       - name: Install Rust and WASM target
         run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
       - name: Native, WASM and release package checks
@@ -62,8 +57,8 @@ jobs:
       - name: Verify existing crates.io release, if present
         id: crates_registry
         run: |
-          registry_dir="$(mktemp -d)"
-          trap 'rm -rf "$registry_dir"' EXIT
+          registry_dir="crates/tax-core/target/package/registry-check"
+          mkdir -p "$registry_dir"
           status=$(curl --silent --show-error --max-time 30 --proto '=https' --user-agent 'TaxFront release verification (https://github.com/chenyuan99/TaxFront)' --output "$registry_dir/metadata.json" --write-out '%{http_code}' https://crates.io/api/v1/crates/taxfront-core/0.2.1)
           case "$status" in
             404)
@@ -72,7 +67,7 @@ jobs:
               ;;
             200)
               curl --fail --silent --show-error --location --max-time 60 --max-filesize 5242880 --proto '=https' --proto-redir '=https' --output "$registry_dir/published.crate" https://static.crates.io/crates/taxfront-core/taxfront-core-0.2.1.crate
-              python3 scripts/verify-published-crate.py crates/tax-core/target/package/taxfront-core-0.2.1.crate "$registry_dir/published.crate" "$registry_dir/metadata.json"
+              python3 scripts/verify-published-crate.py
               echo "already_published=true" >> "$GITHUB_OUTPUT"
               ;;
             *)
