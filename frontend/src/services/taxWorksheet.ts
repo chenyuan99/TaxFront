@@ -63,3 +63,19 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
     const nj = draft.nj ? core.stateIncomeTaxCents(draft.year, 'NJ', draft.filingStatus, parseTaxMoney(draft.njIncome)) : null;
     return { ordinaryIncome, agi, deduction, taxableIncome, federal, se, nj };
 }
+
+export const worksheetLimitations = 'This is not total return liability. Credits, special rates, additional taxes, withholding, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.';
+
+export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
+    const rows: [string, bigint][] = [
+        ['Ordinary income', result.ordinaryIncome],
+        ['Deductible half of SE tax', result.se.deductibleHalfCents],
+        ['Estimated adjusted gross income', result.agi],
+        ['Federal deduction', result.deduction],
+        ['Federal taxable income', result.taxableIncome],
+        ['Ordinary federal income tax', result.federal],
+        ['Ordinary self-employment tax', result.se.taxCents],
+    ];
+    if (result.nj !== null) rows.push(['NJ ordinary income tax', result.nj]);
+    return { rows, total: result.federal + result.se.taxCents + (result.nj ?? 0n) };
+}
