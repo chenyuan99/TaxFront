@@ -1,6 +1,6 @@
 [package]
 name = "taxfront-core"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "Apache-2.0"
 description = "Year-specific US federal, New Jersey, and self-employment tax estimates in integer cents"

@@ -5,12 +5,12 @@ import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const version = "0.2.0";
-const ref = "file:vendor/taxfront-core-0.2.0.tgz";
+const version = "0.2.1";
+const ref = "file:vendor/taxfront-core-0.2.1.tgz";
 const cargoManifest = readFileSync(resolve(root, "crates/tax-core/Cargo.toml"), "utf8");
 const packageSection = cargoManifest.split("[package]")[1]?.split("\n[")[0] ?? "";
 if (!/^name\s*=\s*"taxfront-core"\s*$/m.test(packageSection) ||
-    !/^version\s*=\s*"0\.2\.0"\s*$/m.test(packageSection))
+    !/^version\s*=\s*"0\.2\.1"\s*$/m.test(packageSection))
   throw Error("Unexpected Rust release name or version");
 const bytes = readFileSync(resolve(root, "frontend", ref.slice(5)));
 const integrity = "sha512-" + createHash("sha512").update(bytes).digest("base64");
@@ -64,4 +64,4 @@ for (let offset = 0; offset + 512 <= archive.length;) {
   offset = start + Math.ceil(size / 512) * 512;
 }
 if (!endOfArchive || expected.size !== 0) throw Error("Incomplete npm archive");
-console.log("Both consumers and npm tarball match the validated v0.2.0 release:", integrity);
+console.log("Both consumers and npm tarball match the validated v0.2.1 release:", integrity);

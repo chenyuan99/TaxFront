@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0
+## 0.2.1
+
+Corrected release: the immutable 0.2.0 registry package was an earlier
+candidate with a different native API. This patch release restores the
+reviewed v0.1 compatibility and aligns the Rust and npm SDK versions.
+
 
 - Add 2023 federal rate schedules and deductions, retaining all v0.1.0 APIs.
 - Public browser/Node npm SDK, version-pinned app integration, release CI.

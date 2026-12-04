@@ -1,7 +1,7 @@
 # TaxFront Core (`taxfront-core`)
 
 A dependency-free Rust library with a browser and Node-compatible WebAssembly interface.
-Version 0.2.0 supports federal ordinary rate-schedule estimates for 2023–2027
+Version 0.2.1 supports federal ordinary rate-schedule estimates for 2023–2027
 and retains New Jersey and ordinary Schedule SE estimates for 2024–2027. Federal estimates
 cover all five individual filing statuses. Results are estimates, not return preparation.
 
@@ -64,9 +64,9 @@ Tax Table lookup, credits, residency
 and return filing are outside the ordinary federal rate-schedule estimate.
 The final Form 1040 tax calculation may differ.
 
-## npm SDK (v0.2.0)
+## npm SDK (v0.2.1)
 
-After publication, use `npm install @taxfront/core@0.2.0`. Import
+After publication, use `npm install @taxfront/core@0.2.1`. Import
 `loadTaxCore` from `@taxfront/core/browser` or `@taxfront/core/node`.
 All calculations run locally; the separate federal, state and SE scope remains
 explicit. Native import name `tax_core` and the original WASM ABI are retained.
@@ -104,7 +104,7 @@ deductions. Firebase's accountant tools use the same adapter and artifact for
 income estimates, standard deductions, and filing comparisons. Their default
 year remains 2024; other years must be explicitly requested.
 
-The applications install the identical v0.2.0 npm release artifact; the legacy
+The applications install the identical v0.2.1 npm release artifact; the legacy
 `functions/tax-core/` entrypoints re-export the installed SDK for compatibility.
 Only the compiled `tax_core.wasm` is generated and checked in so npm builds and
 Firebase packaging work without installing Rust at runtime. Regenerate the
