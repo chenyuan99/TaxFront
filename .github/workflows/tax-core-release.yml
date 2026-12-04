@@ -41,6 +41,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Inspect public SonarCloud security findings (temporary diagnostic)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 20 --get 'https://sonarcloud.io/api/issues/search' --data-urlencode 'componentKeys=chenyuan99_TaxFront' --data-urlencode 'pullRequest=104' --data-urlencode 'resolved=false' --data-urlencode 'ps=100' | jq '{total,errors,issues:[.issues[]? | select(.type == "VULNERABILITY" or any(.impacts[]?; .softwareQuality == "SECURITY")) | {rule,severity,component,line,message,impacts}]}'
       - name: Install Rust and WASM target
         run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
       - name: Native, WASM and release package checks
