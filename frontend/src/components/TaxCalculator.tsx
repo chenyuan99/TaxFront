@@ -77,7 +77,18 @@ export function TaxCalculator() {
             <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
                 <div className="flex items-start gap-2 text-sm text-dark bg-white border border-gray-200 p-4 rounded-lg mb-6">
                     <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
-                    <p><strong>Calculated on this device.</strong> These calculators load the shared Rust WebAssembly engine once. Entered tax amounts are not sent to a calculation server.</p>
+                    <div>
+                        <p><strong>Calculated on this device.</strong> Entered tax amounts are not sent to a calculation server.</p>
+                        <div role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                            <a href="https://github.com/chenyuan99/TaxFront/tree/main/crates/tax-core"
+                                target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                                Powered by Rust + WebAssembly
+                            </a>
+                            <span className={engine ? 'rounded-full bg-green-100 text-green-800 px-2 py-0.5 font-medium' : 'rounded-full bg-gray-100 text-gray-700 px-2 py-0.5 font-medium'}>
+                                {engine ? 'Active' : loadError ? 'Unavailable' : 'Loading'}
+                            </span>
+                        </div>
+                    </div>
                 </div>
                 <nav aria-label="Calculator sections" className="flex flex-wrap gap-4 mb-5 text-sm font-medium text-dark">
                     <a href="#income-tax" className="underline underline-offset-4">Income tax</a>

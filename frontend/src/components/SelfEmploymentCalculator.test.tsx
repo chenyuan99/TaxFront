@@ -39,9 +39,12 @@ it('calculates Schedule SE locally using the same WASM instance as the income ca
 
         await vi.waitFor(() => expect(container.textContent).toContain('Retry loading calculator'));
         expect(submit.disabled).toBe(true);
+        expect(container.querySelector('[role=status]')?.textContent).toContain('Unavailable');
         expect(container.querySelector<HTMLButtonElement>('#income-tax button[type=submit]')!.disabled).toBe(true);
         await act(async () => container.querySelector<HTMLButtonElement>('[role=alert] button')!.click());
         await vi.waitFor(() => expect(submit.disabled).toBe(false));
+        expect(container.querySelector('[role=status]')?.textContent).toContain('Active');
+        expect(container.querySelector('[role=status]')?.textContent).toContain('Powered by Rust + WebAssembly');
         expect(fetchAsset).toHaveBeenCalledTimes(2);
         await change(year, '2027');
         await change(profit, '100000');

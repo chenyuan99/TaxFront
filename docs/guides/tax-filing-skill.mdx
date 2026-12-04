@@ -18,7 +18,9 @@ TaxFront helps you organize documents, review AI-generated findings, and find th
 Open the [Tax Calculator](https://taxfront-1e142.web.app/calculator). Its public
 route loads the shared Rust WebAssembly engine without initializing Firebase;
 the entered amounts remain in browser memory and are not submitted to a
-calculation server. Each calculator supports tax years 2024–2027.
+calculation server. The **Powered by Rust + WebAssembly** indicator becomes
+**Active** only after the engine loads successfully. Each calculator supports
+tax years 2024–2027.
 
 - **Federal ordinary income tax:** select a year and filing status, then enter
   federal taxable income after applicable deductions.
