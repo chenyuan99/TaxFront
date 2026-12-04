@@ -11,6 +11,17 @@ MAX_ARCHIVE_BYTES = 5 * 1024 * 1024
 PACKAGE_ROOT = "taxfront-core-0.2.1"
 
 
+def regular_member_path(member: tarfile.TarInfo) -> str | None:
+    name = PurePosixPath(member.name)
+    if not name.parts or name.is_absolute() or ".." in name.parts or name.parts[0] != PACKAGE_ROOT:
+        raise ValueError("Unexpected crate archive path")
+    if member.isdir():
+        return None
+    if not member.isfile() or len(name.parts) < 2:
+        raise ValueError("Unexpected crate archive entry type")
+    return str(PurePosixPath(*name.parts[1:]))
+
+
 def archive_files(path: Path) -> dict[str, bytes]:
     if path.stat().st_size > MAX_ARCHIVE_BYTES:
         raise ValueError("Crate archive exceeds the verification size limit")
@@ -18,14 +29,9 @@ def archive_files(path: Path) -> dict[str, bytes]:
     total_size = 0
     with tarfile.open(path, mode="r:gz") as archive:
         for member in archive:
-            name = PurePosixPath(member.name)
-            if name.is_absolute() or ".." in name.parts or name.parts[0] != PACKAGE_ROOT:
-                raise ValueError("Unexpected crate archive path")
-            if member.isdir():
+            relative = regular_member_path(member)
+            if relative is None:
                 continue
-            if not member.isfile() or len(name.parts) < 2:
-                raise ValueError("Unexpected crate archive entry type")
-            relative = str(PurePosixPath(*name.parts[1:]))
             if relative in files:
                 raise ValueError("Duplicate crate archive entry")
             total_size += member.size
