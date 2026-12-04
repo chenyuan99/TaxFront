@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { dollarCents, getTaxCore, type FilingStatus, type StateCode, type TaxCore } from '../services/taxCore';
-import { Calculator, DollarSign, Percent, RefreshCw } from 'lucide-react';
+import { getTaxCore, type FilingStatus, type StateCode, type TaxCore } from '../services/taxCore';
+import { Calculator, DollarSign, Percent, RefreshCw, ShieldCheck } from 'lucide-react';
+import { SelfEmploymentCalculator } from './SelfEmploymentCalculator';
+import { formatTaxInput, formatTaxMoney, parseTaxMoney } from '../services/taxMoney';
 
 const stateNames: Record<StateCode, string> = {
     NJ: 'New Jersey',
@@ -13,10 +15,11 @@ export function TaxCalculator() {
     const [engine, setEngine] = useState<TaxCore | null>(null);
     const [error, setError] = useState('');
     const [loadError, setLoadError] = useState('');
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [selectedState, setSelectedState] = useState<StateCode | ''>('');
     const [stateIncome, setStateIncome] = useState('');
-    const [calculatedTax, setCalculatedTax] = useState<number | null>(null);
-    const [stateTax, setStateTax] = useState<number | null>(null);
+    const [calculatedTax, setCalculatedTax] = useState<bigint | null>(null);
+    const [stateTax, setStateTax] = useState<bigint | null>(null);
     const [effectiveRate, setEffectiveRate] = useState<number | null>(null);
     const [stateEffectiveRate, setStateEffectiveRate] = useState<number | null>(null);
 
@@ -25,10 +28,10 @@ export function TaxCalculator() {
         getTaxCore().then(core => {
             if (active) setEngine(core);
         }).catch(() => {
-            if (active) setLoadError('Tax calculator could not load. Refresh to try again.');
+            if (active) setLoadError('Tax calculator could not load. Try loading the engine again.');
         });
         return () => { active = false; };
-    }, []);
+    }, [loadAttempt]);
 
     const clearResults = () => {
         setCalculatedTax(null);
@@ -38,19 +41,18 @@ export function TaxCalculator() {
         setError('');
     };
 
-    const calculateTax = () => {
+    const calculateTax = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
         if (!engine) return;
         try {
-            const cents = dollarCents(income.replace(/,/g, ''));
-            const incomeNum = Number(cents) / 100;
-            const totalTax = Number(engine.ordinaryTaxCents(taxYear, filingStatus, cents)) / 100;
-            const stateCents = selectedState ? dollarCents(stateIncome.replace(/,/g, '')) : 0n;
-            const stateIncomeNum = Number(stateCents) / 100;
-            const totalStateTax = selectedState ? Number(engine.stateIncomeTaxCents(taxYear, selectedState, filingStatus, stateCents)) / 100 : 0;
+            const cents = parseTaxMoney(income);
+            const totalTax = engine.ordinaryTaxCents(taxYear, filingStatus, cents);
+            const stateCents = selectedState ? parseTaxMoney(stateIncome) : 0n;
+            const totalStateTax = selectedState ? engine.stateIncomeTaxCents(taxYear, selectedState, filingStatus, stateCents) : 0n;
             setCalculatedTax(totalTax);
             setStateTax(selectedState ? totalStateTax : null);
-            setEffectiveRate(incomeNum > 0 ? Math.round(totalTax / incomeNum * 1000) / 10 : 0);
-            setStateEffectiveRate(stateIncomeNum > 0 ? Math.round(totalStateTax / stateIncomeNum * 1000) / 10 : 0);
+            setEffectiveRate(cents > 0n ? Number((totalTax * 1000n + cents / 2n) / cents) / 10 : 0);
+            setStateEffectiveRate(stateCents > 0n ? Number((totalStateTax * 1000n + stateCents / 2n) / stateCents) / 10 : 0);
             setError('');
         } catch (err) {
             clearResults();
@@ -58,18 +60,10 @@ export function TaxCalculator() {
         }
     };
 
-    const formatCurrency = (value: string) => {
-        const number = value.replace(/,/g, '');
-        if (!/^\d*(?:\.\d{0,2})?$/.test(number)) return value;
-        const parts = number.split('.');
-        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        return parts.join('.');
-    };
-
     const handleIncomeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         clearResults();
-        setIncome(formatCurrency(value));
+        setIncome(formatTaxInput(value));
     };
 
     const reset = () => {
@@ -81,13 +75,41 @@ export function TaxCalculator() {
     return (
         <div className="min-h-screen bg-gray-50">
             <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <div className="bg-white rounded-lg shadow-sm p-6 mb-8">
+                <div className="flex items-start gap-2 text-sm text-dark bg-white border border-gray-200 p-4 rounded-lg mb-6">
+                    <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
+                    <div>
+                        <p><strong>Calculated on this device.</strong> Entered tax amounts are not sent to a calculation server.</p>
+                        <div role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                            <a href="https://github.com/chenyuan99/TaxFront/tree/main/crates/tax-core"
+                                target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                                Powered by Rust + WebAssembly
+                            </a>
+                            <span className={engine ? 'rounded-full bg-green-100 text-green-800 px-2 py-0.5 font-medium' : 'rounded-full bg-gray-100 text-gray-700 px-2 py-0.5 font-medium'}>
+                                {engine ? 'Active' : loadError ? 'Unavailable' : 'Loading'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <nav aria-label="Calculator sections" className="flex flex-wrap gap-4 mb-5 text-sm font-medium text-dark">
+                    <a href="#income-tax" className="underline underline-offset-4">Income tax</a>
+                    <a href="#self-employment-tax" className="underline underline-offset-4">Self-employment tax</a>
+                </nav>
+                {loadError && (
+                    <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-white p-4 text-sm text-red-700">
+                        <p>{loadError}</p>
+                        <button type="button" className="mt-2 font-semibold text-dark underline"
+                            onClick={() => { setLoadError(''); setLoadAttempt(attempt => attempt + 1); }}>
+                            Retry loading calculator
+                        </button>
+                    </div>
+                )}
+                <div id="income-tax" className="bg-white rounded-lg shadow-sm p-6 mb-8 scroll-mt-6">
                     <div className="flex items-center mb-6">
-                        <Calculator className="h-8 w-8 text-blue-600 mr-3" />
-                        <h1 className="text-3xl font-bold text-gray-900">Federal Tax Calculator</h1>
+                        <Calculator className="h-8 w-8 text-primary mr-3" />
+                        <h1 className="text-3xl font-bold text-gray-900">Federal &amp; NJ Income Tax</h1>
                     </div>
 
-                    <div className="space-y-6">
+                    <form className="space-y-6" onSubmit={calculateTax} noValidate>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label htmlFor="tax-year" className="block text-sm font-medium text-gray-700 mb-2">Tax Year</label>
@@ -164,21 +186,22 @@ export function TaxCalculator() {
                                     Annual {stateNames[selectedState]} Taxable Income
                                 </label>
                                 <input id="state-taxable-income" type="text" inputMode="decimal" value={stateIncome}
-                                    onChange={e => { clearResults(); setStateIncome(formatCurrency(e.target.value)); }}
+                                    onChange={e => { clearResults(); setStateIncome(formatTaxInput(e.target.value)); }}
                                     placeholder="0.00" className="w-full border border-gray-300 rounded-md py-2 px-3" />
                                 <p className="mt-1 text-sm text-gray-500">Use taxable income under state rules, after applicable state deductions or exemptions. This may differ from federal taxable income.</p>
                             </div>
                         )}
                         <div className="flex space-x-4">
                             <button
-                                onClick={calculateTax}
+                                type="submit"
                                 disabled={!engine}
                                 aria-busy={!engine && !loadError}
-                                className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                className="flex-1 bg-dark text-white px-4 py-2 rounded-md hover:bg-dark-hover disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                             >
                                 {engine ? "Calculate Tax" : loadError ? "Unavailable" : "Loading calculator…"}
                             </button>
                             <button
+                                type="button"
                                 onClick={reset}
                                 className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                             >
@@ -187,17 +210,17 @@ export function TaxCalculator() {
                             </button>
                         </div>
 
-                        {(error || loadError) && <p role="alert" className="text-sm text-red-600">{error || loadError}</p>}
+                        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
                         {calculatedTax !== null && (
-                            <div className="mt-8 space-y-6">
+                            <div aria-live="polite" className="mt-8 space-y-6">
                                 <div className="bg-gray-50 rounded-lg p-6">
                                     <h2 className="text-lg font-semibold text-gray-900 mb-4">Federal Tax Summary · {taxYear}</h2>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
                                             <h3 className="text-sm font-medium text-gray-500">Estimated Federal Tax</h3>
                                             <p className="mt-1 text-3xl font-bold text-gray-900">
-                                                ${calculatedTax.toLocaleString()}
+                                                {formatTaxMoney(calculatedTax)}
                                             </p>
                                         </div>
                                         <div>
@@ -217,7 +240,7 @@ export function TaxCalculator() {
                                             <div>
                                                 <h3 className="text-sm font-medium text-gray-500">Estimated State Tax</h3>
                                                 <p className="mt-1 text-3xl font-bold text-gray-900">
-                                                    ${stateTax.toLocaleString()}
+                                                    {formatTaxMoney(stateTax)}
                                                 </p>
                                             </div>
                                             <div>
@@ -237,9 +260,9 @@ export function TaxCalculator() {
                                     <h2 className="text-lg font-semibold text-gray-900 mb-4">Combined estimate</h2>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
-                                            <h3 className="text-sm font-medium text-gray-500">Total Estimated Tax</h3>
+                                            <h3 className="text-sm font-medium text-gray-500">Federal and NJ income tax only</h3>
                                             <p className="mt-1 text-3xl font-bold text-gray-900">
-                                                ${(calculatedTax + (stateTax || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                                                {formatTaxMoney(calculatedTax + stateTax)}
                                             </p>
                                         </div>
                                     </div>
@@ -275,8 +298,9 @@ export function TaxCalculator() {
                                 <li>Additional taxes and fees may apply based on your specific situation.</li>
                             </ul>
                         </div>
-                    </div>
+                    </form>
                 </div>
+                <SelfEmploymentCalculator engine={engine} loadError={loadError} />
             </main>
         </div>
     );
