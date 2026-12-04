@@ -4,8 +4,6 @@ import { getAI } from "../ai";
 import { getTaxCore, amountCents, dollars } from "../taxCore";
 import type { FilingStatus, TaxCore } from "../../tax-core/index.mjs";
 
-const SS_WAGE_BASE_2024 = 168600;
-
 function normalizeFilingStatus(status: string): FilingStatus | null {
   const map: Record<string, FilingStatus> = {
     single: "single", s: "single",
@@ -111,24 +109,60 @@ function buildTaxCalcTools() {
   const estimateSelfEmploymentTax = ai.defineTool(
     {
       name: "estimate_self_employment_tax",
-      description: "Estimate self-employment (SE) tax for Schedule SE (2024). SE tax is 15.3% on 92.35% of net earnings up to $168,600, then 2.9% above.",
-      inputSchema: z.object({ netProfit: z.number().describe("Net profit from Schedule C / self-employment") }),
+      description: "Estimate ordinary Schedule SE tax for 2024–2027, using net profit after expenses and the person's wages already subject to Social Security tax. Excludes Additional Medicare Tax (Form 8959).",
+      inputSchema: z.object({
+        taxYear: z.number().int().optional().default(2024),
+        netProfit: z.number().describe("Net profit from Schedule C / self-employment"),
+        coveredWages: z.number().nonnegative().optional().default(0).describe("Wages and tips already subject to Social Security tax for this individual"),
+      }),
       outputSchema: z.unknown(),
     },
-    async ({ netProfit }) => {
-      if (netProfit <= 0) return { status: "ok", netProfit, seTax: 0, deductibleHalf: 0, note: "No SE tax on net loss or zero profit." };
-      const netEarnings = netProfit * 0.9235;
-      const seTax = netEarnings <= SS_WAGE_BASE_2024
-        ? netEarnings * 0.153
-        : SS_WAGE_BASE_2024 * 0.153 + (netEarnings - SS_WAGE_BASE_2024) * 0.029;
-      const rounded = Math.round(seTax * 100) / 100;
-      return {
-        status: "ok", taxYear: 2024, netProfit,
-        netEarningsSubjectToSE: Math.round(netEarnings * 100) / 100,
-        ssWageBase: SS_WAGE_BASE_2024, seTax: rounded,
-        deductibleHalfOfSETax: Math.round(rounded / 2 * 100) / 100,
-        note: "Deduct the deductible half from gross income when computing AGI (Schedule 1, Part II).",
-      };
+    async ({ netProfit, taxYear = 2024, coveredWages = 0 }) => {
+      try {
+        const core = await getTaxCore();
+        const result = core.selfEmploymentTax(taxYear, amountCents(netProfit), amountCents(coveredWages));
+        return {
+          status: "ok", taxYear, netProfit, coveredWages,
+          netEarningsSubjectToSE: dollars(result.netEarningsCents),
+          ssWageBase: dollars(result.wageBaseCents),
+          socialSecurityTax: dollars(result.socialSecurityTaxCents),
+          medicareTax: dollars(result.medicareTaxCents),
+          seTax: dollars(result.taxCents),
+          deductibleHalfOfSETax: dollars(result.deductibleHalfCents),
+          deductibleHalf: dollars(result.deductibleHalfCents),
+          note: "Ordinary Schedule SE estimate. Excludes optional methods, church employee income, Additional Medicare Tax and other special cases; deductible half may reduce AGI.",
+        };
+      } catch (error) {
+        return taxError(error);
+      }
+    }
+  );
+
+  const estimateStateIncomeTax = ai.defineTool(
+    {
+      name: "estimate_state_income_tax",
+      description: "Estimate New Jersey ordinary income rate-schedule tax (only NJ is supported) on state taxable income after state deductions/exemptions. Do not substitute federal taxable income. Excludes credits, tax tables, residency allocation, local taxes and state liability adjustments.",
+      inputSchema: z.object({
+        taxYear: z.number().int(),
+        state: z.enum(["NJ"]),
+        filingStatus: z.string(),
+        stateTaxableIncome: z.number().nonnegative(),
+      }),
+      outputSchema: z.unknown(),
+    },
+    async ({ taxYear, state, filingStatus, stateTaxableIncome }) => {
+      const status = normalizeFilingStatus(filingStatus);
+      if (!status) return { status: "error", message: "Invalid filing status" };
+      try {
+        const core = await getTaxCore();
+        const tax = core.stateIncomeTaxCents(taxYear, state, status, amountCents(stateTaxableIncome));
+        return {
+          status: "ok", taxYear, state, filingStatus: status, stateTaxableIncome, estimatedStateTax: dollars(tax),
+          note: "Rate-schedule estimate before credits. Excludes NJ gross-income filing thresholds, tax forgiveness, local taxes, special income, residency allocation, tax tables and other liability adjustments.",
+        };
+      } catch (error) {
+        return taxError(error);
+      }
     }
   );
 
@@ -219,7 +253,7 @@ function buildTaxCalcTools() {
     }
   );
 
-  return { calculateFederalTax, getStandardDeduction, estimateSelfEmploymentTax, identifyApplicableCredits, compareFilingScenarios };
+  return { calculateFederalTax, getStandardDeduction, estimateSelfEmploymentTax, estimateStateIncomeTax, identifyApplicableCredits, compareFilingScenarios };
 }
 
 export function getTaxCalcTools() {

@@ -3,7 +3,7 @@ name = "tax-core"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Year-specific US federal ordinary income tax estimates for TaxFront"
+description = "Year-specific US federal, NJ, and self-employment tax estimates for TaxFront"
 
 [lib]
 crate-type = ["rlib", "cdylib"]

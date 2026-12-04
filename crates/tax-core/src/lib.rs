@@ -2,7 +2,12 @@
 //! Inputs are integer cents; the rate-schedule result is rounded once to cents.
 //! The caller supplies taxable ordinary income after applicable deductions.
 
+mod payroll;
 mod rules;
+mod state;
+
+pub use payroll::{self_employment_tax, SelfEmploymentTax};
+pub use state::{state_income_tax_cents, supports_state_year, State};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u32)]
@@ -35,6 +40,8 @@ pub enum TaxError {
     UnsupportedYear = -1,
     InvalidFilingStatus = -2,
     NegativeTaxableIncome = -3,
+    UnsupportedState = -4,
+    InvalidField = -5,
 }
 
 /// Apply the ordinary federal income tax rate schedule to taxable income.
@@ -51,15 +58,23 @@ pub fn ordinary_tax_cents(
         return Err(TaxError::NegativeTaxableIncome);
     }
 
-    // Accumulate in hundredths of a cent, avoiding intermediate cent rounding.
-    // i128 also prevents overflow when the i64 input is multiplied by a rate.
-    let income = i128::from(taxable_income_cents);
+    Ok(progressive_tax_cents(
+        taxable_income_cents,
+        &rules.upper_bounds,
+        &rules::RATES_PERCENT,
+        100,
+    ))
+}
+
+// Apply a progressive schedule with a fixed rate denominator. All amounts are
+// nonnegative, dollar bounds are ordered, and rates are below the denominator.
+// i128 keeps intermediate tax numerators exact even for an i64::MAX input.
+fn progressive_tax_cents(cents: i64, bounds: &[i64], rates: &[i64], denominator: i128) -> i64 {
+    let income = i128::from(cents);
     let mut previous = 0;
     let mut tax = 0;
-
-    for (index, rate) in rules::RATES_PERCENT.iter().enumerate() {
-        let upper = rules
-            .upper_bounds
+    for (index, rate) in rates.iter().enumerate() {
+        let upper = bounds
             .get(index)
             .map_or(income, |dollars| i128::from(*dollars) * 100);
         let band = (income.min(upper) - previous).max(0);
@@ -69,10 +84,7 @@ pub fn ordinary_tax_cents(
         }
         previous = upper;
     }
-
-    // Nonnegative amounts are rounded half up to cents. Since the top rate
-    // is below 100%, the rounded result always fits in i64.
-    Ok(((tax + 50) / 100) as i64)
+    ((tax + denominator / 2) / denominator) as i64
 }
 
 /// Published base standard deduction, before individual eligibility adjustments.

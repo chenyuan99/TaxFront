@@ -6,10 +6,20 @@ const filingStatuses = new Map([
   ["qualifying_surviving_spouse", 4],
 ]);
 
+const states = new Map([["NJ", 0]]);
+
+function stateCode(state) {
+  const code = states.get(state);
+  if (code === undefined) throw new RangeError("Unsupported state");
+  return code;
+}
+
 const errors = new Map([
   [-1n, "Unsupported tax year"],
   [-2n, "Invalid filing status"],
   [-3n, "Taxable income cannot be negative"],
+  [-4n, "Unsupported state"],
+  [-5n, "Invalid calculation field"],
 ]);
 
 function verifyYear(year) {
@@ -24,9 +34,9 @@ function statusCode(status) {
   return code;
 }
 
-function verifyCents(cents) {
+function verifyCents(cents, signed = false) {
   if (typeof cents !== "bigint") throw new TypeError("Amounts must be bigint cents");
-  if (cents < 0n || cents > 9223372036854775807n) {
+  if (cents < (signed ? -9223372036854775808n : 0n) || cents > 9223372036854775807n) {
     throw new RangeError("Taxable income is outside the supported range");
   }
 }
@@ -42,14 +52,35 @@ function checkedResult(cents) {
  */
 export async function createTaxCore(wasmBytes) {
   const { instance } = await WebAssembly.instantiate(wasmBytes);
-  const { tax_core_ordinary_tax, tax_core_base_standard_deduction, tax_core_marginal_rate, tax_core_additional_deduction } = instance.exports;
+  const { tax_core_ordinary_tax, tax_core_base_standard_deduction, tax_core_marginal_rate, tax_core_additional_deduction, tax_core_state_supported, tax_core_state_income_tax, tax_core_self_employment } = instance.exports;
   if (typeof tax_core_ordinary_tax !== "function" ||
       typeof tax_core_base_standard_deduction !== "function" ||
-      typeof tax_core_marginal_rate !== "function" || typeof tax_core_additional_deduction !== "function") {
+      typeof tax_core_marginal_rate !== "function" || typeof tax_core_additional_deduction !== "function" ||
+      typeof tax_core_state_supported !== "function" || typeof tax_core_state_income_tax !== "function" ||
+      typeof tax_core_self_employment !== "function") {
     throw new TypeError("Invalid TaxFront WASM module");
   }
 
   return Object.freeze({
+    supportsStateTax(year, state) {
+      verifyYear(year);
+      return checkedResult(tax_core_state_supported(year, stateCode(state))) === 1n;
+    },
+    stateIncomeTaxCents(year, state, filingStatus, taxableIncomeCents) {
+      verifyYear(year);
+      verifyCents(taxableIncomeCents);
+      return checkedResult(tax_core_state_income_tax(year, stateCode(state), statusCode(filingStatus), taxableIncomeCents));
+    },
+    selfEmploymentTax(year, netProfitCents, coveredWagesCents = 0n) {
+      verifyYear(year);
+      verifyCents(netProfitCents, true);
+      verifyCents(coveredWagesCents);
+      const field = index => checkedResult(tax_core_self_employment(year, netProfitCents, coveredWagesCents, index));
+      return {
+        netEarningsCents: field(0), wageBaseCents: field(1), socialSecurityTaxCents: field(2),
+        medicareTaxCents: field(3), taxCents: field(4), deductibleHalfCents: field(5),
+      };
+    },
     ordinaryTaxCents(year, filingStatus, taxableIncomeCents) {
       verifyYear(year);
       verifyCents(taxableIncomeCents);
