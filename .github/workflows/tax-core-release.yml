@@ -9,6 +9,7 @@ on:
       - 'frontend/package*.json'
       - 'functions/package*.json'
       - 'scripts/verify-tax-core-release.mjs'
+      - 'scripts/verify-published-crate.py'
       - '.github/workflows/tax-core-release.yml'
   workflow_dispatch:
     inputs:
@@ -34,6 +35,8 @@ env:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    outputs:
+      crates_already_published: ${{ steps.crates_registry.outputs.already_published }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -51,6 +54,27 @@ jobs:
           node crates/tax-core/prepare.mjs
           node --test crates/tax-core/js/index.test.mjs
           node scripts/verify-tax-core-release.mjs
+      - name: Verify existing crates.io release, if present
+        id: crates_registry
+        run: |
+          registry_dir="$(mktemp -d)"
+          trap 'rm -rf "$registry_dir"' EXIT
+          status=$(curl --silent --show-error --max-time 30 --proto '=https' --user-agent 'TaxFront release verification (https://github.com/chenyuan99/TaxFront)' --output "$registry_dir/metadata.json" --write-out '%{http_code}' https://crates.io/api/v1/crates/taxfront-core/0.2.0)
+          case "$status" in
+            404)
+              echo "The version is not published yet."
+              echo "already_published=false" >> "$GITHUB_OUTPUT"
+              ;;
+            200)
+              curl --fail --silent --show-error --location --max-time 60 --max-filesize 5242880 --proto '=https' --proto-redir '=https' --output "$registry_dir/published.crate" https://static.crates.io/crates/taxfront-core/taxfront-core-0.2.0.crate
+              python3 scripts/verify-published-crate.py crates/tax-core/target/package/taxfront-core-0.2.0.crate "$registry_dir/published.crate" "$registry_dir/metadata.json"
+              echo "already_published=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unexpected crates.io metadata HTTP status: $status" >&2
+              exit 1
+              ;;
+          esac
       - name: Install, build and test both TaxFront consumers
         run: |
           npm ci --prefix frontend --ignore-scripts
@@ -81,10 +105,15 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Existing crate already verified
+        if: needs.validate.outputs.crates_already_published == 'true'
+        run: echo 'The existing crates.io version matches the validated package; no duplicate upload is needed.'
       - name: Authenticate with crates.io trusted publisher
+        if: needs.validate.outputs.crates_already_published == 'false'
         id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
       - name: Publish crate
+        if: needs.validate.outputs.crates_already_published == 'false'
         working-directory: crates/tax-core
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

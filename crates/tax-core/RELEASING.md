@@ -15,8 +15,10 @@ credentials. The two registry jobs run independently after full consumer CI.
    configure npm trusted publishing for the same repository, workflow and
    environment `npm`, and remove the bootstrap secret.
 4. Open Actions → Release TaxFront Core → Run workflow on main. Select the
-   registries still needing publication. Do not select an already published
-   version. Both jobs require the validated source and exact npm archive.
+   registries still needing publication. An existing crates.io version is accepted only when its registry checksum,
+   non-yanked status, and archived contents match the reviewed package. A
+   mismatch stops publication; never republish an immutable version. Both jobs
+   require the validated source and exact npm archive.
 5. Verify registry versions and npm integrity, then switch both app manifests
    to exact `@taxfront/core@0.2.0` registry dependencies. Run CI/deploy. Only
    then start Form 1040 / UsTaxes filing work.
