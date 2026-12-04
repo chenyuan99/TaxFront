@@ -14,7 +14,7 @@ export default defineConfig({
         exclude: ['lucide-react'],
     },
     test: {
-        environment: 'happy-dom',
+        environment: 'jsdom',
         globals: true,
         setupFiles: ['./src/test/setup.ts'],
         coverage: {
