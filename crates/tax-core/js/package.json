@@ -46,7 +46,7 @@
     "README.md"
   ],
   "scripts": {
-    "prepack": "node ../prepare.mjs"
+    "prepack": "cargo build --locked --release --target wasm32-unknown-unknown --manifest-path ../Cargo.toml && node ../prepare.mjs"
   },
   "publishConfig": {
     "access": "public"
