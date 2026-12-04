@@ -3,5 +3,5 @@
 version = 3
 
 [[package]]
-name = "tax-core"
+name = "taxfront-core"
 version = "0.1.0"
