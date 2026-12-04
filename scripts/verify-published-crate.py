@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 # Both archives are small dependency-free Cargo packages. Limit memory use and
 # never extract registry-provided paths or follow archive links.
 MAX_ARCHIVE_BYTES = 5 * 1024 * 1024
-PACKAGE_ROOT = "taxfront-core-0.2.0"
+PACKAGE_ROOT = "taxfront-core-0.2.1"
 
 
 def archive_files(path: Path) -> dict[str, bytes]:
@@ -49,7 +49,7 @@ def main() -> None:
     parser.add_argument("metadata", type=Path)
     args = parser.parse_args()
     metadata = json.loads(args.metadata.read_text(encoding="utf-8"))["version"]
-    if metadata.get("crate") != "taxfront-core" or metadata.get("num") != "0.2.0":
+    if metadata.get("crate") != "taxfront-core" or metadata.get("num") != "0.2.1":
         raise SystemExit("Unexpected registry release metadata")
     published = args.published
     if published.stat().st_size > MAX_ARCHIVE_BYTES:
@@ -70,7 +70,7 @@ def main() -> None:
         for name in different:
             print(f"  {name}")
         raise SystemExit("Existing version is immutable; review the differences before choosing a new version")
-    print("Existing taxfront-core@0.2.0 matches the reviewed release package.")
+    print("Existing taxfront-core@0.2.1 matches the reviewed release package.")
 
 
 if __name__ == "__main__":
