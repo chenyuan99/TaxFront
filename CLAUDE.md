@@ -6,13 +6,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 TaxFront is a tax document management platform: a React frontend talking to Firebase (Auth, Firestore, Storage) and TypeScript Cloud Functions. It features user authentication, document management, Gemini-based document extraction, and AI agents for tax and audit tasks.
 
-The stack is entirely TypeScript and Firebase. A Python Flask backend (`backend/`) existed previously but was superseded by the Cloud Functions and removed; if you find references to it in older docs or issues, they are stale.
+The stack uses TypeScript, Firebase, and Rust/WebAssembly. The public `/start`
+worksheet and `/calculator` route run independently of Firebase; shared Rust
+`tax-core` provides deterministic estimates in the browser and Cloud Functions.
+PDF Oxide supplies a separate browser-only WASM engine for draft PDF downloads.
+
+A Python Flask backend (`backend/`) existed previously but was superseded by the Cloud Functions and removed; if you find references to it in older docs or issues, they are stale.
 
 ## Common Commands
 
 ### Frontend Development
 - **Start dev server**: `cd frontend && npm run dev` (runs on http://localhost:5173 by default)
-- **Build for production**: `cd frontend && npm build`
+- **Build for production**: `cd frontend && npm run build`
 - **Run tests**: `cd frontend && npm test` or `npm run test:watch` for watch mode
 - **Lint code**: `cd frontend && npm run lint`
 - **Generate API types**: `cd frontend && npm run generate:api` (from OpenAPI schema at `../api-docs/openapi.yml`)
@@ -39,12 +44,19 @@ The stack is entirely TypeScript and Firebase. A Python Flask backend (`backend/
   - `AccountantDashboard.tsx` - Accountant-specific dashboard (role-based on email containing "accountant")
   - `DocumentUpload.tsx` / `DocumentList.tsx` - Document management
   - `TaxForms.tsx` - Tax form UI
-  - `TaxCalculator.tsx` - Tax calculation interface
+  - `TaxCalculator.tsx` - Browser-local Rust/WASM tax calculation interface
+  - `TaxWorksheetPage.tsx` - Guided `/start` worksheet with local estimates and review
+  - `WorksheetPdfDownload.tsx` - On-demand local draft PDF export
   - `Chat.tsx` - AI chatbot interface
   - `Profile.tsx` - User profile management
 - **Firebase integration**: `src/firebase.ts` (authentication, storage, analytics)
 - **Testing**: Vitest with jsdom environment
 - **State management**: React hooks with Firebase hooks (`react-firebase-hooks`)
+
+### Shared Rust/WASM tax engine (`crates/tax-core/`)
+- `frontend/src/services/taxCore.ts` loads the shared calculation WASM in the browser; Functions use the artifact and adapter under `functions/tax-core/`.
+- Use integer cents and explicit tax years. Supported estimates cover ordinary federal income tax, New Jersey rate schedules, and ordinary Schedule SE for 2024–2027; they are not full return preparation.
+- See [`crates/tax-core/README.md`](crates/tax-core/README.md) for reproducible build, synchronization, and test commands. Do not duplicate tax rules in the PDF layer.
 
 ### Cloud Functions (`/functions`)
 - **Built with**: TypeScript, Genkit, `@genkit-ai/google-genai`, Firebase Admin SDK
@@ -118,8 +130,13 @@ Security rules must let a user read their own `jobs` and `notifications` rows, u
 4. Metadata and status tracked in Firestore
 5. Agents can process documents for tax/audit purposes
 
-### Tax Form Automation
-Not currently implemented. A previous Python implementation used Chromium automation with manual field positioning; if this is rebuilt, do it in the TS stack with `pdf-lib` AcroForm filling. See `TASKS.md`.
+### Tax PDF Engine (PDF Oxide)
+- Adopted [PDF Oxide](https://github.com/yfedoseev/pdf_oxide) via `pdf-oxide-wasm@0.3.77` (MIT OR Apache-2.0). Use the existing Rust/WASM library rather than rebuilding a PDF parser or adding a second PDF engine for draft export.
+- `frontend/src/services/taxPdf.ts` owns generation and lazy initialization via `pdf-oxide-wasm/web`; `WorksheetPdfDownload.tsx` handles download, retry, and Blob URL cleanup. Keep the WASM engine out of the initial route bundles and load it only on explicit download.
+- Reuse `worksheetSummary` and `worksheetLimitations` from `frontend/src/services/taxWorksheet.ts`. Do not recalculate or round tax independently. PDF generation is local: no Firebase, account, upload, or backend endpoint is required.
+- The current output is a **DRAFT — NOT FOR FILING** estimate report, not a filled Form 1040, Schedule SE, or NJ return. The legacy Python filler remains retired. Keep populated official forms disabled until year-specific field mappings, checkbox/radio states, appearance fidelity, and tax calculation/rounding are independently verified.
+- Run `cd frontend && npm test -- src/services/taxPdf.test.ts src/components/TaxWorksheetPage.test.tsx` for WASM report/AcroForm interoperability and worksheet download behavior. The blank IRS fixture is test-only; never add actual taxpayer data to tests.
+- Keep upstream license notices in `frontend/public/licenses/pdf-oxide/` synchronized when upgrading the dependency. See [`add-browser-tax-pdf`](openspec/changes/add-browser-tax-pdf/) and [`add-filing-pdf-output`](openspec/changes/add-filing-pdf-output/) for scope and acceptance criteria.
 
 ## Testing Strategy
 
@@ -153,7 +170,8 @@ Not currently implemented. A previous Python implementation used Chromium automa
 
 ## Key Dependencies & Versions
 
-- **Frontend**: React 18.3, Vite 6.4, TailwindCSS 3.4, TypeScript 5.7
+- **Frontend**: React 18.3, Vite 8.2, TailwindCSS 3.4, TypeScript 5.7
+- **Rust/WASM**: shared `tax-core` for calculations; `pdf-oxide-wasm@0.3.77` for browser-local draft PDF creation
 - **Cloud Functions**: Node 22, TypeScript 5.6, Genkit 1.41, `@genkit-ai/google-genai` 1.41, firebase-admin 13
 
 ## AI Model Standards
