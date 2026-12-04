@@ -75,5 +75,10 @@ The JavaScript adapter and TypeScript declarations live in `functions/tax-core/`
 and are shared directly by both consumers and the native WASM integration tests.
 Only the compiled `tax_core.wasm` is generated and checked in so npm builds and
 Firebase packaging work without installing Rust at runtime. Regenerate the
-binary from the repository root with `node scripts/build-tax-core.mjs` using
-Rust 1.100.1 and the `wasm32-unknown-unknown` target.
+binary from the repository root using Rust 1.100.1:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
+node scripts/sync-tax-core.mjs
+```

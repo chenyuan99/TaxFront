@@ -7,7 +7,7 @@ on:
       - 'frontend/**'
       - 'functions/**'
       - 'crates/tax-core/**'
-      - 'scripts/build-tax-core.mjs'
+      - 'scripts/sync-tax-core.mjs'
       - 'firebase.json'
       - '.github/workflows/firebase-deploy.yml'
   workflow_dispatch:

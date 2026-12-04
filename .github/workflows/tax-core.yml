@@ -8,7 +8,7 @@ on:
       - 'functions/src/taxCore.ts'
       - 'functions/src/tools/taxCalc.ts'
       - 'functions/test/taxCalc.test.ts'
-      - 'scripts/build-tax-core.mjs'
+      - 'scripts/sync-tax-core.mjs'
       - '.github/workflows/tax-core.yml'
   pull_request:
     paths:
@@ -17,7 +17,7 @@ on:
       - 'functions/src/taxCore.ts'
       - 'functions/src/tools/taxCalc.ts'
       - 'functions/test/taxCalc.test.ts'
-      - 'scripts/build-tax-core.mjs'
+      - 'scripts/sync-tax-core.mjs'
       - '.github/workflows/tax-core.yml'
 
 permissions:
@@ -42,11 +42,12 @@ jobs:
         run: cargo test --locked
       - name: Rebuild and test WASM
         run: |
-          node scripts/build-tax-core.mjs
+          cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
+          node scripts/sync-tax-core.mjs
           node --test crates/tax-core/js/index.test.mjs
           git diff --exit-code -- functions/tax-core/tax_core.wasm
       - name: Install Functions dependencies
-        run: npm ci --prefix functions
+        run: npm ci --ignore-scripts --prefix functions
       - name: Test and build Firebase consumer
         run: |
           npm test --prefix functions
