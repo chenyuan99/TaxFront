@@ -11,12 +11,16 @@ TaxFront is an AI-assisted tax document management platform for individual filer
 
 TaxFront has two runtime paths: a **browser-first tax worksheet and calculator** and the
 Firebase-backed document management and AI workflow. Both use the same
-deterministic Rust tax engine where tax computation is needed.
+deterministic Rust tax engine where tax computation is needed. The public worksheet
+also uses a separate Rust/WASM PDF engine for optional, browser-local draft exports.
 
 ```mermaid
 flowchart TD
     subgraph Browser["Browser — React 18 / TypeScript / Vite / TailwindCSS"]
-        Calculator["Public /start and /calculator"] --> BrowserWasm["Local WASM instance"]
+        Calculator["Public /calculator"] --> BrowserWasm["tax-core WASM instance"]
+        Worksheet["Public /start worksheet"] --> BrowserWasm
+        Worksheet -->|Review and explicit download| PdfWasm["PDF Oxide WASM — lazy-loaded"]
+        PdfWasm --> DraftPdf["Local draft PDF download"]
         App["Document and AI application"]
     end
     subgraph Cloud["Firebase / Google Cloud"]
@@ -40,13 +44,14 @@ flowchart TD
 | Layer | Responsibility |
 | --- | --- |
 | Browser worksheet and calculator | Public, guided worksheet and local federal and New Jersey ordinary income tax estimates and ordinary Schedule SE estimates for tax years 2024–2027. No calculator input is submitted to a calculation server; the route does not initialize Firebase. |
+| Browser PDF export | PDF Oxide (`pdf-oxide-wasm`) generates a draft worksheet PDF from the reviewed estimates. Loaded only on download; no account, upload, or backend request for generation. |
 | Shared calculation engine | Dependency-free Rust, integer-cent inputs and outputs, tax-year rules and explicit unsupported-year errors. Compiled WASM and one JS/TypeScript adapter are shared across React and Node. |
 | Firebase application | Authentication, uploads, document status, profiles, jobs, and authenticated callable Functions. |
 | Cloud Functions | Document extraction, accountant/auditor orchestration and semantic field aggregation. Accountant calculation tools call the same WASM engine. |
 | Deployment | Firebase Hosting serves static frontend assets, including WASM. Firebase Cloud Functions remains the production backend. Docker/Nginx is a separate self-hosting configuration. |
 
 The browser route is loaded independently from the Firebase application.
-The checked-in WASM binary is generated from Rust and packaged with the frontend;
+The checked-in `tax_core.wasm` binary is generated from Rust and packaged with the frontend;
 the calculation engine does not require a separate HTTP service. Spin or
 other standalone WASM runtimes are not part of the current deployment.
 
@@ -87,6 +92,27 @@ adapter. The Rust crate, WASM ABI, and test fixtures are maintained together.
 
 See [tax-core documentation](crates/tax-core/README.md) for supported rules,
 official sources, exclusions, and the reproducible WASM build commands.
+
+### Browser PDF engine (PDF Oxide)
+
+[PDF Oxide](https://github.com/yfedoseev/pdf_oxide) is an independent Rust/WASM
+PDF library, integrated through the pinned `pdf-oxide-wasm@0.3.77` npm package
+(MIT OR Apache-2.0; [license notices](frontend/public/licenses/pdf-oxide/)).
+It is separate from `tax-core`: the calculation engine produces integer-cent
+estimates, and the PDF engine renders the same worksheet review summary without
+recalculating taxes. `frontend/src/components/WorksheetPdfDownload.tsx` imports
+`frontend/src/services/taxPdf.ts` on demand, initializes the browser WASM binding,
+and downloads the PDF through a local Blob URL. The separate WASM asset is not
+loaded during normal calculator or worksheet navigation.
+
+The PDF is labeled **DRAFT — NOT FOR FILING** and is not a populated IRS or NJ
+return. `frontend/src/services/taxPdf.test.ts` exercises the actual browser WASM
+binary, verifies report content, and tests synthetic text-field round-trips on
+both pages of a blank 2025 Form 1040. Official form mappings, checkbox/radio
+behavior, visual appearances, and filing-specific calculation rules require
+further validation before exposing populated official forms. See the [browser
+PDF OpenSpec change](openspec/changes/add-browser-tax-pdf/) and the separate
+[filing PDF proposal](openspec/changes/add-filing-pdf-output/).
 
 ### Production Cloud Functions (`functions/`)
 
