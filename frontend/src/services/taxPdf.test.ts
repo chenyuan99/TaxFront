@@ -22,6 +22,7 @@ describe('browser PDF Oxide WASM', () => {
             taxableIncome: 5262500n, federal: 597500n,
             se: { taxCents: 0n, deductibleHalfCents: 0n, socialSecurityTaxCents: 0n, medicareTaxCents: 0n, netEarningsCents: 0n, wageBaseCents: 0n },
             nj,
+            payments: nj === null ? null : { includedTax: 597500n, total: 600000n, difference: 2500n },
         });
         const bytes = buildWorksheetPdf(WasmDocumentBuilder, { year: 2027, statusLabel: 'Single', summary });
         const doc = new WasmPdfDocument(bytes);
@@ -33,6 +34,8 @@ describe('browser PDF Oxide WASM', () => {
             expect(content).toContain('$68,625.00');
             expect(content).toContain(nj === null ? '$5,975.00' : '$11,225.75');
             expect(content.includes('NJ ordinary income tax')).toBe(nj !== null);
+            expect(content.includes('Federal payment comparison')).toBe(nj !== null);
+            if (nj !== null) expect(content).toContain('$25.00');
             expect(content).toContain('No forms have been generated or filed.');
         } finally {
             doc.free();

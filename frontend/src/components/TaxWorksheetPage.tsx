@@ -3,11 +3,11 @@ import { ArrowRight, CheckCircle2, ShieldCheck, FileText, Calculator, ListChecks
 import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
-import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, worksheetLimitations, type TaxWorksheet } from '../services/taxWorksheet';
+import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { PublicTaxLayout } from './PublicTaxLayout';
 
-const steps = ['Tax basics', 'Income', 'Deductions', 'New Jersey', 'Review'];
+const steps = ['Tax basics', 'Income', 'Deductions', 'Payments & New Jersey', 'Review'];
 const statuses: [FilingStatus, string][] = [
     ['single', 'Single'], ['married_filing_jointly', 'Married filing jointly'],
     ['married_filing_separately', 'Married filing separately'], ['head_of_household', 'Head of household'],
@@ -62,6 +62,11 @@ function WorksheetReview({ draft, result, onEdit, onRestart }: Readonly<{
             {summary.rows.map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3 text-sm"><dt className="text-gray-700">{label}</dt><dd className="font-semibold tabular-nums text-dark">{formatTaxMoney(value)}</dd></div>)}
         </dl>
         <div className="bg-light-bg rounded-xl p-5 mt-5"><p className="text-sm font-semibold text-dark">Combined estimated tax from included components only</p><p data-testid="worksheet-total" className="text-3xl font-bold text-dark mt-2 tabular-nums">{formatTaxMoney(summary.total)}</p></div>
+        {summary.payments && <section className="mt-5 rounded-xl border border-gray-200 p-4">
+            <h2 className="font-semibold text-dark">Federal payment comparison</h2>
+            <dl>{paymentRows(summary.payments).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-2 text-sm"><dt>{label}</dt><dd className="font-semibold tabular-nums">{formatTaxMoney(value)}</dd></div>)}</dl>
+            <p className="text-xs text-gray-600">{paymentLimitations}</p>
+        </section>}
         <p className="text-xs text-gray-600 mt-4">{worksheetLimitations}</p>
         <WorksheetPdfDownload year={draft.year} statusLabel={statusLabel} summary={summary} />
         <div className="flex flex-wrap justify-between gap-3 mt-6">
@@ -114,7 +119,7 @@ function Worksheet() {
         setError('');
     }
 
-    const money = (key: 'wages' | 'otherIncome' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'njIncome', label: string, help?: string) =>
+    const money = (key: 'wages' | 'otherIncome' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'njIncome' | 'federalWithholding' | 'estimatedPayments', label: string, help?: string) =>
         <MoneyField id={key} label={label} value={draft[key]} onChange={value => update(key, value)} help={help} />;
 
     return (
@@ -135,7 +140,7 @@ function Worksheet() {
                         <section className="bg-white border border-gray-200 rounded-xl p-5"><ListChecks className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Review your figures</h2><p className="text-sm text-gray-600 mt-2">View a calculation breakdown and download a draft PDF before using official forms. This is an estimate, not a completed filing.</p></section>
                     </div>
                     <aside className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-                        <strong>Before you start:</strong> This first release is for ordinary resident federal estimates, optionally New Jersey. It doesn't calculate credits, capital gains, special deductions, withholding/refunds, other states, or generate or submit a return. Do not enter SSNs or other identifiers. The worksheet is not saved by TaxFront; use Start over to clear it.
+                        <strong>Before you start:</strong> This first release is for ordinary resident federal estimates, optionally New Jersey. It doesn't calculate credits, capital gains, special deductions, actual refunds or amounts due, other states, or generate or submit a return. Do not enter SSNs or other identifiers. The worksheet is not saved by TaxFront; use Start over to clear it.
                     </aside>
                     <Link to="/calculator" className="text-sm font-semibold text-dark underline">Just want a quick calculation?</Link>
                 </div>
@@ -158,7 +163,7 @@ function Worksheet() {
                             {step === 0 && <>
                                 <div>
                                     <label htmlFor="worksheet-year" className="block text-sm font-medium text-gray-700">Tax year</label>
-                                    <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); }}>
+                                    <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); update('comparePayments', false); update('federalWithholding', ''); update('estimatedPayments', ''); }}>
                                         {[2024, 2025, 2026, 2027].map(year => <option key={year}>{year}</option>)}
                                     </select>
                                 </div>
@@ -188,7 +193,15 @@ function Worksheet() {
                                     {draft.deductionMode === 'entered' && money('enteredDeduction', 'Eligible deduction amount')}
                                 </fieldset>
                             </>}
-                            {step === 3 && (draft.nj ? money('njIncome', 'New Jersey taxable income', 'Use independently computed NJ taxable income after applicable state deductions and exemptions. It is not the federal taxable income above.') : <p className="text-gray-600 text-sm">You selected federal only; no state estimate will be included. Go back to tax basics if you want a New Jersey estimate.</p>)}
+                            {step === 3 && <>
+                                <label className="flex gap-2 items-start text-sm text-gray-700"><input type="checkbox" checked={draft.comparePayments} onChange={e => update('comparePayments', e.target.checked)} className="mt-1" /> Compare federal payments for tax year {draft.year}. Blank amounts mean zero.</label>
+                                {draft.comparePayments && <>
+                                    {money('federalWithholding', 'Federal income tax withheld', 'Same-year federal income tax only, not Social Security, Medicare, state or local withholding.')}
+                                    {money('estimatedPayments', 'Federal estimated tax payments', 'Same-year payments only; exclude amounts applied from prior years.')}
+                                    <p className="text-xs text-gray-600">{paymentLimitations}</p>
+                                </>}
+                                {draft.nj ? money('njIncome', 'New Jersey taxable income', 'Use independently computed NJ taxable income after applicable state deductions and exemptions. It is not the federal taxable income above.') : <p className="text-gray-600 text-sm">You selected federal only; no state estimate will be included. Go back to tax basics if you want a New Jersey estimate.</p>}
+                            </>}
                             {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
                             <div className="flex flex-wrap justify-between gap-3 pt-4 border-t border-gray-200">
                                 <button type="button" className={secondaryButton} onClick={() => { setError(''); setResult(null); setStep(value => value - 1); }}>Back</button>

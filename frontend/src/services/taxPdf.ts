@@ -1,6 +1,6 @@
 import type { WasmDocumentBuilder } from 'pdf-oxide-wasm';
 import { formatTaxMoney } from './taxMoney';
-import { worksheetLimitations, type worksheetSummary } from './taxWorksheet';
+import { worksheetLimitations, paymentLimitations, paymentRows, type worksheetSummary } from './taxWorksheet';
 
 export type WorksheetPdfData = Readonly<{
     year: number;
@@ -32,9 +32,17 @@ export function buildWorksheetPdf(Builder: typeof WasmDocumentBuilder, data: Wor
             line('Combined estimated tax from included components only', 380, 12);
             line(formatTaxMoney(data.summary.total), 354, 19);
             // Keep the same limitation text as Review, wrapping at word boundaries.
-            const words = worksheetLimitations.split(' ');
+            const payments = data.summary.payments;
+            if (payments) {
+                line('Federal payment comparison', 324, 12);
+                paymentRows(payments).forEach(([label, cents], index) => {
+                    line(label, 300 - index * 22);
+                    line(formatTaxMoney(cents), 300 - index * 22, 11, 370);
+                });
+            }
+            const words = (worksheetLimitations + (payments ? ' ' + paymentLimitations : '')).split(' ');
             let wrapped = '';
-            let y = 300;
+            let y = payments ? 228 : 300;
             for (const word of words) {
                 if (wrapped.length + word.length > 85) {
                     line(wrapped, y, 10);
@@ -44,7 +52,7 @@ export function buildWorksheetPdf(Builder: typeof WasmDocumentBuilder, data: Wor
                 wrapped += (wrapped ? ' ' : '') + word;
             }
             if (wrapped) line(wrapped, y, 10);
-            line('Generated locally using Rust/WebAssembly and PDF Oxide.', 174, 10);
+            line('Generated locally using Rust/WebAssembly and PDF Oxide.', 75, 10);
             page.done(builder);
         } finally {
             page.free();

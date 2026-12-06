@@ -38,9 +38,14 @@ it('guides a local worksheet from start through review without Firebase or sendi
         expect(container.querySelector('main [role=alert]')?.textContent).toContain('Confirm eligibility');
         await act(async () => container.querySelector<HTMLInputElement>('main input[type=checkbox]')!.click());
         await click('Continue');
+        await act(async () => container.querySelector<HTMLInputElement>('main input[type=checkbox]')!.click());
+        await change('#federalWithholding', '6000');
+        await change('#estimatedPayments', '100');
         await change('#njIncome', '100000');
         await click('Calculate estimate');
         expect(container.querySelector('[data-testid=worksheet-total]')?.textContent).toBe('$10,230.75');
+        expect(container.textContent).toContain('Federal payment comparison');
+        expect(container.textContent).toContain('$113.00');
         expect(container.textContent).toContain('No forms have been generated or filed.');
         expect(fetchAsset).toHaveBeenCalledTimes(1);
         expect(createWorksheetPdf).not.toHaveBeenCalled();
@@ -60,7 +65,7 @@ it('guides a local worksheet from start through review without Firebase or sendi
             await click('Download draft worksheet PDF');
             await waitForRender(() => expect(downloadLink).toHaveBeenCalledTimes(1));
             expect(createWorksheetPdf).toHaveBeenLastCalledWith(expect.objectContaining({
-                year: 2027, statusLabel: 'Single', summary: expect.objectContaining({ total: 1023075n }),
+                year: 2027, statusLabel: 'Single', summary: expect.objectContaining({ total: 1023075n, payments: { includedTax: 598700n, total: 610000n, difference: 11300n } }),
             }));
             expect(makeUrl).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/pdf' }));
             expect(fetchAsset).toHaveBeenCalledTimes(1);
