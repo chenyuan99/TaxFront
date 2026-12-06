@@ -14,6 +14,9 @@ export interface TaxWorksheet {
     enteredDeduction: string;
     standardConfirmed: boolean;
     njIncome: string;
+    comparePayments: boolean;
+    federalWithholding: string;
+    estimatedPayments: string;
 }
 
 export function newWorksheet(): TaxWorksheet {
@@ -22,6 +25,7 @@ export function newWorksheet(): TaxWorksheet {
         wages: '', otherIncome: '', netProfit: '', coveredWages: '',
         adjustments: '', deductionMode: '', enteredDeduction: '',
         standardConfirmed: false, njIncome: '',
+        comparePayments: false, federalWithholding: '', estimatedPayments: '',
     };
 }
 
@@ -43,8 +47,12 @@ export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
         } else {
             throw new RangeError('Choose how to enter your federal deduction.');
         }
-    } else if (step === 3 && draft.nj) {
-        parseTaxMoney(draft.njIncome);
+    } else if (step === 3) {
+        if (draft.nj) parseTaxMoney(draft.njIncome);
+        if (draft.comparePayments) {
+            amount(draft.federalWithholding);
+            amount(draft.estimatedPayments);
+        }
     }
 }
 
@@ -61,10 +69,31 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
     const taxableIncome = nonnegative(agi - deduction);
     const federal = core.ordinaryTaxCents(draft.year, draft.filingStatus, taxableIncome);
     const nj = draft.nj ? core.stateIncomeTaxCents(draft.year, 'NJ', draft.filingStatus, parseTaxMoney(draft.njIncome)) : null;
-    return { ordinaryIncome, agi, deduction, taxableIncome, federal, se, nj };
+    const payments = draft.comparePayments ? compareFederalPayments(federal + se.taxCents, amount(draft.federalWithholding), amount(draft.estimatedPayments)) : null;
+    return { ordinaryIncome, agi, deduction, taxableIncome, federal, se, nj, payments };
 }
 
-export const worksheetLimitations = 'This is not total return liability. Credits, special rates, additional taxes, withholding, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.';
+export function compareFederalPayments(includedTax: bigint, withholding: bigint, estimatedPayments: bigint) {
+    if ([includedTax, withholding, estimatedPayments].some(value => value < 0n)) {
+        throw new RangeError('Federal tax and payments must be nonnegative.');
+    }
+    const total = withholding + estimatedPayments;
+    const difference = total - includedTax;
+    return { includedTax, total, difference };
+}
+
+export const paymentLimitations = 'Federal comparison only; not a refund or amount due. Credits, additional taxes, penalties and prior-year applied overpayments are excluded.';
+
+export function paymentRows(payments: ReturnType<typeof compareFederalPayments>): [string, bigint][] {
+    return [
+        ['Included federal tax', payments.includedTax],
+        ['Total federal payments', payments.total],
+        [payments.difference === 0n ? 'Payments equal included tax' : payments.difference > 0n ? 'Payments exceed included tax' : 'Included tax exceeds payments',
+            payments.difference >= 0n ? payments.difference : -payments.difference],
+    ];
+}
+
+export const worksheetLimitations = 'This is not total return liability. Credits, special rates, additional taxes, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.';
 
 export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
     const rows: [string, bigint][] = [
@@ -77,5 +106,5 @@ export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
         ['Ordinary self-employment tax', result.se.taxCents],
     ];
     if (result.nj !== null) rows.push(['NJ ordinary income tax', result.nj]);
-    return { rows, total: result.federal + result.se.taxCents + (result.nj ?? 0n) };
+    return { rows, total: result.federal + result.se.taxCents + (result.nj ?? 0n), payments: result.payments };
 }

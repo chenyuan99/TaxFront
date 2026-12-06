@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadTaxCore, type TaxCore } from '@taxfront/core/node';
-import { estimateWorksheet, newWorksheet, validateWorksheetStep } from './taxWorksheet';
+import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, compareFederalPayments } from './taxWorksheet';
 
 let core: TaxCore;
 beforeAll(async () => {
@@ -38,5 +38,25 @@ describe('browser worksheet composition', () => {
         expect(() => validateWorksheetStep({ ...draft, nj: true }, 3)).toThrow();
         expect(estimateWorksheet(core, { ...draft, wages: '1000', netProfit: '-2000',
             deductionMode: 'entered', enteredDeduction: '0' })).toMatchObject({ taxableIncome: 0n, federal: 0n, nj: null });
+    });
+});
+
+describe('federal payment comparison', () => {
+    it('uses federal components only and preserves the combined estimate', () => {
+        const draft = { ...newWorksheet(), year: 2027, wages: '68625', deductionMode: 'standard' as const,
+            standardConfirmed: true, nj: true, njIncome: '100000', comparePayments: true,
+            federalWithholding: '6000', estimatedPayments: '100' };
+        const result = estimateWorksheet(core, draft);
+        expect(result.payments).toEqual({ includedTax: 598700n, total: 610000n, difference: 11300n });
+        expect(worksheetSummary(result).total).toBe(1023075n);
+        expect(estimateWorksheet(core, { ...draft, comparePayments: false }).payments).toBeNull();
+        expect(() => estimateWorksheet(core, { ...draft, federalWithholding: '-1' })).toThrow();
+        expect(() => estimateWorksheet(core, { ...draft, estimatedPayments: '0.001' })).toThrow();
+    });
+    it('handles equal, shortfall and one-cent excess', () => {
+        expect(compareFederalPayments(100n, 75n, 25n).difference).toBe(0n);
+        expect(compareFederalPayments(100n, 75n, 24n).difference).toBe(-1n);
+        expect(compareFederalPayments(100n, 75n, 26n).difference).toBe(1n);
+        expect(() => compareFederalPayments(100n, -1n, 0n)).toThrow();
     });
 });
