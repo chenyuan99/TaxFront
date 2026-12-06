@@ -5,26 +5,29 @@ import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const version = "0.2.1";
+const version = "0.3.0";
+const consumerVersion = "0.2.1";
 const ref = "file:vendor/taxfront-core-0.2.1.tgz";
 const cargoManifest = readFileSync(resolve(root, "crates/tax-core/Cargo.toml"), "utf8");
 const packageSection = cargoManifest.split("[package]")[1]?.split("\n[")[0] ?? "";
 if (!/^name\s*=\s*"taxfront-core"\s*$/m.test(packageSection) ||
-    !/^version\s*=\s*"0\.2\.1"\s*$/m.test(packageSection))
+    !/^version\s*=\s*"0\.3\.0"\s*$/m.test(packageSection))
   throw Error("Unexpected Rust release name or version");
-const bytes = readFileSync(resolve(root, "frontend", ref.slice(5)));
-const integrity = "sha512-" + createHash("sha512").update(bytes).digest("base64");
+const previousBytes = readFileSync(resolve(root, "frontend", ref.slice(5)));
+const previousIntegrity = "sha512-" + createHash("sha512").update(previousBytes).digest("base64");
 for (const app of ["frontend", "functions"]) {
   const pkg = JSON.parse(readFileSync(resolve(root, app, "package.json")));
   const lock = JSON.parse(readFileSync(resolve(root, app, "package-lock.json")));
   const dep = pkg.dependencies["@taxfront/core"];
   const entry = lock.packages["node_modules/@taxfront/core"];
-  if (![ref, version].includes(dep) || lock.packages[""].dependencies["@taxfront/core"] !== dep ||
-      entry.version !== version || entry.integrity !== integrity) throw Error(app + ": SDK version/integrity mismatch");
-  if (dep === ref && (entry.resolved !== ref || !readFileSync(resolve(root, app, ref.slice(5))).equals(bytes)))
+  if (![ref, consumerVersion].includes(dep) || lock.packages[""].dependencies["@taxfront/core"] !== dep ||
+      entry.version !== consumerVersion || entry.integrity !== previousIntegrity) throw Error(app + ": SDK version/integrity mismatch");
+  if (dep === ref && (entry.resolved !== ref || !readFileSync(resolve(root, app, ref.slice(5))).equals(previousBytes)))
     throw Error(app + ": package differs from the release archive");
 }
 
+const bytes = readFileSync(resolve(root, "crates/tax-core/target/package/taxfront-core-0.3.0.tgz"));
+const integrity = "sha512-" + createHash("sha512").update(bytes).digest("base64");
 const sdk = resolve(root, "crates/tax-core/js");
 const manifest = JSON.parse(readFileSync(join(sdk, "package.json")));
 if (manifest.name !== "@taxfront/core" || manifest.version !== version)
@@ -64,4 +67,5 @@ for (let offset = 0; offset + 512 <= archive.length;) {
   offset = start + Math.ceil(size / 512) * 512;
 }
 if (!endOfArchive || expected.size !== 0) throw Error("Incomplete npm archive");
-console.log("Both consumers and npm tarball match the validated v0.2.1 release:", integrity);
+console.log("Pinned consumers match reviewed v0.2.1 archive:", previousIntegrity);
+console.log("Candidate npm tarball matches validated v0.3.0 build:", integrity);
