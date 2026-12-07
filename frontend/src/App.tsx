@@ -10,7 +10,7 @@ const FirebaseApp = lazy(() => import('./FirebaseApp'));
 export default function App() {
     return (
         <BrowserRouter>
-            <Suspense fallback={<p role="status" className="p-6 text-center text-dark">Loading TaxFront…</p>}>
+            <Suspense fallback={<output className="block p-6 text-center text-dark">Loading TaxFront…</output>}>
                 <Routes>
                     <Route path="/calculator" element={<CalculatorPage />} />
                     <Route path="/start" element={<TaxWorksheetPage />} />
