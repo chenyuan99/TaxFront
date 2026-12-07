@@ -74,13 +74,13 @@ function UserJobs({ uid }: Readonly<{ uid: string }>) {
             setAttempt(value => value + 1);
         }}>Retry loading jobs</button>
     </div>;
-    if (feed.state !== 'ready') return <p role="status">Loading processing jobs…</p>;
+    if (feed.state !== 'ready') return <output className="block">Loading processing jobs…</output>;
     if (feed.jobs.length === 0) return <p>No jobs yet. Upload a document to start processing.</p>;
 
     const visible = feed.jobs.filter(job => filter === 'all' || job.status === filter);
     return <>
         <label className="mb-4 block text-sm font-medium">
-            Filter by status
+            <span>Filter by status</span>
             <select className="ml-2 rounded border px-2 py-1" value={filter} onChange={event => {
                 setFilter(event.target.value);
                 setExpandedId(null);
@@ -90,7 +90,7 @@ function UserJobs({ uid }: Readonly<{ uid: string }>) {
                     <option key={value} value={value}>{item.label}</option>)}
             </select>
         </label>
-        {visible.length === 0 && <p role="status">No jobs match this status.</p>}
+        {visible.length === 0 && <output className="block">No jobs match this status.</output>}
         <ul className="divide-y divide-gray-200 rounded-lg bg-white shadow">
             {visible.map(job => <JobRow key={job.id} job={job} expanded={expandedId === job.id}
                 onToggle={() => setExpandedId(id => id === job.id ? null : job.id)} />)}
@@ -104,7 +104,7 @@ export function Jobs() {
     return <main className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <h1 className="mb-6 text-3xl font-bold text-gray-900">Processing Jobs</h1>
-            {uid === undefined && <p role="status">Loading processing jobs…</p>}
+            {uid === undefined && <output className="block">Loading processing jobs…</output>}
             {uid === null && <p>Sign in to view your processing jobs.</p>}
             {uid && <UserJobs key={uid} uid={uid} />}
         </div>

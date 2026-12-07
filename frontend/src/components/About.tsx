@@ -168,9 +168,9 @@ export function About() {
                     </div>
 
                     <div className="mt-12 grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
-                        {features.map((feature, index) => (
+                        {features.map((feature) => (
                             <div
-                                key={index}
+                                key={feature.title}
                                 className="relative p-8 bg-white border border-gray-200 rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
                             >
                                 <div className="flex-1">
@@ -195,9 +195,9 @@ export function About() {
                     </div>
 
                     <div className="mt-12 grid gap-8 grid-cols-1 md:grid-cols-3">
-                        {team.map((member, index) => (
+                        {team.map((member) => (
                             <div 
-                                key={index} 
+                                key={member.name} 
                                 className="bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
                             >
                                 <div className="relative">
@@ -239,9 +239,9 @@ export function About() {
                     </div>
 
                     <div className="mt-12 grid gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                        {values.map((value, index) => (
+                        {values.map((value) => (
                             <div 
-                                key={index} 
+                                key={value.title} 
                                 className="text-center p-8 bg-white rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
                             >
                                 <div className="flex justify-center">
@@ -261,9 +261,9 @@ export function About() {
                 <div className="bg-white py-16">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                            {stats.map((stat, index) => (
+                            {stats.map((stat) => (
                                 <div 
-                                    key={index}
+                                    key={stat.label}
                                     className="bg-gray-50 rounded-2xl p-8 text-center hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
                                 >
                                     <stat.icon className="h-8 w-8 text-primary mx-auto" />
@@ -290,7 +290,7 @@ export function About() {
                             <div className="space-y-12">
                                 {milestones.map((milestone, index) => (
                                     <div 
-                                        key={index} 
+                                        key={milestone.title} 
                                         className={`relative ${
                                             index % 2 === 0 ? 'md:ml-auto md:pl-8' : 'md:mr-auto md:pr-8'
                                         } md:w-1/2`}

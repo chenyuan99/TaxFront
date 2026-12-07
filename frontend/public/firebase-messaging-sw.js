@@ -34,7 +34,7 @@ messaging.onBackgroundMessage((payload) => {
     const data = payload.data || {};
     const link = data.link || '/jobs';
 
-    self.registration.showNotification(data.title || 'TaxFront', {
+    return self.registration.showNotification(data.title || 'TaxFront', {
         body: data.body || '',
         icon: '/icons/taxfront-icon.svg',
         // Collapses repeat pushes about the same job into a single notification.
@@ -43,23 +43,17 @@ messaging.onBackgroundMessage((payload) => {
     });
 });
 
+async function openNotification(link) {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const client = windows.find(candidate => new URL(candidate.url).origin === self.location.origin);
+    if (!client) return self.clients.openWindow(link);
+
+    const focused = await client.focus();
+    return focused.navigate ? focused.navigate(link) : focused;
+}
+
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     const link = event.notification.data?.link || '/jobs';
-
-    // Prefer an open TaxFront tab over spawning another one.
-    event.waitUntil(
-        self.clients
-            .matchAll({ type: 'window', includeUncontrolled: true })
-            .then((clientList) => {
-                for (const client of clientList) {
-                    if (new URL(client.url).origin === self.location.origin) {
-                        return client.focus().then((focused) =>
-                            focused.navigate ? focused.navigate(link) : focused,
-                        );
-                    }
-                }
-                return self.clients.openWindow(link);
-            }),
-    );
+    event.waitUntil(openNotification(link));
 });
