@@ -84,6 +84,10 @@ jobs:
               exit 1
               ;;
           esac
+      - name: Verify published npm registry metadata
+        run: |
+          npm view @taxfront/core@0.3.0 dist --json --registry=https://registry.npmjs.org --prefer-online
+          npm view @taxfront/core versions --json --registry=https://registry.npmjs.org --prefer-online
       - name: Install, build and test both TaxFront consumers
         run: |
           npm ci --prefix frontend --ignore-scripts
