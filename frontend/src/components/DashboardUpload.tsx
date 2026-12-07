@@ -38,12 +38,14 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
         if (!tasks.length || locked.current) return;
         locked.current = true;
         setBusy(true);
-        let submitted = false;
         try {
-            for (const task of tasks) {
-                if (!mounted.current) return;
-                if (await sendFile(task)) submitted = true;
-            }
+            // Keep only one document transfer active, even for large batches.
+            const submitted = await tasks.reduce(async (previous, task) => {
+                const alreadySubmitted = await previous;
+                if (!mounted.current) return alreadySubmitted;
+                const sent = await sendFile(task);
+                return sent || alreadySubmitted;
+            }, Promise.resolve(false));
             if (submitted && mounted.current) await onSubmitted();
         } finally {
             locked.current = false;
