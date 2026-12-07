@@ -153,4 +153,7 @@ jobs:
           # A new package requires a scoped bootstrap token; after first publication
           # configure trusted publishing and remove this environment secret.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish validated-release/taxfront-core-0.3.0.tgz --access public --provenance --ignore-scripts
+        run: |
+          archive="$PWD/validated-release/taxfront-core-0.3.0.tgz"
+          test -f "$archive"
+          npm publish "$archive" --access public --provenance --ignore-scripts
