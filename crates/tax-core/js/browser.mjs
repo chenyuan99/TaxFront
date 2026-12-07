@@ -11,6 +11,7 @@ async function initialize(url) {
 /** Initialize from an application-bundled asset. No tax data is sent over the network. */
 export function loadTaxCore(url) {
   if (url !== undefined) return initialize(url);
-  return defaultCore ??= initialize(new URL("./tax_core.wasm", import.meta.url))
+  defaultCore ??= initialize(new URL("./tax_core.wasm", import.meta.url))
     .catch(error => { defaultCore = undefined; throw error; });
+  return defaultCore;
 }
