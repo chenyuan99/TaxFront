@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 # Both archives are small dependency-free Cargo packages. Limit memory use and
 # never extract registry-provided paths or follow archive links.
 MAX_ARCHIVE_BYTES = 5 * 1024 * 1024
-PACKAGE_ROOT = "taxfront-core-0.2.1"
+PACKAGE_ROOT = "taxfront-core-0.3.0"
 
 
 def regular_member_path(member: tarfile.TarInfo) -> str | None:
@@ -50,11 +50,11 @@ def archive_files(path: Path) -> dict[str, bytes]:
 def main() -> None:
     # Use fixed project-relative paths, not caller-supplied filesystem paths.
     package_dir = Path(__file__).resolve().parents[1] / "crates" / "tax-core" / "target" / "package"
-    reviewed = package_dir / "taxfront-core-0.2.1.crate"
+    reviewed = package_dir / "taxfront-core-0.3.0.crate"
     registry_dir = package_dir / "registry-check"
     published = registry_dir / "published.crate"
     metadata = json.loads((registry_dir / "metadata.json").read_text(encoding="utf-8"))["version"]
-    if metadata.get("crate") != "taxfront-core" or metadata.get("num") != "0.2.1":
+    if metadata.get("crate") != "taxfront-core" or metadata.get("num") != "0.3.0":
         raise SystemExit("Unexpected registry release metadata")
     if published.stat().st_size > MAX_ARCHIVE_BYTES:
         raise SystemExit("Registry archive exceeds the verification size limit")
@@ -74,7 +74,7 @@ def main() -> None:
         for name in different:
             print(f"  {name}")
         raise SystemExit("Existing version is immutable; review the differences before choosing a new version")
-    print("Existing taxfront-core@0.2.1 matches the reviewed release package.")
+    print("Existing taxfront-core@0.3.0 matches the reviewed release package.")
 
 
 if __name__ == "__main__":

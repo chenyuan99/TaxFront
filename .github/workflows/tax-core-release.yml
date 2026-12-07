@@ -14,11 +14,11 @@ on:
   workflow_dispatch:
     inputs:
       publish_crates:
-        description: Publish taxfront-core 0.2.1 to crates.io
+        description: Publish taxfront-core 0.3.0 to crates.io
         type: boolean
         default: false
       publish_npm:
-        description: Publish @taxfront/core 0.2.1 to npm
+        description: Publish @taxfront/core 0.3.0 to npm
         type: boolean
         default: false
 
@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: taxfront-core-v0.2.1-${{ github.ref }}
+  group: taxfront-core-v0.3.0-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -53,20 +53,29 @@ jobs:
           cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
           node crates/tax-core/prepare.mjs
           node --test crates/tax-core/js/index.test.mjs
+          npm pack ./crates/tax-core/js --ignore-scripts --pack-destination crates/tax-core/target/package
           node scripts/verify-tax-core-release.mjs
+      - name: Smoke test the new npm package independently
+        run: |
+          candidate="$PWD/crates/tax-core/target/package/taxfront-core-0.3.0.tgz"
+          smoke="$(mktemp -d)"
+          cd "$smoke"
+          npm init -y
+          npm install --ignore-scripts --no-audit --no-fund "$candidate"
+          node --input-type=module -e 'import {loadTaxCore} from "@taxfront/core/node"; const core = await loadTaxCore(); const result = core.estimateFederalReturn({year:2026, filingStatus:"single", wagesCents:6650000n, otherOrdinaryIncomeCents:0n, netProfitCents:0n, coveredWagesCents:0n, otherAdjustmentsCents:0n, deduction:{kind:"confirmed_base_standard"}}); if(result.ordinaryIncomeTaxCents!==580000n || result.payments!==null) throw Error("candidate verification failed");'
       - name: Verify existing crates.io release, if present
         id: crates_registry
         run: |
           registry_dir="crates/tax-core/target/package/registry-check"
           mkdir -p "$registry_dir"
-          status=$(curl --silent --show-error --max-time 30 --proto '=https' --user-agent 'TaxFront release verification (https://github.com/chenyuan99/TaxFront)' --output "$registry_dir/metadata.json" --write-out '%{http_code}' https://crates.io/api/v1/crates/taxfront-core/0.2.1)
+          status=$(curl --silent --show-error --max-time 30 --proto '=https' --user-agent 'TaxFront release verification (https://github.com/chenyuan99/TaxFront)' --output "$registry_dir/metadata.json" --write-out '%{http_code}' https://crates.io/api/v1/crates/taxfront-core/0.3.0)
           case "$status" in
             404)
               echo "The version is not published yet."
               echo "already_published=false" >> "$GITHUB_OUTPUT"
               ;;
             200)
-              curl --fail --silent --show-error --location --max-time 60 --max-filesize 5242880 --proto '=https' --proto-redir '=https' --output "$registry_dir/published.crate" https://static.crates.io/crates/taxfront-core/taxfront-core-0.2.1.crate
+              curl --fail --silent --show-error --location --max-time 60 --max-filesize 5242880 --proto '=https' --proto-redir '=https' --output "$registry_dir/published.crate" https://static.crates.io/crates/taxfront-core/taxfront-core-0.3.0.crate
               python3 scripts/verify-published-crate.py
               echo "already_published=true" >> "$GITHUB_OUTPUT"
               ;;
@@ -86,11 +95,11 @@ jobs:
           node -e 'require("./functions/lib/taxCore.js").getTaxCore().then(c => { if (c.ordinaryTaxCents(2025, "single", 4847500n) !== 557850n || c.stateIncomeTaxCents(2026,"NJ","single",10000000n) !== 424375n || c.selfEmploymentTax(2027,10000000n,19230000n).taxCents !== 267815n) throw Error("SDK verification failed"); })'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: taxfront-core-v0.2.1
+          name: taxfront-core-v0.3.0
           if-no-files-found: error
           path: |
-            crates/tax-core/target/package/taxfront-core-0.2.1.crate
-            frontend/vendor/taxfront-core-0.2.1.tgz
+            crates/tax-core/target/package/taxfront-core-0.3.0.crate
+            crates/tax-core/target/package/taxfront-core-0.3.0.tgz
 
   publish-crates:
     needs: validate
@@ -135,9 +144,13 @@ jobs:
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: taxfront-core-v0.3.0
+          path: validated-release
       - name: Publish exact validated npm archive
         env:
           # A new package requires a scoped bootstrap token; after first publication
           # configure trusted publishing and remove this environment secret.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish frontend/vendor/taxfront-core-0.2.1.tgz --access public --provenance --ignore-scripts
+        run: npm publish validated-release/taxfront-core-0.3.0.tgz --access public --provenance --ignore-scripts

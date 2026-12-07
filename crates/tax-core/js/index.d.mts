@@ -16,7 +16,46 @@ export interface SelfEmploymentTax {
   deductibleHalfCents: bigint;
 }
 
+export type FederalDeduction =
+  | { kind: "confirmed_base_standard" }
+  | { kind: "entered"; cents: bigint };
+
+export interface FederalPayments {
+  withholdingCents: bigint;
+  estimatedPaymentsCents: bigint;
+}
+
+export interface FederalReturnInputs {
+  year: number;
+  filingStatus: FilingStatus;
+  wagesCents: bigint;
+  otherOrdinaryIncomeCents: bigint;
+  netProfitCents: bigint;
+  coveredWagesCents: bigint;
+  otherAdjustmentsCents: bigint;
+  deduction: FederalDeduction;
+  payments?: FederalPayments;
+}
+
+export interface FederalPaymentComparison {
+  totalCents: bigint;
+  excessCents: bigint;
+  shortfallCents: bigint;
+}
+
+export interface FederalReturnEstimate {
+  ordinaryIncomeCents: bigint;
+  adjustedGrossIncomeCents: bigint;
+  deductionCents: bigint;
+  taxableIncomeCents: bigint;
+  ordinaryIncomeTaxCents: bigint;
+  selfEmployment: SelfEmploymentTax;
+  includedFederalTaxCents: bigint;
+  payments: FederalPaymentComparison | null;
+}
+
 export interface TaxCore {
+  estimateFederalReturn(input: FederalReturnInputs): FederalReturnEstimate;
   supportsStateTax(year: number, state: StateCode): boolean;
   stateIncomeTaxCents(year: number, state: StateCode, filingStatus: FilingStatus, taxableIncomeCents: bigint): bigint;
   selfEmploymentTax(year: number, netProfitCents: bigint, coveredWagesCents?: bigint): SelfEmploymentTax;

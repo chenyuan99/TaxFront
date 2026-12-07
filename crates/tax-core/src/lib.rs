@@ -2,10 +2,12 @@
 //! Inputs are integer cents; the rate-schedule result is rounded once to cents.
 //! The caller supplies taxable ordinary income after applicable deductions.
 
+mod federal_return;
 mod payroll;
 mod rules;
 mod state;
 
+pub use federal_return::{estimate_federal_return, tax_core_federal_return, Deduction, FederalPayments, FederalPaymentComparison, FederalReturnEstimate, FederalReturnInputs};
 pub use payroll::{self_employment_tax, SelfEmploymentTax};
 pub use state::{state_income_tax_cents, supports_state_year, State};
 
@@ -42,6 +44,8 @@ pub enum TaxError {
     NegativeTaxableIncome = -3,
     UnsupportedState = -4,
     InvalidField = -5,
+    AmountOverflow = -6,
+    InvalidAmount = -7,
 }
 
 /// Supported federal ordinary-income tax years; state and SE support is separate.
@@ -55,6 +59,8 @@ impl std::fmt::Display for TaxError {
             Self::NegativeTaxableIncome => "Taxable income cannot be negative",
             Self::UnsupportedState => "Unsupported state",
             Self::InvalidField => "Invalid calculation field",
+            Self::AmountOverflow => "Calculation amount outside supported range",
+            Self::InvalidAmount => "Amount must be nonnegative",
         })
     }
 }

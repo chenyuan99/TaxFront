@@ -1,29 +1,24 @@
-# Release TaxFront Core v0.2.1 via GitHub Actions
+# Release TaxFront Core v0.3.0 via GitHub Actions
 
-The previous 0.2.0 registry version was published before the reviewed SDK integration; do not overwrite it. Use 0.2.1 for the reviewed source.
+0.2.1 remains the immutable published production dependency. 0.3.0 is a new
+release candidate, never a replacement archive for an existing version.
 
-The release workflow is manual for publishing and validates pull requests without
-credentials. The two registry jobs run independently after full consumer CI.
+1. Review and merge the candidate PR only after native, WASM, candidate npm
+   package, and both pinned-consumer CI checks pass. Validate the manual
+   workflow on main with publication inputs unchecked.
+2. Keep crates.io trusted publishing configured for owner `chenyuan99`,
+   repository `TaxFront`, workflow `tax-core-release.yml`, environment
+   `crates-io`. Use the existing npm environment authentication; never
+   expose credentials. Prefer configured trusted publishing.
+3. Manually dispatch the workflow from main, selecting only desired registry
+   jobs. Existing crates.io versions pass only if checksum, non-yanked
+   status, and archived contents match. A mismatch stops publication.
+   npm publication uses the archive produced and validated by the same run.
+4. Verify both registry versions and npm integrity, then separately update
+   both app manifests and locks to exact `@taxfront/core@0.3.0`. Retain current
+   0.2.1 pins until that verification is complete. Migrate the worksheet to the
+   new typed return API with native/WASM and browser/PDF parity tests.
 
-1. Merge the reviewed release PR. Run the workflow with both publishing inputs
-   unchecked to verify the release.
-2. In crates.io, open taxfront-core's trusted publishing settings. Add GitHub
-   owner `chenyuan99`, repository `TaxFront`, workflow `tax-core-release.yml`,
-   environment `crates-io`. Revoke any exposed or obsolete API tokens.
-3. For the first `@taxfront/core` npm publication, confirm scope ownership and
-   create a fresh least-privilege npm publishing token appropriate for CI.
-   Set it privately as the `NPM_TOKEN` environment secret in the GitHub
-   environment `npm`. Never put it in source or chat. After first publication,
-   configure npm trusted publishing for the same repository, workflow and
-   environment `npm`, and remove the bootstrap secret.
-4. Open Actions → Release TaxFront Core → Run workflow on main. Select the
-   registries still needing publication. An existing crates.io version is accepted only when its registry checksum,
-   non-yanked status, and archived contents match the reviewed package. A
-   mismatch stops publication; never republish an immutable version. Both jobs
-   require the validated source and exact npm archive.
-5. Verify registry versions and npm integrity, then switch both app manifests
-   to exact `@taxfront/core@0.2.1` registry dependencies. Run CI/deploy. Only
-   then start Form 1040 / UsTaxes filing work.
-
-Current GitHub main retains the tax_core Rust import and all federal, New
-Jersey, and self-employment APIs. The new npm package uses that same engine.
+Publication is manual and main-only. The candidate package is built from
+source in CI; the old consumer tarball is used only to verify their existing
+lockfile integrity, not as a new release artifact.

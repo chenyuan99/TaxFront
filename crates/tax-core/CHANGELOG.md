@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (release candidate)
+
+- Add typed native and WASM ordinary federal return estimate (2024–2027).
+- Compose existing income tax and ordinary Schedule SE, confirmed deduction,
+  signed AGI and optional federal payment comparison with checked integer cents.
+- Retain existing scalar APIs. No return filing or actual refund calculation.
+
 ## 0.2.1
 
 Corrected release: the immutable 0.2.0 registry package was an earlier

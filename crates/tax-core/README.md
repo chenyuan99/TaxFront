@@ -1,7 +1,7 @@
 # TaxFront Core (`taxfront-core`)
 
 A dependency-free Rust library with a browser and Node-compatible WebAssembly interface.
-Version 0.2.1 supports federal ordinary rate-schedule estimates for 2023–2027
+Version 0.3.0 (release candidate) supports federal ordinary rate-schedule estimates for 2023–2027
 and retains New Jersey and ordinary Schedule SE estimates for 2024–2027. Federal estimates
 cover all five individual filing statuses. Results are estimates, not return preparation.
 
@@ -29,6 +29,21 @@ fn main() {
 This uses $52,025 of **already computed taxable ordinary income**, not gross
 income, and returns $5,987.00. No personal data, network connection or external
 service is required. The crate does not prepare, transmit or file tax returns.
+
+## Scoped federal return estimate (2024–2027)
+
+`estimate_federal_return(FederalReturnInputs)` composes ordinary income, AGI,
+a caller-confirmed base standard or independently entered eligible deduction,
+ordinary federal tax and ordinary Schedule SE for one self-employed individual.
+Optional same-year federal payments produce a comparison against included
+federal tax only. The caller confirms residency, eligibility and permitted
+losses. Negative ordinary income and AGI are retained; monetary overflow fails.
+Credits, special rates, other taxes, penalties, official tax tables and
+filing rounding remain outside the estimate. It is not a Form 1040 calculation.
+
+In the WASM SDK, call `core.estimateFederalReturn(input)`; see the typed
+input/result definitions in `js/index.d.mts`. Existing exports are preserved.
+Current deployed consumers remain pinned to 0.2.1 until release validation.
 
 ## Build and test
 

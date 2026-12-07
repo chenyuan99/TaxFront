@@ -22,6 +22,8 @@ const errors = new Map([
   [-3n, "Taxable income cannot be negative"],
   [-4n, "Unsupported state"],
   [-5n, "Invalid calculation field"],
+  [-6n, "Calculation amount outside supported range"],
+  [-7n, "Amount must be nonnegative"],
 ]);
 
 function verifyYear(year) {
@@ -54,16 +56,50 @@ function checkedResult(cents) {
  */
 export async function createTaxCore(wasmBytes) {
   const { instance } = await WebAssembly.instantiate(wasmBytes);
-  const { tax_core_ordinary_tax, tax_core_base_standard_deduction, tax_core_marginal_rate, tax_core_additional_deduction, tax_core_state_supported, tax_core_state_income_tax, tax_core_self_employment } = instance.exports;
+  const { tax_core_ordinary_tax, tax_core_base_standard_deduction, tax_core_marginal_rate, tax_core_additional_deduction, tax_core_state_supported, tax_core_state_income_tax, tax_core_self_employment, tax_core_federal_return } = instance.exports;
   if (typeof tax_core_ordinary_tax !== "function" ||
       typeof tax_core_base_standard_deduction !== "function" ||
       typeof tax_core_marginal_rate !== "function" || typeof tax_core_additional_deduction !== "function" ||
       typeof tax_core_state_supported !== "function" || typeof tax_core_state_income_tax !== "function" ||
-      typeof tax_core_self_employment !== "function") {
+      typeof tax_core_self_employment !== "function" || typeof tax_core_federal_return !== "function") {
     throw new TypeError("Invalid TaxFront WASM module");
   }
 
   return Object.freeze({
+    estimateFederalReturn(input) {
+      const { year, filingStatus, wagesCents, otherOrdinaryIncomeCents, netProfitCents,
+        coveredWagesCents, otherAdjustmentsCents, deduction, payments } = input;
+      verifyYear(year);
+      const status = statusCode(filingStatus);
+      for (const value of [wagesCents, otherOrdinaryIncomeCents, coveredWagesCents, otherAdjustmentsCents]) verifyCents(value);
+      verifyCents(netProfitCents, true);
+      if (deduction?.kind !== "confirmed_base_standard" && deduction?.kind !== "entered") {
+        throw new RangeError("Choose a confirmed base or independently determined deduction");
+      }
+      const base = deduction.kind === "confirmed_base_standard";
+      const deductionCents = base ? 0n : deduction.cents;
+      verifyCents(deductionCents);
+      const compare = payments !== undefined;
+      const withholding = compare ? payments?.withholdingCents : 0n;
+      const estimated = compare ? payments?.estimatedPaymentsCents : 0n;
+      verifyCents(withholding);
+      verifyCents(estimated);
+      const options = (base ? 1 : 0) | (compare ? 2 : 0);
+      const field = index => checkedResult(tax_core_federal_return(year, status, options,
+        wagesCents, otherOrdinaryIncomeCents, netProfitCents, coveredWagesCents,
+        otherAdjustmentsCents, deductionCents, withholding, estimated, index));
+      return {
+        ordinaryIncomeCents: field(0) - field(1),
+        adjustedGrossIncomeCents: field(2) - field(3),
+        deductionCents: field(4), taxableIncomeCents: field(5),
+        ordinaryIncomeTaxCents: field(6),
+        selfEmployment: { netEarningsCents: field(7), wageBaseCents: field(8),
+          socialSecurityTaxCents: field(9), medicareTaxCents: field(10),
+          taxCents: field(11), deductibleHalfCents: field(12) },
+        includedFederalTaxCents: field(13),
+        payments: compare ? { totalCents: field(14), excessCents: field(15), shortfallCents: field(16) } : null,
+      };
+    },
     supportsStateTax(year, state) {
       verifyYear(year);
       return checkedResult(tax_core_state_supported(year, stateCode(state))) === 1n;
