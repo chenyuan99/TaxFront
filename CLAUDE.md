@@ -54,7 +54,7 @@ A Python Flask backend (`backend/`) existed previously but was superseded by the
 - **State management**: React hooks with Firebase hooks (`react-firebase-hooks`)
 
 ### Shared Rust/WASM tax engine (`crates/tax-core/`)
-- `frontend/src/services/taxCore.ts` loads the shared calculation WASM in the browser; Functions use the artifact and adapter under `functions/tax-core/`.
+- `frontend/src/services/taxCore.ts` loads the shared calculation WASM in the browser; Functions use the pinned `@taxfront/core/node` SDK through `functions/src/taxCore.ts`; candidate WASM is built and tested independently.
 - Use integer cents and explicit tax years. Supported estimates cover ordinary federal income tax, New Jersey rate schedules, and ordinary Schedule SE for 2024–2027; they are not full return preparation.
 - See [`crates/tax-core/README.md`](crates/tax-core/README.md) for reproducible build, synchronization, and test commands. Do not duplicate tax rules in the PDF layer.
 

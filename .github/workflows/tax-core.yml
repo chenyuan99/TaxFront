@@ -45,11 +45,14 @@ jobs:
         run: |
           cargo package --locked --list
           cargo package --locked
-      - name: Rebuild and test WASM
+      - name: Rebuild and test candidate WASM
         run: |
           cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
-          node scripts/sync-tax-core.mjs
+          node crates/tax-core/prepare.mjs
           node --test crates/tax-core/js/index.test.mjs
+          # The candidate SDK must contain the compiled artifact. Functions use
+          # their separately locked registry SDK, not the legacy checked-in WASM.
+          cmp crates/tax-core/target/wasm32-unknown-unknown/release/tax_core.wasm crates/tax-core/js/tax_core.wasm
           git diff --exit-code -- functions/tax-core/tax_core.wasm
       - name: Install Functions dependencies
         run: npm ci --ignore-scripts --prefix functions

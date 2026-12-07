@@ -51,7 +51,7 @@ flowchart TD
 | Deployment | Firebase Hosting serves static frontend assets, including WASM. Firebase Cloud Functions remains the production backend. Docker/Nginx is a separate self-hosting configuration. |
 
 The browser route is loaded independently from the Firebase application.
-The checked-in `tax_core.wasm` binary is generated from Rust and packaged with the frontend;
+The installed, version-pinned SDK supplies `tax_core.wasm` for the frontend;
 the calculation engine does not require a separate HTTP service. Spin or
 other standalone WASM runtimes are not part of the current deployment.
 
@@ -87,8 +87,9 @@ The native Rust library implements federal ordinary income rate schedules,
 New Jersey Table A/B rate schedules, and ordinary Schedule SE estimates.
 All calculations are estimates, not full tax-return preparation. The frontend
 loads the versioned WASM asset through `frontend/src/services/taxCore.ts`;
-Functions load the same artifact from `functions/tax-core/` using its shared
-adapter. The Rust crate, WASM ABI, and test fixtures are maintained together.
+Functions load the same version of the WASM SDK from the locked npm dependency
+using `functions/src/taxCore.ts`. The legacy checked-in binary is not used by
+those consumers; native/WASM CI validates the new candidate independently. The Rust crate, WASM ABI, and test fixtures are maintained together.
 
 See [tax-core documentation](crates/tax-core/README.md) for supported rules,
 official sources, exclusions, and the reproducible WASM build commands.
@@ -238,9 +239,8 @@ Required runtime configuration includes Firebase project credentials and Google 
 
 ## Docker
 
-> The existing Docker frontend build context needs to include the shared
-> `functions/tax-core/` artifact and adapter from the repository root.
-> The browser WASM build has been verified with Vite and Firebase Hosting's
+> The browser WASM build uses the version-pinned SDK installed by npm.
+> It has been verified with Vite and Firebase Hosting's
 > static asset layout; the Docker image has not yet been verified.
 
 ```bash
