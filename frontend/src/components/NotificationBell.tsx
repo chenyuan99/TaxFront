@@ -195,7 +195,7 @@ function UserNotificationBell({ uid }: Readonly<{ uid: string }>) {
                 <section id={panelId} aria-label="Recent notifications" className="absolute right-0 mt-2 w-80 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 divide-y divide-gray-100 z-50">
                     <div className="flex items-center justify-between px-4 py-3">
                         <h3 className="text-sm font-medium text-gray-900">Notifications</h3>
-                        {unreadCount > 0 && (
+                        {(unreadCount > 0 || markState === 'pending') && (
                             <button
                                 disabled={markState === 'pending'}
                                 onClick={handleMarkAllRead}

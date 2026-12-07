@@ -66,7 +66,7 @@ describe('notification bell', () => {
         act(() => feeds[1].fail(new Error('offline')));
         expect(panel()?.querySelector('[role="alert"]')).toBeTruthy();
         act(() => button('Retry loading notifications').click());
-        expect(mocks.subscribe.mock.calls.at(-1)?.[0]).toBe('bob');
+        expect(mocks.subscribe).toHaveBeenLastCalledWith('bob', expect.any(Function), expect.any(Function));
         act(() => feeds[1].next([row('late-update')]));
         act(() => feeds[2].next([]));
         expect(panel()?.textContent).toContain('No recent notifications');
@@ -84,7 +84,9 @@ describe('notification bell', () => {
         let rejectWrite!: (error: Error) => void;
         mocks.markAll.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => { rejectWrite = reject; }));
         act(() => button('Mark recent notifications read').click());
+        act(() => feeds[0].next(rows.map(item => ({ ...item, read: true }))));
         expect(button('Marking read').disabled).toBe(true);
+        act(() => feeds[0].next(rows));
         await act(async () => rejectWrite(new Error('offline')));
         expect(panel()?.querySelector('[role="alert"]')?.textContent).toContain('Try again');
         mocks.markAll.mockResolvedValueOnce(undefined);
