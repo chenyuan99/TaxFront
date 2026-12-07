@@ -78,10 +78,16 @@ it('guides a local worksheet from start through review without Firebase or sendi
             await click('Download draft worksheet PDF');
             await waitForRender(() => expect(container.querySelector('main [role=alert]')?.textContent).toContain('Try downloading again'));
             expect(container.querySelector('[data-testid=worksheet-total]')?.textContent).toBe('$10,230.75');
+            expect(createWorksheetPdf.mock.calls[0][0]).not.toHaveProperty('inputs');
+            await click('Download draft worksheet text');
+            expect(createWorksheetPdf).toHaveBeenCalledTimes(1);
+            expect(makeUrl).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'text/plain;charset=utf-8' }));
+            const inputsToggle = Array.from(container.querySelectorAll('label')).find(label => label.textContent?.includes('Include reviewed inputs'))!;
+            await act(async () => inputsToggle.querySelector('input')!.click());
             await click('Download draft worksheet PDF');
-            await waitForRender(() => expect(downloadLink).toHaveBeenCalledTimes(1));
+            await waitForRender(() => expect(downloadLink).toHaveBeenCalledTimes(2));
             expect(createWorksheetPdf).toHaveBeenLastCalledWith(expect.objectContaining({
-                year: 2027, statusLabel: 'Single', summary: expect.objectContaining({ total: 1023075n, payments: { includedTax: 598700n, total: 610000n, difference: 11300n } }),
+                year: 2027, statusLabel: 'Single', inputs: expect.arrayContaining([expect.objectContaining({ title: 'Income' })]), summary: expect.objectContaining({ total: 1023075n, payments: { includedTax: 598700n, total: 610000n, difference: 11300n } }),
             }));
             expect(makeUrl).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/pdf' }));
             expect(fetchAsset).toHaveBeenCalledTimes(1);
