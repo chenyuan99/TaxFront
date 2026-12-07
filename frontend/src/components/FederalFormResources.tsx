@@ -38,8 +38,8 @@ function ProfileResources({ uid }: Readonly<{ uid: string }>) {
     const route = residencyForm(profile?.status);
     return <section className="mb-6 space-y-2 rounded-md border p-4" aria-label="Saved filing profile">
         <h2 className="font-semibold">Your saved filing profile</h2>
-        {failed && <p role="status">Your saved filing profile could not be loaded.</p>}
-        {!failed && !profile && <p role="status">Loading saved profile…</p>}
+        {failed && <output className="block">Your saved filing profile could not be loaded.</output>}
+        {!failed && !profile && <output className="block">Loading saved profile…</output>}
         {profile && !profile.year && <p>Save a tax year in your profile to see year-specific guidance.</p>}
         {profile?.year && <>
             {route ? <><p>For {profile.year}, your saved residency status is {route.label}. Review Form {route.form}.</p>

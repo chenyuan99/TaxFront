@@ -81,9 +81,9 @@ export function TaxForms() {
                                         Common Uses
                                     </h4>
                                     <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                        {form.commonUses.map((use, index) => (
+                                        {form.commonUses.map((use) => (
                                             <li
-                                                key={index}
+                                                key={use}
                                                 className="flex items-center text-sm text-gray-600"
                                             >
                                                 <span className="w-1.5 h-1.5 rounded-full bg-primary mr-2"></span>

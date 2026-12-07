@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, FileText, Cloud, Lock, ChartBar, LayoutDashboard, Briefcase, Bug, Bell } from 'lucide-react';
 
-export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
+export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => void }>) {
     const navigation = [
         { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
         { name: 'Jobs', href: '/jobs', icon: Briefcase },
@@ -183,9 +183,9 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                            {features.map((feature, index) => (
+                            {features.map((feature) => (
                                 <div
-                                    key={index}
+                                    key={feature.title}
                                     className="relative bg-white p-6 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
                                 >
                                     <div className="absolute -top-4 -left-4 bg-primary rounded-xl p-3">
@@ -214,9 +214,9 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid gap-8 grid-cols-1 md:grid-cols-3">
-                            {testimonials.map((testimonial, index) => (
+                            {testimonials.map((testimonial) => (
                                 <div
-                                    key={index}
+                                    key={testimonial.name}
                                     className="bg-white p-8 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300"
                                 >
                                     <div className="flex items-center">
@@ -252,9 +252,9 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                            {benefits.map((benefit, index) => (
+                            {benefits.map((benefit) => (
                                 <div
-                                    key={index}
+                                    key={benefit}
                                     className="flex items-start space-x-4 p-6 bg-gray-50 rounded-xl hover:shadow-md transition-all duration-300"
                                 >
                                     <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0" />
