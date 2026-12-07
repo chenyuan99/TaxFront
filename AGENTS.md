@@ -16,3 +16,9 @@ These instructions apply throughout this repository.
 - For changes affecting those links, run `mkdir -p duvet-report && duvet report --ci=false` from the repository root or inspect the **openspec-traceability** artifact from the PR workflow. Check that each affected link points to the intended code and assertion. The report is advisory during the pilot; passing tests supply execution evidence.
 
 In the PR description, identify the affected OpenSpec change or requirement, report the validation and test results, and summarize any Duvet coverage changes or gaps.
+
+## Resolve SonarQube findings
+
+- Fix all open SonarQube issues reported for the PR, including findings below the quality gate threshold. Check the issue list on the latest analyzed commit before requesting approval.
+- Review each security hotspot in context. Fix unsafe code and record the evidence for any hotspot that needs a maintainer’s review. Keep unresolved findings visible in the PR.
+- Run the affected tests and check the SonarQube reanalysis after pushing fixes. For a repository-wide cleanup, check the full `main` issue and hotspot lists again after merge before closing the tracking issue.
