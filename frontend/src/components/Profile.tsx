@@ -86,7 +86,7 @@ const defaultProfile: TaxProfile = {
 
 export function Profile() {
     const [user, authLoading, authError] = useAuthState(auth);
-    if (authLoading) return <p role="status">Loading profile…</p>;
+    if (authLoading) return <output>Loading profile…</output>;
     if (authError) return <p role="alert">Could not check sign-in status.</p>;
     if (!user) return <p>Please sign in to view your profile.</p>;
     return <UserProfile key={user.uid} uid={user.uid} />;

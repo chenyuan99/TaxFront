@@ -32,11 +32,11 @@ function DayCountResult({ days }: Readonly<{ days: number[] }>) {
     const weightedSixths = 6 * days[0] + 2 * days[1] + days[2];
     const currentMet = days[0] >= 31;
     const weightedMet = weightedSixths >= 6 * 183;
-    return <div role="status">
-        <p>Current year: {days[0]} days (31-day threshold {currentMet ? 'met' : 'unmet'}).</p>
-        <p>Three-year total: {(weightedSixths / 6).toFixed(2)} weighted days (183-day threshold {weightedMet ? 'met' : 'unmet'}).</p>
-        <p>{currentMet && weightedMet ? 'Meets' : 'Does not meet'} the day-count requirements.</p>
-    </div>;
+    return <output className="block">
+        <span className="block">Current year: {days[0]} days (31-day threshold {currentMet ? 'met' : 'unmet'}).</span>
+        <span className="block">Three-year total: {(weightedSixths / 6).toFixed(2)} weighted days (183-day threshold {weightedMet ? 'met' : 'unmet'}).</span>
+        <span className="block">{currentMet && weightedMet ? 'Meets' : 'Does not meet'} the day-count requirements.</span>
+    </output>;
 }
 
 export function PresenceDayCalculator({ year }: Readonly<{ year: number }>) {

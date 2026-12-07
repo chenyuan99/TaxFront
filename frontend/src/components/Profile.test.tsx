@@ -31,7 +31,7 @@ const setValue = (input: HTMLInputElement, value: string) => act(() => {
     input.value = value;
     Simulate.change(input);
 });
-const result = () => container.querySelector('fieldset [role="status"]')?.textContent;
+const result = () => container.querySelector('fieldset output')?.textContent;
 
 //= openspec/specs/tax-filing/spec.md#requirement-countable-presence-days
 //= type=test
