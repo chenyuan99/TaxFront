@@ -37,7 +37,7 @@ function NotificationFeed({ feed, unreadOnly, onFilter, onRetry, onOpen }: Reado
         <p>Notifications could not be loaded.</p>
         <button type="button" className="underline" onClick={onRetry}>Retry loading notifications</button>
     </div>;
-    if (feed.state !== 'ready') return <p role="status" className="p-4">Loading notifications…</p>;
+    if (feed.state !== 'ready') return <output className="block p-4">Loading notifications…</output>;
 
     const visible = unreadOnly ? feed.rows.filter(row => !row.read) : feed.rows;
     return <div className="max-h-96 overflow-y-auto divide-y divide-gray-100">
