@@ -31,7 +31,7 @@ jobs:
       - name: Generate traceability report
         run: |
           mkdir -p duvet-report
-          "$HOME/.local/duvet/bin/duvet" report
+          "$HOME/.local/duvet/bin/duvet" report --ci=false
       - uses: actions/upload-artifact@v4
         with:
           name: openspec-traceability
@@ -43,7 +43,7 @@ jobs:
           cd "$RUNNER_TEMP/duvet-negative"
           sed -i '/^ *\/\/= .*#requirement-profile-based-federal-form-guidance$/,+2d' frontend/src/components/TaxForms.test.tsx
           mkdir -p duvet-report
-          "$HOME/.local/duvet/bin/duvet" report
+          "$HOME/.local/duvet/bin/duvet" report --ci=false
           status=0
           diff -u "$GITHUB_WORKSPACE/duvet-report/snapshot.txt" duvet-report/snapshot.txt || status=$?
           test "$status" = 1
