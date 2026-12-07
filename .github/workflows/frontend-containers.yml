@@ -18,8 +18,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build and check both frontend images
         run: |
+          echo 'FIREBASE_API_KEY=taxfront-ci-public-web-key' > .env
+          docker compose build --print frontend | jq -e '
+            .target.frontend as $build
+            | (($build.args // {}) | has("VITE_FIREBASE_API_KEY") | not)
+          '
           docker compose build frontend
           docker compose create frontend
+          compose_image=$(docker compose images -q frontend)
+          docker run --rm --entrypoint sh "$compose_image" -ec '
+            grep -Fqlr taxfront-ci-public-web-key /usr/share/nginx/html/assets
+            test ! -e /run/secrets/firebase_web_api_key
+          '
           docker build --tag taxfront-standalone:ci frontend
           for image in "$(docker compose images -q frontend)" taxfront-standalone:ci; do
             docker run --detach --name frontend-smoke --add-host backend:127.0.0.1 "$image"
