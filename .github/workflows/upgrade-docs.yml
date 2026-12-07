@@ -9,26 +9,32 @@ on:
     branches: [ main, 'feature/**' ]
     paths:
       - 'docs/**'
+      - 'scripts/refresh-mintlify-lock.mjs'
       - '.github/workflows/upgrade-docs.yml'
   pull_request:
     branches: [ main, 'feature/**' ]
     paths:
       - 'docs/**'
+      - 'scripts/refresh-mintlify-lock.mjs'
       - '.github/workflows/upgrade-docs.yml'
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   upgrade:
+    outputs:
+      updates: ${{ steps.check_updates.outputs.updates_available }}
+      current: ${{ steps.check_updates.outputs.current_version }}
+      latest: ${{ steps.check_updates.outputs.latest_version }}
+      workdir: ${{ steps.docs_workspace.outputs.workdir }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
 
@@ -77,25 +83,48 @@ jobs:
             npm pkg set scripts.install="mintlify install"
           fi
 
-      - name: Update Mintlify CLI
+      - name: Refresh and validate the Mintlify lockfile
         if: steps.check_updates.outputs.updates_available == 'true'
         working-directory: ${{ steps.docs_workspace.outputs.workdir }}
+        env:
+          MINTLIFY_VERSION: ${{ steps.check_updates.outputs.latest_version }}
         run: |
-          npm install -D mintlify@latest
+          node "$GITHUB_WORKSPACE/scripts/refresh-mintlify-lock.mjs"
+          npm ci --ignore-scripts
 
-      # Only the scheduled and manual runs should open an upgrade PR. On
-      # pull_request and push events the checkout is a detached HEAD, which
-      # create-pull-request rejects without an explicit `base`; opening a PR
-      # as a side effect of someone else's docs edit is also not the intent.
-      - name: Create Pull Request
+      - name: Save validated manifests for the scheduled or manual update
         if: >-
           steps.check_updates.outputs.updates_available == 'true' &&
           (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        uses: peter-evans/create-pull-request@v6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mintlify-manifests
+          path: |
+            ${{ steps.docs_workspace.outputs.workdir }}/package.json
+            ${{ steps.docs_workspace.outputs.workdir }}/package-lock.json
+          if-no-files-found: error
+
+  propose:
+    needs: upgrade
+    if: >-
+      needs.upgrade.outputs.updates == 'true' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mintlify-manifests
+          path: ${{ needs.upgrade.outputs.workdir }}
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
-          commit-message: 'chore: upgrade Mintlify CLI to ${{ steps.check_updates.outputs.latest_version }}'
+          commit-message: 'chore: upgrade Mintlify CLI to ${{ needs.upgrade.outputs.latest }}'
           title: 'chore: upgrade documentation dependencies'
           body: |
             ## Documentation Dependencies Update
@@ -103,7 +132,7 @@ jobs:
             This PR automatically upgrades the documentation dependencies.
 
             ### Changes
-            - Mintlify CLI: `${{ steps.check_updates.outputs.current_version }}` -> `${{ steps.check_updates.outputs.latest_version }}`
+            - Mintlify CLI: `${{ needs.upgrade.outputs.current }}` -> `${{ needs.upgrade.outputs.latest }}`
 
             ### Testing
             Please verify the documentation builds correctly:
