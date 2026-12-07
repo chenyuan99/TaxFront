@@ -41,6 +41,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Check out the published npm v0.3.0 source (release run 19)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 9964159d164fa68dadd16d31119753cf2f3b086b
+          path: released-sdk
+          sparse-checkout: crates/tax-core/js
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
@@ -54,10 +61,12 @@ jobs:
           node crates/tax-core/prepare.mjs
           node --test crates/tax-core/js/index.test.mjs
           npm pack ./crates/tax-core/js --ignore-scripts --pack-destination crates/tax-core/target/package
+          cp crates/tax-core/js/tax_core.wasm crates/tax-core/LICENSE released-sdk/crates/tax-core/js/
+          npm pack ./released-sdk/crates/tax-core/js --ignore-scripts --pack-destination crates/tax-core/target/package
           node scripts/verify-tax-core-release.mjs
       - name: Smoke test the new npm package independently
         run: |
-          candidate="$PWD/crates/tax-core/target/package/taxfront-core-0.3.0.tgz"
+          candidate="$PWD/crates/tax-core/target/package/taxfront-core-0.3.1-dev.0.tgz"
           smoke="$(mktemp -d)"
           cd "$smoke"
           npm init -y
