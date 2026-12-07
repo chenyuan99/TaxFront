@@ -19,6 +19,21 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
         setOutcomes(previous => previous.map(row => row.id === id ? { id, name: row.name, message, retry } : row));
     };
 
+    async function sendFile(task: Submission) {
+        update(task.id, 'Uploading…');
+        try {
+            await submitDocument(task, () => mounted.current);
+        } catch (cause) {
+            if (mounted.current) {
+                if (cause instanceof SubmissionError) update(task.id, cause.message);
+                else update(task.id, 'Upload could not be confirmed. Retry this file to resume.', task);
+            }
+            return false;
+        }
+        if (mounted.current) update(task.id, 'Submitted for automatic extraction.');
+        return true;
+    }
+
     async function send(tasks: Submission[]) {
         if (!tasks.length || locked.current) return;
         locked.current = true;
@@ -27,17 +42,7 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
         try {
             for (const task of tasks) {
                 if (!mounted.current) return;
-                update(task.id, 'Uploading…');
-                try {
-                    await submitDocument(task, () => mounted.current);
-                    if (!mounted.current) return;
-                    update(task.id, 'Submitted for automatic extraction.');
-                    submitted = true;
-                } catch (cause) {
-                    if (!mounted.current) return;
-                    if (cause instanceof SubmissionError) update(task.id, cause.message);
-                    else update(task.id, 'Upload could not be confirmed. Retry this file to resume.', task);
-                }
+                if (await sendFile(task)) submitted = true;
             }
             if (submitted && mounted.current) await onSubmitted();
         } finally {
@@ -66,10 +71,9 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
 
     return <section aria-label="Document upload">
         <h2 className="text-lg font-medium">Upload Documents</h2>
-        <label className="mt-3 block">Select documents to upload
-            <input className="mt-2 block" type="file" multiple accept=".pdf,.png,.jpg,.jpeg" onChange={select}
-                aria-describedby="upload-help" disabled={busy} />
-        </label>
+        <label className="mt-3 block" htmlFor="document-upload">Select documents to upload</label>
+        <input id="document-upload" className="mt-2 block" type="file" multiple accept=".pdf,.png,.jpg,.jpeg"
+            onChange={select} aria-describedby="upload-help" disabled={busy} />
         <p id="upload-help" className="mt-1 text-sm">PDF, PNG or JPEG. Maximum 10 MiB per file.</p>
         {error && <p role="alert">{error}</p>}
         <div aria-live="polite" aria-relevant="additions text">
