@@ -25,7 +25,7 @@ export default function FirebaseApp() {
     const [isAccountant, setIsAccountant] = useState(false);
 
     useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(async (user) => {
+        const unsubscribe = auth.onAuthStateChanged((user) => {
             setUser(user);
             setIsAccountant(user?.email?.includes('accountant') || false);
             setLoading(false);
@@ -40,6 +40,11 @@ export default function FirebaseApp() {
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
             </div>
         );
+    }
+
+    let dashboard = <Auth />;
+    if (user) {
+        dashboard = isAccountant ? <AccountantDashboard /> : <Dashboard key={user.uid} />;
     }
 
     return (
@@ -57,16 +62,7 @@ export default function FirebaseApp() {
                     <Route path="storage-test" element={<StorageTest />} />
                     <Route path="jobs" element={user ? <Jobs /> : <Auth />} />
                     <Route path="profile" element={user ? <Profile /> : <Auth />} />
-                    <Route
-                        path="*"
-                        element={
-                            user ? (
-                                isAccountant ? <AccountantDashboard /> : <Dashboard key={user.uid} />
-                            ) : (
-                                <Auth />
-                            )
-                        }
-                    />
+                    <Route path="*" element={dashboard} />
                 </Routes>
             </main>
             <Chat />
