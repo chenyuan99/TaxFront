@@ -1,3 +1,4 @@
+import { syncTool } from "./syncTool";
 import { z } from "genkit";
 import { getAI } from "../ai";
 import {
@@ -17,6 +18,26 @@ import { isRecord, missingW2Evidence, scheduleBThreshold, readReviewSeverities, 
 
 let _tools: ReturnType<typeof buildAuditTools> | null = null;
 
+function scheduleCTriggers(data: Record<string, unknown>) {
+  if (data.net_profit == null || data.total_expenses == null) return [];
+  const netProfit = safeFloat(data.net_profit);
+  const totalExpenses = safeFloat(data.total_expenses);
+  const triggers = [];
+  const grossRevenue = netProfit + totalExpenses;
+  if (grossRevenue > 0) {
+    const expenseRatio = totalExpenses / grossRevenue;
+    if (expenseRatio > 0.9) {
+      triggers.push({ trigger: "Extreme Schedule C expense ratio (>90%)", severity: "HIGH", detail: `Expenses are ${Math.round(expenseRatio * 100)}% of revenue. Verify expenses against records; the ratio is a TaxFront review threshold, not an IRS selection rule.`, field: "total_expenses" });
+    } else if (expenseRatio > 0.75) {
+      triggers.push({ trigger: "High Schedule C expense ratio (>75%)", severity: "MEDIUM", detail: `Expenses are ${Math.round(expenseRatio * 100)}% of revenue. This ratio is a TaxFront review threshold.`, field: "total_expenses" });
+    }
+  }
+  if (netProfit < 0) {
+    triggers.push({ trigger: "Business net loss reported", severity: "MEDIUM", detail: "Review business records and applicable loss rules; one loss alone does not establish ineligibility.", field: "net_profit" });
+  }
+  return triggers;
+}
+
 function buildAuditTools() {
   const ai = getAI();
 
@@ -31,7 +52,7 @@ function buildAuditTools() {
       }),
       outputSchema: z.unknown(),
     },
-    async ({ extractedData, documentType }) => {
+    syncTool(({ extractedData, documentType }) => {
       let data: unknown;
       try {
         data = JSON.parse(extractedData);
@@ -57,23 +78,7 @@ function buildAuditTools() {
         triggers.push({ trigger: "Round-number income", severity: "INFO", detail: "Round value; verify against the source if needed. This does not imply estimation.", field: "income" });
       }
 
-      const netProfit = data.net_profit != null ? safeFloat(data.net_profit) : null;
-      const totalExpenses = data.total_expenses != null ? safeFloat(data.total_expenses) : null;
-
-      if (netProfit != null && totalExpenses != null) {
-        const grossRevenue = netProfit + totalExpenses;
-        if (grossRevenue > 0) {
-          const expenseRatio = totalExpenses / grossRevenue;
-          if (expenseRatio > 0.9) {
-            triggers.push({ trigger: "Extreme Schedule C expense ratio (>90%)", severity: "HIGH", detail: `Expenses are ${Math.round(expenseRatio * 100)}% of revenue. Verify expenses against records; the ratio is a TaxFront review threshold, not an IRS selection rule.`, field: "total_expenses" });
-          } else if (expenseRatio > 0.75) {
-            triggers.push({ trigger: "High Schedule C expense ratio (>75%)", severity: "MEDIUM", detail: `Expenses are ${Math.round(expenseRatio * 100)}% of revenue. This ratio is a TaxFront review threshold.`, field: "total_expenses" });
-          }
-        }
-        if (netProfit < 0) {
-          triggers.push({ trigger: "Business net loss reported", severity: "MEDIUM", detail: "Review business records and applicable loss rules; one loss alone does not establish ineligibility.", field: "net_profit" });
-        }
-      }
+      triggers.push(...scheduleCTriggers(data));
 
       const charitable = data.charitable_contributions != null ? safeFloat(data.charitable_contributions) : null;
       if (charitable != null && income > 0) {
@@ -94,7 +99,7 @@ function buildAuditTools() {
       }
 
       return { status: "ok", documentType, triggersFound: triggers.length, triggers };
-    }
+    })
   );
 
   const crossReferenceIncome = ai.defineTool(
@@ -105,14 +110,14 @@ function buildAuditTools() {
       inputSchema: z.object({ documentsJson: z.string() }),
       outputSchema: z.unknown(),
     },
-    async ({ documentsJson }) => {
+    syncTool(({ documentsJson }) => {
       let parsed: unknown;
       try {
         parsed = JSON.parse(documentsJson);
       } catch {
         return { status: "error", message: "documentsJson must be valid JSON" };
       }
-      const docs = Array.isArray(parsed) ? parsed : isRecord(parsed) ? parsed.documents : null;
+      const docs = isRecord(parsed) ? parsed.documents : parsed;
       if (!Array.isArray(docs) || !docs.every(doc => isRecord(doc) && isRecord(doc.extractedData ?? doc.metadata ?? {}))) {
         return { status: "error", message: "Expected an array of document objects with object extraction data" };
       }
@@ -125,7 +130,7 @@ function buildAuditTools() {
         const ein = pickString(extractedFieldsOf(doc), FIELD_ALIASES.employerEin);
         const docId = asText(doc.id) || "unknown";
         if (!ein) continue;
-        const normalizedEin = ein.replace(/-/g, "");
+        const normalizedEin = ein.replaceAll("-", "");
         const previousId = einsSeenMap.get(normalizedEin);
         if (previousId !== undefined) {
           findings.push({ type: "DUPLICATE_EIN", severity: "LOW", message: `The same employer EIN appears on multiple W-2s (IDs: ${previousId}, ${docId}). Compare source documents; multiple forms can be legitimate.`, documentIds: [previousId, docId] });
@@ -168,7 +173,7 @@ function buildAuditTools() {
         findings,
         note: "Cross-reference limited to extracted document data. Full reconciliation requires filed Form 1040.",
       };
-    }
+    })
   );
 
   const calculateAuditRiskScore = ai.defineTool(
@@ -179,7 +184,7 @@ function buildAuditTools() {
       inputSchema: z.object({ triggersJson: z.string() }),
       outputSchema: z.unknown(),
     },
-    async ({ triggersJson }) => {
+    syncTool(({ triggersJson }) => {
       let data: unknown;
       try {
         data = JSON.parse(triggersJson);
@@ -192,15 +197,13 @@ function buildAuditTools() {
         return { status: "error", message: "Expected findings/triggers arrays of objects with severity HIGH, MEDIUM, LOW, or INFO" };
       }
       return { status: "ok", ...scoreReviewSeverities(severities) };
-    }
+    })
   );
 
   return { checkAuditTriggers, crossReferenceIncome, calculateAuditRiskScore };
 }
 
 export function getAuditTools() {
-  if (!_tools) _tools = buildAuditTools();
+  _tools ??= buildAuditTools();
   return _tools;
 }
-
-

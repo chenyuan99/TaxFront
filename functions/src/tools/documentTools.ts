@@ -46,7 +46,8 @@ function buildDocumentTools(db: Firestore) {
         .filter(Boolean);
 
       if (documents.length === 0) {
-        return { status: "no_documents", message: `No documents for user ${userId}${taxYear ? ` for ${taxYear}` : ""}`, documents: [] };
+        const yearFilter = taxYear ? ` for ${taxYear}` : "";
+        return { status: "no_documents", message: `No documents for user ${userId}${yearFilter}`, documents: [] };
       }
 
       return { status: "ok", count: documents.length, documents };
@@ -83,6 +84,6 @@ function buildDocumentTools(db: Firestore) {
 }
 
 export function getDocumentTools(db: Firestore) {
-  if (!_tools) _tools = buildDocumentTools(db);
+  _tools ??= buildDocumentTools(db);
   return _tools;
 }

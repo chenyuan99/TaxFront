@@ -122,6 +122,17 @@ describe("sendPushToUser", () => {
     expect(outcome.sent).toBe(501);
   });
 
+  it("continues delivery and prunes later tokens after an earlier multicast fails", async () => {
+    const tokens = Array.from({ length: 502 }, (_, i) => `t${i}`);
+    const { db, deleted } = makeDb({ "user-1": tokens });
+    const { messaging, sendEachForMulticast } = makeMessaging([[ok, dead]]);
+    sendEachForMulticast.mockRejectedValueOnce(new Error("upstream failure"));
+
+    const outcome = await sendPushToUser(db, messaging, "user-1", PAYLOAD);
+    expect(outcome).toEqual({ sent: 1, failed: 501, pruned: 1 });
+    expect(deleted).toEqual(["t501"]);
+  });
+
   it("swallows a send failure — push must never fail the job that triggered it", async () => {
     const { db } = makeDb({ "user-1": ["t1"] });
     const messaging = {

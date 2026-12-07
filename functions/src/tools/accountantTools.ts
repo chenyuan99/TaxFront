@@ -1,3 +1,4 @@
+import { syncTool } from "./syncTool";
 import type { Firestore } from "firebase-admin/firestore";
 import { z } from "genkit";
 import { getAI } from "../ai";
@@ -19,7 +20,7 @@ function buildAccountantTools() {
       }),
       outputSchema: z.unknown(),
     },
-    async ({ documentsJson, filingStatus }) => {
+    syncTool(({ documentsJson, filingStatus }) => {
       const docs = parseDocumentsJson(documentsJson);
       if (docs === null) {
         return { status: "error", message: "documentsJson must be valid JSON" };
@@ -62,7 +63,7 @@ function buildAccountantTools() {
         unprocessedDocuments: agg.unprocessedDocuments,
         note: "Based on extracted document data. Verify against originals before filing.",
       };
-    }
+    })
   );
 
   const suggestDeductions = ai.defineTool(
@@ -77,7 +78,7 @@ function buildAccountantTools() {
       }),
       outputSchema: z.unknown(),
     },
-    async ({ documentsJson, filingStatus, grossIncome }) => {
+    syncTool(({ documentsJson, filingStatus, grossIncome }) => {
       const docs = parseDocumentsJson(documentsJson);
       if (docs === null) {
         return { status: "error", message: "documentsJson must be valid JSON" };
@@ -127,14 +128,14 @@ function buildAccountantTools() {
         status: "ok", filingStatus, grossIncome, deductionSuggestions: suggestions,
         disclaimer: "Potential deductions to investigate — not confirmed eligibility. Verify with IRS publications or a CPA.",
       };
-    }
+    })
   );
 
   return { buildTaxSummary, suggestDeductions };
 }
 
 export function getAccountantTools() {
-  if (!_tools) _tools = buildAccountantTools();
+  _tools ??= buildAccountantTools();
   return _tools;
 }
 

@@ -83,32 +83,40 @@ export async function sendPushToUser(
     ...(payload.tag !== undefined && { tag: payload.tag }),
   };
 
-  for (let i = 0; i < tokens.length; i += MULTICAST_LIMIT) {
-    const chunk = tokens.slice(i, i + MULTICAST_LIMIT);
+  // Each multicast can start 500 sends. Finish one batch before starting the next.
+  let delivery = Promise.resolve();
+  for (let start = 0; start < tokens.length; start += MULTICAST_LIMIT) {
+    const chunk = tokens.slice(start, start + MULTICAST_LIMIT);
+    delivery = delivery.then(() => sendChunk(db, messaging, userId, chunk, data, outcome));
+  }
+  await delivery;
+  return outcome;
+}
 
-    let responses;
-    try {
-      ({ responses } = await messaging.sendEachForMulticast({ tokens: chunk, data }));
-    } catch (err) {
-      console.error(`FCM send failed for ${userId}:`, (err as Error).message);
-      outcome.failed += chunk.length;
-      continue;
-    }
-
-    const dead: string[] = [];
-    responses.forEach((response, index) => {
-      if (response.success) {
-        outcome.sent++;
-        return;
-      }
-      outcome.failed++;
-      if (response.error && DEAD_TOKEN_CODES.has(response.error.code)) dead.push(chunk[index]);
-    });
-
-    outcome.pruned += await pruneTokens(db, userId, dead);
+async function sendChunk(
+  db: Firestore, messaging: Messaging, userId: string, chunk: string[],
+  data: Record<string, string>, outcome: PushOutcome,
+): Promise<void> {
+  let responses;
+  try {
+    ({ responses } = await messaging.sendEachForMulticast({ tokens: chunk, data }));
+  } catch (err) {
+    console.error(`FCM send failed for ${userId}:`, (err as Error).message);
+    outcome.failed += chunk.length;
+    return;
   }
 
-  return outcome;
+  const dead: string[] = [];
+  responses.forEach((response, index) => {
+    if (response.success) {
+      outcome.sent++;
+      return;
+    }
+    outcome.failed++;
+    if (response.error && DEAD_TOKEN_CODES.has(response.error.code)) dead.push(chunk[index]);
+  });
+
+  outcome.pruned += await pruneTokens(db, userId, dead);
 }
 
 async function pruneTokens(db: Firestore, userId: string, tokens: string[]): Promise<number> {
