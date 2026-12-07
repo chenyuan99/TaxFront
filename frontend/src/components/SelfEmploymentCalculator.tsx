@@ -8,7 +8,7 @@ interface Props {
     loadError: string;
 }
 
-export function SelfEmploymentCalculator({ engine, loadError }: Props) {
+export function SelfEmploymentCalculator({ engine, loadError }: Readonly<Props>) {
     const [year, setYear] = useState(2026);
     const [profit, setProfit] = useState('');
     const [wages, setWages] = useState('');
@@ -39,6 +39,7 @@ export function SelfEmploymentCalculator({ engine, loadError }: Props) {
         clearResult();
     }
 
+    const waitingLabel = loadError ? 'Calculator unavailable' : 'Loading calculator…';
     return (
         <section id="self-employment-tax" aria-labelledby="se-heading" className="bg-white rounded-lg shadow-sm p-6 mb-8 scroll-mt-6">
             <div className="flex items-start gap-3 mb-5">
@@ -77,7 +78,7 @@ export function SelfEmploymentCalculator({ engine, loadError }: Props) {
                 <div className="flex flex-wrap gap-3">
                     <button type="submit" disabled={!engine} aria-busy={!engine && !loadError}
                         className="flex-1 bg-dark text-white px-4 py-2 rounded-md hover:bg-dark-hover disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark">
-                        {engine ? 'Calculate self-employment tax' : loadError ? 'Calculator unavailable' : 'Loading calculator…'}
+                        {engine ? 'Calculate self-employment tax' : waitingLabel}
                     </button>
                     <button type="button" onClick={reset} className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
                         <RefreshCw aria-hidden="true" className="h-4 w-4 mr-2" /> Reset

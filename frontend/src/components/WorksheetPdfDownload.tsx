@@ -59,7 +59,7 @@ export function WorksheetPdfDownload({ draft, ...review }: Readonly<Props>) {
     return <div className="mt-5">
         <label className="flex items-center gap-2 text-sm mb-2">
             <input type="checkbox" checked={includeInputs} onChange={event => setIncludeInputs(event.target.checked)} />
-            Include reviewed inputs in downloaded reports
+            <span>Include reviewed inputs in downloaded reports</span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={busy} onClick={downloadPdf}

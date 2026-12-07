@@ -3,7 +3,7 @@ import { newWorksheet, type TaxWorksheet } from './taxWorksheet';
 
 export const MAX_WORKSHEET_FILE_BYTES = 16_384;
 const format = 'taxfront-worksheet';
-const statuses = ['single', 'married_filing_jointly', 'married_filing_separately', 'head_of_household', 'qualifying_surviving_spouse'];
+const statuses = new Set(['single', 'married_filing_jointly', 'married_filing_separately', 'head_of_household', 'qualifying_surviving_spouse']);
 const moneyFields = ['wages', 'otherIncome', 'netProfit', 'coveredWages', 'adjustments', 'enteredDeduction', 'njIncome', 'federalWithholding', 'estimatedPayments'] as const;
 const booleanFields = ['nj', 'comparePayments'] as const;
 type SavedInputs = Omit<TaxWorksheet, 'standardConfirmed'>;
@@ -19,12 +19,20 @@ function exactKeys(value: Record<string, unknown>, keys: readonly string[]) {
     }
 }
 
+function validAmountFormat(amount: string): boolean {
+    const unsigned = amount.startsWith('-') ? amount.slice(1) : amount;
+    if (/^\.\d{1,2}$/.test(unsigned)) return true;
+    const [whole, fraction = '', ...extra] = unsigned.split('.');
+    if (extra.length || !/^\d{0,2}$/.test(fraction)) return false;
+    return /^\d+$/.test(whole) || /^\d{1,3}(,\d{3})+$/.test(whole);
+}
+
 function validateInputs(value: unknown): TaxWorksheet {
     const input = record(value);
     exactKeys(input, ['year', 'filingStatus', 'deductionMode', ...moneyFields, ...booleanFields]);
     const draft = newWorksheet();
     if (typeof input.year !== 'number' || ![2024, 2025, 2026, 2027].includes(input.year)) throw new Error('Unsupported worksheet tax year.');
-    if (typeof input.filingStatus !== 'string' || !statuses.includes(input.filingStatus)) throw new Error('Invalid filing status.');
+    if (typeof input.filingStatus !== 'string' || !statuses.has(input.filingStatus)) throw new Error('Invalid filing status.');
     if (input.deductionMode !== '' && input.deductionMode !== 'standard' && input.deductionMode !== 'entered') throw new Error('Invalid deduction choice.');
     draft.year = input.year;
     draft.filingStatus = input.filingStatus as TaxWorksheet['filingStatus'];
@@ -37,7 +45,7 @@ function validateInputs(value: unknown): TaxWorksheet {
         const amount = input[key];
         if (typeof amount !== 'string' || amount.length > 32) throw new Error('Invalid worksheet amount.');
         if (amount !== '') {
-            if (!/^-?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(amount)) throw new Error('Invalid worksheet amount.');
+            if (!validAmountFormat(amount)) throw new Error('Invalid worksheet amount.');
             parseTaxMoney(amount, key === 'netProfit');
         }
         draft[key] = amount;

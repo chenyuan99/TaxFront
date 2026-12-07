@@ -1,8 +1,9 @@
+import { groupDigits } from './groupDigits';
 import { dollarCents } from './taxCore';
 
 /** Parse decimal dollar inputs into cents, including a loss when explicitly allowed. */
 export function parseTaxMoney(value: string, allowLoss = false): bigint {
-    const amount = value.replace(/,/g, '');
+    const amount = value.replaceAll(',', '');
     if (allowLoss && amount.startsWith('-')) {
         return -dollarCents(amount.slice(1));
     }
@@ -11,10 +12,10 @@ export function parseTaxMoney(value: string, allowLoss = false): bigint {
 
 /** Add grouping while editing without rounding or discarding an invalid decimal input. */
 export function formatTaxInput(value: string): string {
-    const amount = value.replace(/,/g, '');
+    const amount = value.replaceAll(',', '');
     if (!/^-?\d*(?:\.\d{0,2})?$/.test(amount)) return value;
     const [whole, fraction] = amount.split('.');
-    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const grouped = whole.startsWith('-') ? '-' + groupDigits(whole.slice(1)) : groupDigits(whole);
     return fraction === undefined ? grouped : grouped + '.' + fraction;
 }
 
