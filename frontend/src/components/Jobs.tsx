@@ -3,17 +3,18 @@ import { CheckCircle, Clock, RefreshCw, XCircle } from 'lucide-react';
 import { auth } from '../firebase';
 import { jobService, type Job } from '../services/jobService';
 
-const statusDisplay = {
-    pending: { label: 'Pending', icon: Clock, color: 'text-gray-600' },
-    processing: { label: 'Processing', icon: RefreshCw, color: 'text-blue-600' },
-    completed: { label: 'Completed', icon: CheckCircle, color: 'text-green-700' },
-    failed: { label: 'Failed', icon: XCircle, color: 'text-red-700' },
-};
+const statusDisplay = new Map<string, { label: string; icon: typeof Clock; color: string }>([
+    ['pending', { label: 'Pending', icon: Clock, color: 'text-gray-600' }],
+    ['processing', { label: 'Processing', icon: RefreshCw, color: 'text-blue-600' }],
+    ['completed', { label: 'Completed', icon: CheckCircle, color: 'text-green-700' }],
+    ['failed', { label: 'Failed', icon: XCircle, color: 'text-red-700' }],
+]);
+const unknownStatus = { label: 'Unknown status', icon: Clock, color: 'text-gray-600' };
 
 function JobRow({ job, expanded, onToggle }: Readonly<{
     job: Job; expanded: boolean; onToggle: () => void;
 }>) {
-    const { label, icon: StatusIcon, color } = statusDisplay[job.status];
+    const { label, icon: StatusIcon, color } = statusDisplay.get(job.status) ?? unknownStatus;
     return (
         <li className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -85,7 +86,7 @@ function UserJobs({ uid }: Readonly<{ uid: string }>) {
                 setExpandedId(null);
             }}>
                 <option value="all">All statuses</option>
-                {Object.entries(statusDisplay).map(([value, item]) =>
+                {Array.from(statusDisplay, ([value, item]) =>
                     <option key={value} value={value}>{item.label}</option>)}
             </select>
         </label>

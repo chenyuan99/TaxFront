@@ -72,6 +72,17 @@ describe('Jobs', () => {
         expect(contents()).toContain('No jobs yet');
     });
 
+    it('keeps legacy records with unknown or missing status visible alongside valid records', () => {
+        openJobs();
+        const older = { ...job('older', 'processing'), status: 'legacy' };
+        const missing = { ...job('missing', 'pending'), status: undefined };
+        act(() => listeners[0].next([older as Job, missing as unknown as Job, job('good', 'completed')]));
+        expect(contents()).toContain('good');
+        expect(contents()).toContain('older');
+        expect(contents()).toContain('missing');
+        expect(contents().match(/Unknown status/g)).toHaveLength(2);
+    });
+
     it('reconnects the history after a failure and ignores callbacks from the old listener', () => {
         openJobs();
         act(() => listeners[0].fail(new Error('private backend details')));
