@@ -1,0 +1,55 @@
+name: Tax core conformance
+
+on:
+  pull_request:
+    paths:
+      - 'crates/tax-core/**'
+      - 'tests/tax-core-conformance/**'
+      - 'openspec/changes/add-tax-engine-conformance-tests/**'
+      - '.github/workflows/tax-core-conformance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/tax-core/**'
+      - 'tests/tax-core-conformance/**'
+      - '.github/workflows/tax-core-conformance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install pinned independent reference
+        run: |
+          wheel_dir="$RUNNER_TEMP/taxcalc-reference"
+          mkdir -p "$wheel_dir"
+          python -m pip download --no-deps --only-binary=:all: --dest "$wheel_dir" taxcalc==6.9.1
+          cd "$wheel_dir"
+          echo '2a10087568a4316c89b2b7a98af979cca78bbb8a6a9592e990a3dd94b2beaf4d  taxcalc-6.9.1-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --only-binary=:all: ./taxcalc-6.9.1-py3-none-any.whl
+          python -m pip freeze
+      - name: Build both TaxFront targets
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          cargo build --locked --manifest-path tests/tax-core-conformance/Cargo.toml
+          cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
+      - name: Compare all reference cases
+        run: |
+          python tests/tax-core-conformance/run.py \
+            --native tests/tax-core-conformance/target/debug/tax-core-conformance \
+            --wasm crates/tax-core/target/wasm32-unknown-unknown/release/tax_core.wasm
