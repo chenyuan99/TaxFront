@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, CheckCircle2, ShieldCheck, FileText, Calculator, ListChecks } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, ShieldCheck, FileText, Calculator, ListChecks } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
@@ -8,6 +8,10 @@ import { StandardDeductionAssistant } from './StandardDeductionAssistant';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { WorksheetFileOpen, WorksheetFileSave } from './WorksheetFileControls';
 import { PublicTaxLayout } from './PublicTaxLayout';
+
+import { WorksheetReviewInputs } from './WorksheetReviewInputs';
+import { WorksheetProgress } from './WorksheetProgress';
+import { WorksheetResetControl } from './WorksheetResetControl';
 
 const steps = ['Tax basics', 'Income', 'Deductions', 'Payments & New Jersey', 'Review'];
 const statuses: [FilingStatus, string][] = [
@@ -53,8 +57,8 @@ function WorksheetEngineStatus({ ready, loadError, onRetry }: Readonly<{
     </>;
 }
 
-function WorksheetReview({ draft, result, onEdit, onRestart }: Readonly<{
-    draft: Readonly<TaxWorksheet>; result: Result; onEdit: () => void; onRestart: () => void;
+function WorksheetReview({ draft, result, onEdit }: Readonly<{
+    draft: Readonly<TaxWorksheet>; result: Result; onEdit: () => void;
 }>) {
     const summary = worksheetSummary(result);
     const statusLabel = statuses.find(([value]) => value === draft.filingStatus)?.[1] ?? draft.filingStatus;
@@ -70,10 +74,10 @@ function WorksheetReview({ draft, result, onEdit, onRestart }: Readonly<{
             <p className="text-xs text-gray-600">{paymentLimitations}</p>
         </section>}
         <p className="text-xs text-gray-600 mt-4">{worksheetLimitations}</p>
+        <WorksheetReviewInputs draft={draft} />
         <WorksheetPdfDownload year={draft.year} statusLabel={statusLabel} summary={summary} />
         <div className="flex flex-wrap justify-between gap-3 mt-6">
             <button className={secondaryButton} type="button" onClick={onEdit}>Back to edit</button>
-            <button className={primaryButton} type="button" onClick={onRestart}>Start over</button>
         </div>
 
     </>;
@@ -87,6 +91,14 @@ function Worksheet() {
     const [attempt, setAttempt] = useState(0);
     const [error, setError] = useState('');
     const [result, setResult] = useState<Result | null>(null);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const previousStep = useRef(step);
+    const hasDraft = Object.entries(newWorksheet()).some(([key, value]) => draft[key as keyof TaxWorksheet] !== value);
+
+    useEffect(() => {
+        if (previousStep.current !== step) heading.current?.focus();
+        previousStep.current = step;
+    }, [step]);
 
     useEffect(() => {
         let active = true;
@@ -114,7 +126,15 @@ function Worksheet() {
         }
     }
 
+    function revisit(index: number) {
+        if (index < -1 || index >= step) return;
+        setResult(null);
+        setError('');
+        setStep(index);
+    }
+
     function restart() {
+        if (step === -1) heading.current?.focus();
         setDraft(newWorksheet());
         setStep(-1);
         setResult(null);
@@ -132,7 +152,7 @@ function Worksheet() {
                 <div className="space-y-6">
                     <section className="rounded-2xl bg-dark text-white p-7 md:p-10">
                         <p className="text-sm font-semibold text-white/80 mb-2">TaxFront · Local tax preparation</p>
-                        <h1 className="text-3xl md:text-4xl font-bold max-w-2xl">Start your tax worksheet</h1>
+                        <h1 ref={heading} tabIndex={-1} className="text-3xl md:text-4xl font-bold max-w-2xl">Start your tax worksheet</h1>
                         <p className="mt-4 text-white/90 max-w-2xl">Work through income, deductions and tax estimates in a guided workspace. Your entries stay in this browser session unless you explicitly download a private worksheet file. No account or document upload required.</p>
                         <button type="button" onClick={() => setStep(0)} disabled={!engine} className="mt-6 bg-white text-dark rounded-lg px-5 py-3 font-semibold inline-flex gap-2 items-center disabled:opacity-50">Start in browser <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
                     </section>
@@ -150,23 +170,15 @@ function Worksheet() {
                         setResult(null);
                         setError('');
                     }} />
+                    {hasDraft && <WorksheetResetControl key={step} onReset={restart} />}
                     <Link to="/calculator" className="text-sm font-semibold text-dark underline">Just want a quick calculation?</Link>
                 </div>
             ) : (
                 <div className="grid lg:grid-cols-[220px_1fr] gap-6 items-start">
-                    <aside className="bg-white border border-gray-200 rounded-xl p-4">
-                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Your worksheet</p>
-                        <ol aria-label="Worksheet progress" className="space-y-2">
-                            {steps.map((label, index) => <li key={label} aria-current={step === index ? 'step' : undefined}
-                                className={'flex items-center gap-3 p-2 rounded-lg text-sm ' + (step === index ? 'bg-light-bg font-semibold text-dark' : 'text-gray-600')}>
-                                {index < step ? <CheckCircle2 className="w-5 h-5 text-green-700" aria-hidden="true" /> : <span className="w-5 text-center tabular-nums">{index + 1}</span>}
-                                {label}
-                            </li>)}
-                        </ol>
-                    </aside>
+                    <WorksheetProgress steps={steps} step={step} onNavigate={revisit} />
                     <section className="bg-white border border-gray-200 rounded-xl p-6 md:p-8">
                         <div className="text-xs font-semibold text-gray-500 mb-2">Step {step + 1} of {steps.length}</div>
-                        <h1 className="text-2xl font-bold text-dark mb-5">{steps[step]}</h1>
+                        <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold text-dark mb-5">{steps[step]}</h1>
                         {step < 4 ? <form onSubmit={advance} noValidate className="space-y-5">
                             {step === 0 && <>
                                 <div>
@@ -217,12 +229,13 @@ function Worksheet() {
                             </>}
                             {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
                             <div className="flex flex-wrap justify-between gap-3 pt-4 border-t border-gray-200">
-                                <button type="button" className={secondaryButton} onClick={() => { setError(''); setResult(null); setStep(value => value - 1); }}>Back</button>
+                                <button type="button" className={secondaryButton} onClick={() => revisit(step - 1)}>Back</button>
                                 <button type="submit" disabled={!engine} className={primaryButton}>{step === 3 ? 'Calculate estimate' : 'Continue'} <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
                             </div>
                         </form> : result && <WorksheetReview draft={draft} result={result}
-                            onEdit={() => { setResult(null); setStep(3); }} onRestart={restart} />}
+                            onEdit={() => revisit(3)} />}
                         <WorksheetFileSave draft={draft} />
+                        <WorksheetResetControl key={step} onReset={restart} />
                     </section>
                 </div>
             )}
