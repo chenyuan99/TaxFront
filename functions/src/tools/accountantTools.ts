@@ -139,6 +139,8 @@ export function getAccountantTools() {
 }
 
 
+//= openspec/specs/tax-filing/spec.md#requirement-cross-form-checklist
+//# The auditor SHALL generate evidence-based checklist findings for documents in the supported review year and cite the corresponding upload or profile evidence.
 export async function validateCrossFormRules(db: Firestore, userId: string, taxYear: number) {
   const [snapshot, profileDoc] = await Promise.all([
     db.collection("taxDocuments").where("userId", "==", userId).get(),

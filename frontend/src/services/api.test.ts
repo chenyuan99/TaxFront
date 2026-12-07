@@ -22,6 +22,9 @@ const { callAnalysis, createCallable } = vi.hoisted(() => {
 vi.mock('firebase/functions', () => ({ httpsCallable: createCallable }));
 
 describe('api.runFullAnalysis', () => {
+    //= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+    //= type=test
+    //# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
     it('returns both reports from one callable request', async () => {
         const analysis = {
             status: 'ok',

@@ -48,6 +48,9 @@ describe('IRS form discovery', () => {
         expect(container.textContent).toContain('No forms found');
     });
 
+    //= openspec/specs/tax-filing/spec.md#requirement-profile-based-federal-form-guidance
+    //= type=test
+    //# TaxFront SHALL use the confirmed residency status for the saved tax year to display official federal form guidance.
     it('ties profile suggestions to the saved year and replaces stale account state', async () => {
         mocks.authState.mockReturnValue([{ uid: 'one' }, false]);
         mocks.getDoc.mockResolvedValueOnce({ data: () => ({ residencyTaxYear: 2023, residencyStatus: 'nonresident_alien', claimsExemptPresenceDays: true }) });

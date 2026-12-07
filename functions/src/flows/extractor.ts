@@ -11,6 +11,8 @@ export type ExtractionResult =
   | { ok: true; documentType: string; taxYear: number | null; fieldsExtracted: number }
   | { ok: false; error: string };
 
+//= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+//# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
 export async function extractTaxDocument(
   db: Firestore,
   documentId: string,

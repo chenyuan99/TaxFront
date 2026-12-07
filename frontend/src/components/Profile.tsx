@@ -96,6 +96,8 @@ export function Profile() {
         return value !== '' && Number.isInteger(countableDays[index])
             && countableDays[index] >= 0 && countableDays[index] <= maxDays;
     });
+    //= openspec/specs/tax-filing/spec.md#requirement-countable-presence-days
+    //# The profile SHALL calculate the Substantial Presence Test using countable days entered for the selected tax year and two preceding years.
     const weightedSixths = 6 * countableDays[0] + 2 * countableDays[1] + countableDays[2];
     const meetsPresenceTest = countableDays[0] >= 31 && weightedSixths >= 6 * 183;
 

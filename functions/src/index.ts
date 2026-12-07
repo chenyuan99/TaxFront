@@ -57,6 +57,8 @@ export const runAuditor = onCall(
   }
 );
 
+//= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+//# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
 export const runFullAnalysis = onCall(
   { memory: "1GiB", timeoutSeconds: 300, cors: true },
   async (request) => {
