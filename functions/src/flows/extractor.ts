@@ -11,6 +11,19 @@ export type ExtractionResult =
   | { ok: true; documentType: string; taxYear: number | null; fieldsExtracted: number }
   | { ok: false; error: string };
 
+function documentContentType(mimeType: string, filename: string): string {
+  if (mimeType && mimeType !== "application/octet-stream") return mimeType;
+  switch (filename.split(".").pop()?.toLowerCase()) {
+    case "jpg":
+    case "jpeg":
+      return "image/jpeg";
+    case "png":
+      return "image/png";
+    default:
+      return "application/pdf";
+  }
+}
+
 //= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
 //# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
 export async function extractTaxDocument(
@@ -40,12 +53,7 @@ export async function extractTaxDocument(
     return { ok: false, error };
   }
 
-  // Resolve content type — prefer stored MIME, fallback to filename extension
-  let contentType = mimeType;
-  if (!contentType || contentType === "application/octet-stream") {
-    const ext = filename.split(".").pop()?.toLowerCase() ?? "";
-    contentType = ext === "pdf" ? "application/pdf" : ext.match(/^(png|jpg|jpeg)$/) ? `image/${ext === "jpg" ? "jpeg" : ext}` : "application/pdf";
-  }
+  const contentType = documentContentType(mimeType, filename);
 
   // Extract fields using Gemini with inline content
   let rawText: string;

@@ -23,11 +23,13 @@ const FORM_FIELDS: Record<string, FormFields> = {
 
 const labels = new Map(Object.keys(FORM_FIELDS).map(label => [normalizeDocType(label), label]));
 
+const allowedFields = Object.entries(FORM_FIELDS).map(([label, fields]) => `${label}: ${[...fields.money, ...fields.text].join(", ") || "empty object"}`).join("\n");
+
 export const EXTRACTION_PROMPT = `Analyze this tax document image or PDF. Return only JSON with documentType, taxYear and extractedData.
 Choose one of these documentType labels: ${Object.keys(FORM_FIELDS).join(", ")}. Use other for an unidentified or unsupported form.
 Use a four-digit numeric taxYear if visible, otherwise null. Only include clearly visible values. Preserve zero and signed amounts as JSON numbers. Names and EINs are strings. Preserve leading zeros in identifiers. Omit blank or illegible fields.
 Allowed extractedData fields per document type:
-${Object.entries(FORM_FIELDS).map(([label, fields]) => `${label}: ${[...fields.money, ...fields.text].join(", ") || "empty object"}`).join("\n")}`;
+${allowedFields}`;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -48,10 +50,16 @@ function selectFields(fields: FormFields, raw: Record<string, unknown>) {
 
 type ReviewReason = "unsupported_form" | "year_unreadable" | "no_usable_fields" | "discarded_fields";
 
-export function parseExtractionResponse(text: string) {
+function unwrapJsonFence(text: string): string {
   const trimmed = text.trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  const value: unknown = JSON.parse(fenced?.[1] ?? trimmed);
+  if (!trimmed.startsWith("```") || !trimmed.endsWith("```")) return trimmed;
+  const body = trimmed.slice(3, -3);
+  const content = body.slice(0, 4).toLowerCase() === "json" ? body.slice(4) : body;
+  return content.trim();
+}
+
+export function parseExtractionResponse(text: string) {
+  const value: unknown = JSON.parse(unwrapJsonFence(text));
   if (!isRecord(value) || typeof value.documentType !== "string" || !value.documentType.trim() ||
       !isRecord(value.extractedData)) throw new Error("Expected a document type and extracted fields");
 

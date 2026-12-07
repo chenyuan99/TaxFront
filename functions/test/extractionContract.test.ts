@@ -51,6 +51,17 @@ describe("document extraction contract", () => {
     expect(result.extractionEvidence.discardedFieldCount).toBe(1);
   });
 
+  it.each(["```", "```JsOn"])("accepts a complete %s fence with whitespace", (opening) => {
+    const payload = JSON.stringify({ documentType: "1098", extractedData: { lender_name: "Bank ``` Trust" } });
+    const result = parseExtractionResponse([opening, "  " + payload, "  ```"].join("\n"));
+    expect(result.extractedData).toEqual({ lender_name: "Bank ``` Trust" });
+  });
+
+  it("rejects an unterminated fence with trailing whitespace", () => {
+    const payload = JSON.stringify({ documentType: "W-2", extractedData: {} });
+    expect(() => parseExtractionResponse("```json\n" + payload + " ".repeat(64_000) + "x")).toThrow();
+  });
+
   it("continues to reject malformed extraction envelopes", () => {
     expect(() => parse("W2", {}, 2)).toThrow();
     expect(() => parse("", {})).toThrow();

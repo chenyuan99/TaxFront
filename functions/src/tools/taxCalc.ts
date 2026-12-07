@@ -1,3 +1,4 @@
+import { syncTool } from "./syncTool";
 import { z } from "genkit";
 import { getAI } from "../ai";
 
@@ -35,6 +36,14 @@ function estimate(core: TaxCore, year: number, filingStatus: FilingStatus, incom
 
 function taxError(error: unknown) {
   return { status: "error", message: error instanceof RangeError ? error.message : "Tax calculation unavailable" };
+}
+
+function educationCredits(status: FilingStatus | null, agi: number) {
+  const credits = [];
+  const aotcLimit = status === "married_filing_jointly" ? 180000 : 90000;
+  if (agi < aotcLimit) credits.push({ credit: "American Opportunity Tax Credit (AOTC)", maxCredit: 2500, refundablePortion: "40% (up to $1,000)", note: "First 4 years of higher education only.", form: "Form 8863" });
+  credits.push({ credit: "Lifetime Learning Credit (LLC)", maxCredit: 2000, note: "Non-refundable. No limit on years. Cannot combine with AOTC.", form: "Form 8863" });
+  return credits;
 }
 
 let _tools: ReturnType<typeof buildTaxCalcTools> | null = null;
@@ -181,7 +190,7 @@ function buildTaxCalcTools() {
       }),
       outputSchema: z.unknown(),
     },
-    async ({ filingStatus, agi, hasDependentChildren = false, childCount = 0, paidChildCare = false, paidEducationExpenses = false, hasRetirementContributions = false }) => {
+    syncTool(({ filingStatus, agi, hasDependentChildren = false, childCount = 0, paidChildCare = false, paidEducationExpenses = false, hasRetirementContributions = false }) => {
       const status = normalizeFilingStatus(filingStatus);
       const credits: unknown[] = [];
 
@@ -190,7 +199,9 @@ function buildTaxCalcTools() {
         credits.push({ credit: "Child Tax Credit (CTC)", maxPerChild: 2000, maxRefundablePerChild: 1700, qualifyingChildren: childCount, potentialMax: childCount * 2000, form: "Schedule 8812" });
       }
 
-      const eitcLimits: Record<number, number> = { 0: status === "married_filing_jointly" ? 18591 : 17640, 1: status === "married_filing_jointly" ? 49084 : 46560, 2: status === "married_filing_jointly" ? 55768 : 52918, 3: status === "married_filing_jointly" ? 59899 : 56838 };
+      const eitcLimits = status === "married_filing_jointly"
+        ? [18591, 49084, 55768, 59899]
+        : [17640, 46560, 52918, 56838];
       const childrenForEITC = Math.min(childCount, 3);
       if (agi < eitcLimits[childrenForEITC] && status !== "married_filing_separately") {
         credits.push({ credit: "Earned Income Tax Credit (EITC)", qualifyingChildrenCounted: childrenForEITC, agiThreshold: eitcLimits[childrenForEITC], note: "Refundable. Use Schedule EIC.", form: "Schedule EIC" });
@@ -200,11 +211,7 @@ function buildTaxCalcTools() {
         credits.push({ credit: "Child and Dependent Care Credit", maxExpensesCovered: 6000, note: "Non-refundable. Employer FSA benefits reduce the expense base.", form: "Form 2441" });
       }
 
-      if (paidEducationExpenses) {
-        const aotcLimit = status === "married_filing_jointly" ? 180000 : 90000;
-        if (agi < aotcLimit) credits.push({ credit: "American Opportunity Tax Credit (AOTC)", maxCredit: 2500, refundablePortion: "40% (up to $1,000)", note: "First 4 years of higher education only.", form: "Form 8863" });
-        credits.push({ credit: "Lifetime Learning Credit (LLC)", maxCredit: 2000, note: "Non-refundable. No limit on years. Cannot combine with AOTC.", form: "Form 8863" });
-      }
+      if (paidEducationExpenses) credits.push(...educationCredits(status, agi));
 
       const saversLimits: Record<string, number> = { married_filing_jointly: 76500, head_of_household: 57375, single: 38250, married_filing_separately: 38250 };
       if (hasRetirementContributions && status && agi < (saversLimits[status] ?? 38250)) {
@@ -214,7 +221,7 @@ function buildTaxCalcTools() {
       return credits.length === 0
         ? { status: "ok", creditsIdentified: [], message: "No common credits identified." }
         : { status: "ok", creditsIdentified: credits, disclaimer: "Screening tool only. Verify eligibility with IRS form instructions." };
-    }
+    })
   );
 
   const compareFilingScenarios = ai.defineTool(
@@ -257,8 +264,6 @@ function buildTaxCalcTools() {
 }
 
 export function getTaxCalcTools() {
-  if (!_tools) _tools = buildTaxCalcTools();
+  _tools ??= buildTaxCalcTools();
   return _tools;
 }
-
-
