@@ -107,7 +107,7 @@ export function Dashboard() {
 
     // File Upload Pipeline
     const createUploadTask = (file: File): UploadTask => ({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         name: file.name,
         file,
         status: 'pending',
@@ -477,7 +477,7 @@ export function Dashboard() {
                                             >
                                                 {processingDocId === doc.id ? (
                                                     <>
-                                                        <svg aria-hidden="true" 
+                                                        <svg 
                                                             className="animate-spin h-4 w-4 mr-1.5" 
                                                             fill="none" 
                                                             viewBox="0 0 24 24"
@@ -500,7 +500,7 @@ export function Dashboard() {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <svg aria-hidden="true" 
+                                                        <svg 
                                                             className="h-4 w-4 mr-1.5" 
                                                             fill="none" 
                                                             stroke="currentColor" 
