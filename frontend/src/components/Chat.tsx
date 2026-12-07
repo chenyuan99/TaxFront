@@ -4,6 +4,7 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth, geminiModel } from '../firebase';
 
 interface Message {
+    id: string;
     role: 'user' | 'model';
     text: string;
 }
@@ -41,25 +42,25 @@ export function Chat() {
         if (!text || loading || !chatSessionRef.current) return;
 
         setInput('');
-        setMessages(prev => [...prev, { role: 'user', text }]);
+        const userId = crypto.randomUUID();
+        const modelId = crypto.randomUUID();
+        setMessages(prev => [...prev, { id: userId, role: 'user', text }]);
         setLoading(true);
 
         try {
             const result = await chatSessionRef.current.sendMessageStream(text);
-            let modelText = '';
-            setMessages(prev => [...prev, { role: 'model', text: '' }]);
+            setMessages(prev => [...prev, { id: modelId, role: 'model', text: '' }]);
 
             for await (const chunk of result.stream) {
                 const chunkText = chunk.text();
-                modelText += chunkText;
-                setMessages(prev => {
-                    const updated = [...prev];
-                    updated[updated.length - 1] = { role: 'model', text: modelText };
-                    return updated;
-                });
+                setMessages(prev => prev.map(message =>
+                    message.id === modelId ? { ...message, text: message.text + chunkText } : message
+                ));
             }
         } catch {
+            const errorId = crypto.randomUUID();
             setMessages(prev => [...prev, {
+                id: errorId,
                 role: 'model',
                 text: 'Sorry, I encountered an error. Please try again.',
             }]);
@@ -71,7 +72,7 @@ export function Chat() {
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            sendMessage();
+            void sendMessage();
         }
     };
 
@@ -114,7 +115,7 @@ export function Chat() {
                         )}
                         {messages.map((msg, i) => (
                             <div
-                                key={i}
+                                key={msg.id}
                                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                             >
                                 <div

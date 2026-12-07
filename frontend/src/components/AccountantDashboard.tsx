@@ -3,6 +3,12 @@ import {auth} from '../firebase';
 import {Search, CheckCircle, Users, Clock} from 'lucide-react';
 import type {Client} from '../types/users';
 
+const clientStatusColors: Record<Client['status'], string> = {
+    active: 'bg-green-100 text-green-800',
+    pending: 'bg-yellow-100 text-yellow-800',
+    inactive: 'bg-gray-100 text-gray-800',
+};
+
 export function AccountantDashboard() {
     const [clients, setClients] = useState<Client[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -23,37 +29,28 @@ export function AccountantDashboard() {
     };
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                // Simulated data fetch
-                const mockClients: Client[] = [
-                    {
-                        id: '1',
-                        name: 'John Smith',
-                        email: 'john@example.com',
-                        documentsCount: 5,
-                        lastActivity: new Date(),
-                        status: 'active'
-                    },
-                    {
-                        id: '2',
-                        name: 'Sarah Johnson',
-                        email: 'sarah@example.com',
-                        documentsCount: 3,
-                        lastActivity: new Date(Date.now() - 86400000),
-                        status: 'pending'
-                    },
-                    // Add more mock clients as needed
-                ];
-                setClients(mockClients);
-                setIsLoading(false);
-            } catch (error) {
-                console.error('Error fetching data:', error);
-                setIsLoading(false);
-            }
-        };
-
-        fetchData();
+        // Simulated data fetch
+        const mockClients: Client[] = [
+            {
+                id: '1',
+                name: 'John Smith',
+                email: 'john@example.com',
+                documentsCount: 5,
+                lastActivity: new Date(),
+                status: 'active'
+            },
+            {
+                id: '2',
+                name: 'Sarah Johnson',
+                email: 'sarah@example.com',
+                documentsCount: 3,
+                lastActivity: new Date(Date.now() - 86400000),
+                status: 'pending'
+            },
+            // Add more mock clients as needed
+        ];
+        setClients(mockClients);
+        setIsLoading(false);
     }, []);
 
     const filteredClients = clients.filter(client => {
@@ -207,9 +204,7 @@ export function AccountantDashboard() {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full
-                        ${client.status === 'active' ? 'bg-green-100 text-green-800' :
-                          client.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                              'bg-gray-100 text-gray-800'}`}>
+                        ${clientStatusColors[client.status]}`}>
                         {client.status}
                       </span>
                                     </td>
