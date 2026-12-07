@@ -1,14 +1,17 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { dirname, resolve } from 'node:path';
 
 // The docs upgrade job runs this in the workspace containing package.json.
 const version = process.env.MINTLIFY_VERSION;
 assert.match(version ?? '', /^\d+\.\d+\.\d+$/, 'Expected a stable Mintlify release');
 
-execFileSync('npm', ['pkg', 'set', `devDependencies.mintlify=${version}`], { stdio: 'inherit' });
+// setup-node supplies the Node distribution and its bundled npm on the Linux runner.
+const npmCli = resolve(dirname(process.execPath), '../lib/node_modules/npm/bin/npm-cli.js');
+execFileSync(process.execPath, [npmCli, 'pkg', 'set', `devDependencies.mintlify=${version}`], { stdio: 'inherit' });
 // Resolve metadata only. The workflow installs the verified lock with npm ci.
-execFileSync('npm', ['update', 'mintlify', '--package-lock-only', '--ignore-scripts'], { stdio: 'inherit' });
+execFileSync(process.execPath, [npmCli, 'update', 'mintlify', '--package-lock-only', '--ignore-scripts'], { stdio: 'inherit' });
 
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
 const entry = lock.packages?.['node_modules/mintlify'];
