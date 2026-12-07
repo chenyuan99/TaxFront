@@ -34,7 +34,25 @@ For direct HTTP requests, send a `POST` to the callable URL with `Content-Type: 
 
 ## Document processing
 
-Creating a tax document record triggers extraction in the background. The app’s Jobs page shows progress and the final outcome.
+Creating a tax document record triggers extraction in the background. The app’s Jobs page shows progress and the final outcome. A processed document can still contain partial data. Compare flagged values with the original document before using them in an analysis.
+
+Call `getTaxDocuments` and inspect each returned document’s `extractedData` and optional `extractionEvidence`. The extractor keeps recognized fields with the expected type for that form. A numeric zero is a valid extracted amount. A missing field means no usable value was recorded.
+
+| Evidence field | Meaning |
+| --- | --- |
+| `model` | Model identifier used for extraction. |
+| `schemaVersion` | Version of the field contract used to interpret the result. |
+| `reviewReasons` | Review flags for this result. Multiple flags can apply. |
+| `discardedFieldCount` | Number of returned fields omitted during validation. |
+
+| Review reason | What to check |
+| --- | --- |
+| `unsupported_form` | The form was classified as `other`. Verify its type from the original. |
+| `year_unreadable` | No tax year was extracted. Confirm the year before using the document. |
+| `no_usable_fields` | The form normally supplies fields, but none passed validation. Schedule SE and Form 8843 are identification-only forms. |
+| `discarded_fields` | One or more returned fields failed the form’s field contract. Other valid fields remain available. |
+
+Older documents may omit `extractionEvidence`. An absent evidence record or an empty reasons list does not establish that the values match the original.
 
 <Card
   title="TaxFront OpenAPI specification"
