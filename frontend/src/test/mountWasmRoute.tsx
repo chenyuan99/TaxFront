@@ -1,13 +1,12 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { readSdkWasm } from './readSdkWasm';
 import { vi } from 'vitest';
 import App from '../App';
 
 /** Exercise a public route with the actual shared WASM binary and mocked asset fetch. */
 export async function mountWasmRoute(path: string) {
-    const bytes = await readFile(resolve('../functions/tax-core/tax_core.wasm'));
+    const bytes = await readSdkWasm();
     const fetchAsset = vi.fn().mockResolvedValue({
         ok: true,
         arrayBuffer: () => Promise.resolve(Uint8Array.from(bytes).buffer),
