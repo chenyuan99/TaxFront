@@ -5,6 +5,7 @@ import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
 import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
+import { WorksheetFileOpen, WorksheetFileSave } from './WorksheetFileControls';
 import { PublicTaxLayout } from './PublicTaxLayout';
 
 const steps = ['Tax basics', 'Income', 'Deductions', 'Payments & New Jersey', 'Review'];
@@ -131,7 +132,7 @@ function Worksheet() {
                     <section className="rounded-2xl bg-dark text-white p-7 md:p-10">
                         <p className="text-sm font-semibold text-white/80 mb-2">TaxFront · Local tax preparation</p>
                         <h1 className="text-3xl md:text-4xl font-bold max-w-2xl">Start your tax worksheet</h1>
-                        <p className="mt-4 text-white/90 max-w-2xl">Work through income, deductions and tax estimates in a guided workspace. Your entries stay in this browser session. No account or document upload required.</p>
+                        <p className="mt-4 text-white/90 max-w-2xl">Work through income, deductions and tax estimates in a guided workspace. Your entries stay in this browser session unless you explicitly download a private worksheet file. No account or document upload required.</p>
                         <button type="button" onClick={() => setStep(0)} disabled={!engine} className="mt-6 bg-white text-dark rounded-lg px-5 py-3 font-semibold inline-flex gap-2 items-center disabled:opacity-50">Start in browser <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
                     </section>
                     <div className="grid md:grid-cols-3 gap-4">
@@ -140,8 +141,14 @@ function Worksheet() {
                         <section className="bg-white border border-gray-200 rounded-xl p-5"><ListChecks className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Review your figures</h2><p className="text-sm text-gray-600 mt-2">View a calculation breakdown and download a draft PDF before using official forms. This is an estimate, not a completed filing.</p></section>
                     </div>
                     <aside className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-                        <strong>Before you start:</strong> This first release is for ordinary resident federal estimates, optionally New Jersey. It doesn't calculate credits, capital gains, special deductions, actual refunds or amounts due, other states, or generate or submit a return. Do not enter SSNs or other identifiers. The worksheet is not saved by TaxFront; use Start over to clear it.
+                        <strong>Before you start:</strong> This first release is for ordinary resident federal estimates, optionally New Jersey. It doesn't calculate credits, capital gains, special deductions, actual refunds or amounts due, other states, or generate or submit a return. Do not enter SSNs or other identifiers. TaxFront does not save the worksheet automatically; use Start over to clear it.
                     </aside>
+                    <WorksheetFileOpen onRestore={restored => {
+                        setDraft(restored);
+                        setStep(0);
+                        setResult(null);
+                        setError('');
+                    }} />
                     <Link to="/calculator" className="text-sm font-semibold text-dark underline">Just want a quick calculation?</Link>
                 </div>
             ) : (
@@ -209,6 +216,7 @@ function Worksheet() {
                             </div>
                         </form> : result && <WorksheetReview draft={draft} result={result}
                             onEdit={() => { setResult(null); setStep(3); }} onRestart={restart} />}
+                        <WorksheetFileSave draft={draft} />
                     </section>
                 </div>
             )}

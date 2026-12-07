@@ -57,7 +57,7 @@ other standalone WASM runtimes are not part of the current deployment.
 
 ## Main Capabilities
 
-- Guided [browser tax worksheet](https://taxfront.io/start) with tax basics, income, deductions, optional NJ estimate and review. Download a draft worksheet PDF locally using the open-source PDF Oxide Rust/WASM engine; it is not an official tax form. No account or document upload is required.
+- Guided [browser tax worksheet](https://taxfront.io/start) with tax basics, income, deductions, optional NJ estimate and review. Download a draft worksheet PDF locally using the open-source PDF Oxide Rust/WASM engine; it is not an official tax form. No account or document upload is required. Save an optional unencrypted JSON input draft to your device and reopen it from /start; keep the file private and reconfirm deduction eligibility before recalculating.
 - Browser-local Rust/WASM tax calculators for 2024–2027: federal ordinary income, New Jersey ordinary income, and separate self-employment estimates.
 - Firebase Authentication with separate user and accountant experiences.
 - Direct document upload from the browser to Firebase Storage.

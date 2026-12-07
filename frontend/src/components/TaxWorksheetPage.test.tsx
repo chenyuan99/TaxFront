@@ -88,3 +88,62 @@ it('guides a local worksheet from start through review without Firebase or sendi
         cleanup();
     }
 }, 15_000);
+
+it('restores an explicit local worksheet, rejects invalid files and requires fresh confirmation', async () => {
+    const { container, fetchAsset, waitForRender, cleanup } = await mountWasmRoute('/start');
+    const { newWorksheet } = await import('../services/taxWorksheet');
+    const { encodeWorksheetFile } = await import('../services/worksheetFile');
+    const chooseFile = async (text: string) => {
+        const input = container.querySelector<HTMLInputElement>('#worksheet-file')!;
+        Object.defineProperty(input, 'files', { configurable: true, value: [new File([text], 'draft.json', { type: 'application/json' })] });
+        await act(async () => Simulate.change(input));
+    };
+    const click = async (label: string) => act(async () => {
+        Array.from(container.querySelectorAll<HTMLButtonElement>('main button')).find(b => b.textContent?.trim() === label)!.click();
+    });
+    try {
+        await waitForRender(() => expect(container.querySelector('main output')?.textContent).toContain('Active'));
+        const initialFetches = fetchAsset.mock.calls.length;
+        await chooseFile('invalid');
+        await waitForRender(() => expect(container.querySelector('main [role=alert]')?.textContent).toContain('Could not open'));
+        await chooseFile(encodeWorksheetFile({ ...newWorksheet(), year: 2025, wages: '50,000', deductionMode: 'standard', standardConfirmed: true }));
+        await waitForRender(() => expect(container.querySelector<HTMLSelectElement>('#worksheet-year')?.value).toBe('2025'));
+        await click('Back');
+        await chooseFile('invalid');
+        await waitForRender(() => expect(container.querySelector('main [role=alert]')?.textContent).toContain('Could not open'));
+        await click('Start in browser');
+        expect(container.querySelector<HTMLSelectElement>('#worksheet-year')?.value).toBe('2025');
+        await click('Continue');
+        expect(container.querySelector<HTMLInputElement>('#wages')?.value).toBe('50,000');
+        const makeUrl = vi.fn().mockReturnValue('blob:local-draft');
+        const revokeUrl = vi.fn();
+        vi.stubGlobal('URL', class extends URL {
+            static createObjectURL = makeUrl;
+            static revokeObjectURL = revokeUrl;
+        });
+        const downloadLink = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        try {
+            await click('Save worksheet file');
+            expect(downloadLink).toHaveBeenCalledTimes(1);
+            expect(makeUrl).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/json' }));
+            const blob = makeUrl.mock.calls[0][0] as Blob;
+            const text = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = reject;
+                reader.readAsText(blob);
+            });
+            expect(JSON.parse(text).inputs.wages).toBe('50,000');
+            expect(JSON.parse(text).inputs).not.toHaveProperty('standardConfirmed');
+            await vi.waitFor(() => expect(revokeUrl).toHaveBeenCalledWith('blob:local-draft'), { timeout: 2000 });
+        } finally { downloadLink.mockRestore(); }
+        await click('Continue');
+        expect(container.querySelector<HTMLInputElement>('main input[type=checkbox]')?.checked).toBe(false);
+        await click('Continue');
+        expect(container.querySelector('main [role=alert]')?.textContent).toContain('Confirm eligibility');
+        expect(fetchAsset).toHaveBeenCalledTimes(initialFetches);
+        expect(firebaseLoaded).not.toHaveBeenCalled();
+    } finally {
+        cleanup();
+    }
+}, 15_000);

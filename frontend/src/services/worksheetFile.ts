@@ -1,0 +1,68 @@
+import { parseTaxMoney } from './taxMoney';
+import { newWorksheet, type TaxWorksheet } from './taxWorksheet';
+
+export const MAX_WORKSHEET_FILE_BYTES = 16_384;
+const format = 'taxfront-worksheet';
+const statuses = ['single', 'married_filing_jointly', 'married_filing_separately', 'head_of_household', 'qualifying_surviving_spouse'];
+const moneyFields = ['wages', 'otherIncome', 'netProfit', 'coveredWages', 'adjustments', 'enteredDeduction', 'njIncome', 'federalWithholding', 'estimatedPayments'] as const;
+const booleanFields = ['nj', 'comparePayments'] as const;
+type SavedInputs = Omit<TaxWorksheet, 'standardConfirmed'>;
+
+function record(value: unknown): Record<string, unknown> {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid worksheet file.');
+    return value as Record<string, unknown>;
+}
+
+function exactKeys(value: Record<string, unknown>, keys: readonly string[]) {
+    if (Object.keys(value).length !== keys.length || keys.some(key => !Object.prototype.hasOwnProperty.call(value, key))) {
+        throw new Error('Unexpected or missing worksheet fields.');
+    }
+}
+
+function validateInputs(value: unknown): TaxWorksheet {
+    const input = record(value);
+    exactKeys(input, ['year', 'filingStatus', 'deductionMode', ...moneyFields, ...booleanFields]);
+    const draft = newWorksheet();
+    if (typeof input.year !== 'number' || ![2024, 2025, 2026, 2027].includes(input.year)) throw new Error('Unsupported worksheet tax year.');
+    if (typeof input.filingStatus !== 'string' || !statuses.includes(input.filingStatus)) throw new Error('Invalid filing status.');
+    if (input.deductionMode !== '' && input.deductionMode !== 'standard' && input.deductionMode !== 'entered') throw new Error('Invalid deduction choice.');
+    draft.year = input.year;
+    draft.filingStatus = input.filingStatus as TaxWorksheet['filingStatus'];
+    draft.deductionMode = input.deductionMode;
+    for (const key of booleanFields) {
+        if (typeof input[key] !== 'boolean') throw new Error('Invalid worksheet choice.');
+        draft[key] = input[key];
+    }
+    for (const key of moneyFields) {
+        const amount = input[key];
+        if (typeof amount !== 'string' || amount.length > 32) throw new Error('Invalid worksheet amount.');
+        if (amount !== '') {
+            if (!/^-?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(amount)) throw new Error('Invalid worksheet amount.');
+            parseTaxMoney(amount, key === 'netProfit');
+        }
+        draft[key] = amount;
+    }
+    return draft;
+}
+
+export function encodeWorksheetFile(draft: TaxWorksheet): string {
+    // Never serialize the calculation, progress or the eligibility attestation.
+    const inputs: SavedInputs = {
+        year: draft.year, filingStatus: draft.filingStatus, deductionMode: draft.deductionMode,
+        nj: draft.nj, comparePayments: draft.comparePayments,
+        wages: draft.wages, otherIncome: draft.otherIncome, netProfit: draft.netProfit,
+        coveredWages: draft.coveredWages, adjustments: draft.adjustments,
+        enteredDeduction: draft.enteredDeduction, njIncome: draft.njIncome,
+        federalWithholding: draft.federalWithholding, estimatedPayments: draft.estimatedPayments,
+    };
+    validateInputs(inputs);
+    return JSON.stringify({ format, version: 1, inputs }, null, 2);
+}
+
+export function decodeWorksheetFile(text: string): TaxWorksheet {
+    if (new TextEncoder().encode(text).length > MAX_WORKSHEET_FILE_BYTES) throw new Error('Worksheet file is too large.');
+    const envelope = record(JSON.parse(text));
+    exactKeys(envelope, ['format', 'version', 'inputs']);
+    if (envelope.format !== format || envelope.version !== 1) throw new Error('Unsupported worksheet file format.');
+    return validateInputs(envelope.inputs);
+}
