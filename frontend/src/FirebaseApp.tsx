@@ -61,7 +61,7 @@ export default function FirebaseApp() {
                         path="*"
                         element={
                             user ? (
-                                isAccountant ? <AccountantDashboard /> : <Dashboard />
+                                isAccountant ? <AccountantDashboard /> : <Dashboard key={user.uid} />
                             ) : (
                                 <Auth />
                             )

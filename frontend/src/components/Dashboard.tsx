@@ -3,6 +3,8 @@ import { db, storage, auth } from '../firebase';
 import { collection, addDoc, deleteDoc, doc, getDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Upload, RefreshCcw } from 'lucide-react';
+import { DocumentExtractionDetails } from './DocumentExtractionDetails';
+import { reviewFlags } from '../services/documentEvidence';
 import { Chat } from './Chat';
 import { api, FullAnalysisResponse, TaxDocument, TaxSummary } from '../services/api';
 
@@ -28,6 +30,7 @@ type UploadTask = {
 
 export function Dashboard() {
     // State Management
+    const [flaggedOnly, setFlaggedOnly] = useState(false);
     const [documents, setDocuments] = useState<TaxDocument[]>([]);
     const [summary, setSummary] = useState<TaxSummary | null>(null);
     const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
@@ -41,6 +44,9 @@ export function Dashboard() {
     const [isAiLoading, setIsAiLoading] = useState(false);
     const [filingStatus, setFilingStatus] = useState<string>('single');
     const [filingStatusMissing, setFilingStatusMissing] = useState(false);
+
+    const flaggedDocuments = documents.filter(document => reviewFlags(document).length > 0);
+    const visibleDocuments = flaggedOnly ? flaggedDocuments : documents;
 
     // Utility Functions
     const handleRunAi = async () => {
@@ -414,14 +420,20 @@ export function Dashboard() {
                     {/* Document List with Process Button */}
                     <div className="mt-8">
                         <h3 className="text-lg font-medium mb-4">Uploaded Documents</h3>
+                        <label className="mb-4 flex items-center gap-2">
+                            <input type="checkbox" checked={flaggedOnly} onChange={event => setFlaggedOnly(event.target.checked)} />
+                            Show flagged documents ({flaggedDocuments.length})
+                        </label>
+                        {flaggedOnly && flaggedDocuments.length === 0 && <p role="status">No flagged documents in this list.</p>}
                         <div className="space-y-4">
-                            {documents.map((doc) => (
-                                <div key={doc.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                            {visibleDocuments.map((doc) => (
+                                <div key={doc.id} className="flex flex-wrap items-start justify-between gap-3 p-4 bg-gray-50 rounded-lg">
                                     <div>
                                         <p className="font-medium">{doc.name}</p>
                                         <p className="text-sm text-gray-500">
                                             Status: {doc.status}
                                         </p>
+                                        {doc.status === 'processed' && <DocumentExtractionDetails document={doc} />}
                                     </div>
                                     <div className="flex items-center space-x-2">
                                         {doc.url && (
@@ -539,7 +551,7 @@ export function Dashboard() {
                                     </div>
                                 </div>
                             ))}
-                            {documents.length === 0 && (
+                            {documents.length === 0 && !flaggedOnly && (
                                 <div className="text-center py-12 bg-gray-50 rounded-lg">
                                     <svg
                                         className="mx-auto h-12 w-12 text-gray-400"
