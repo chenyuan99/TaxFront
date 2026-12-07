@@ -1,0 +1,49 @@
+name: OpenSpec traceability pilot
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'openspec/specs/tax-filing/spec.md'
+      - 'frontend/src/**'
+      - 'functions/src/**'
+      - 'functions/test/**'
+      - '.duvet/**'
+      - '.github/workflows/duvet.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore pinned Duvet binary
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/duvet/bin/duvet
+          key: duvet-0.4.2-${{ runner.os }}-${{ runner.arch }}-v1
+      - name: Install Duvet
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo install --locked --version '=0.4.2' --root "$HOME/.local/duvet" duvet
+      - name: Generate traceability report
+        run: |
+          mkdir -p duvet-report
+          "$HOME/.local/duvet/bin/duvet" report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openspec-traceability
+          path: duvet-report/
+          if-no-files-found: error
+      - name: Exercise the pilot negative control in an isolated worktree
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/duvet-negative" HEAD
+          cd "$RUNNER_TEMP/duvet-negative"
+          sed -i '/^ *\/\/= .*#requirement-profile-based-federal-form-guidance$/,+2d' frontend/src/components/TaxForms.test.tsx
+          mkdir -p duvet-report
+          "$HOME/.local/duvet/bin/duvet" report
+          status=0
+          diff -u "$GITHUB_WORKSPACE/duvet-report/snapshot.txt" duvet-report/snapshot.txt || status=$?
+          test "$status" = 1

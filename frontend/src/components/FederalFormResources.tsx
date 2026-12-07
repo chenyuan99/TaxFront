@@ -16,6 +16,8 @@ function RevisionLinks({ form, year }: Readonly<{ form: RevisionForm; year: numb
 
 type ProfileFacts = { year?: number; status?: string; excludedDays: boolean };
 
+//= openspec/specs/tax-filing/spec.md#requirement-profile-based-federal-form-guidance
+//# TaxFront SHALL use the confirmed residency status for the saved tax year to display official federal form guidance.
 function ProfileResources({ uid }: Readonly<{ uid: string }>) {
     const [profile, setProfile] = useState<ProfileFacts>();
     const [failed, setFailed] = useState(false);

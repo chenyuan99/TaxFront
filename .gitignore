@@ -93,3 +93,6 @@ out
 .eslintcache
 .stylelintcache
 .vercel
+
+# Locally generated Duvet reports
+/duvet-report/

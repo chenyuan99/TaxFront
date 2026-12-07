@@ -13,6 +13,9 @@ vi.mock("../src/ai", () => ({
 
 afterEach(() => vi.unstubAllGlobals());
 
+//= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+//= type=test
+//# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
 it("stores only accepted fields and exposes review information through both document tools", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }));
   generate.mockResolvedValue({ text: JSON.stringify({

@@ -1,0 +1,26 @@
+'$schema' = "https://awslabs.github.io/duvet/config/v0.4.0.json"
+
+[[specification]]
+source = "openspec/specs/tax-filing/spec.md"
+format = "markdown"
+
+[[source]]
+pattern = "frontend/src/**/*.ts"
+
+[[source]]
+pattern = "frontend/src/**/*.tsx"
+
+[[source]]
+pattern = "functions/src/**/*.ts"
+
+[[source]]
+pattern = "functions/test/**/*.ts"
+
+[report.html]
+enabled = true
+path = "duvet-report/index.html"
+blob-link = "https://github.com/chenyuan99/TaxFront/blob/${{ GITHUB_SHA || 'main' }}"
+
+[report.snapshot]
+enabled = true
+path = "duvet-report/snapshot.txt"
