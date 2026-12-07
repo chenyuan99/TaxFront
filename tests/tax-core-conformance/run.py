@@ -1,11 +1,11 @@
 """Compare identical synthetic inputs with Tax-Calculator 6.9.1 and both TaxFront targets."""
-import argparse
 from collections import Counter
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 from importlib.metadata import version
 from pathlib import Path
 import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -162,15 +162,15 @@ def compare(cases, native, wasm):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--native", type=Path, required=True)
-    parser.add_argument("--wasm", type=Path, required=True)
-    args = parser.parse_args()
+    # Artifacts and executable entrypoints are fixed relative to this script.
+    # Synthetic case data is the only input passed to the adapters.
+    harness = Path(__file__).resolve().parent
+    executable = "tax-core-conformance.exe" if sys.platform == "win32" else "tax-core-conformance"
     cases = list(all_cases())
     if not cases or len({case.name for case in cases}) != len(cases):
         raise ValueError("No cases or duplicate case IDs")
-    native = run_target([str(args.native.resolve())], cases)
-    wasm = run_target(["node", str(Path(__file__).with_name("wasm.mjs")), str(args.wasm.resolve())], cases)
+    native = run_target([str(harness / "target" / "debug" / executable)], cases)
+    wasm = run_target(["node", str(harness / "wasm.mjs")], cases)
     compare(cases, native, wasm)
 
 

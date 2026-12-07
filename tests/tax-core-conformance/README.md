@@ -34,10 +34,11 @@ Then from the repository root:
 ```sh
 cargo build --locked --manifest-path tests/tax-core-conformance/Cargo.toml
 cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
-python tests/tax-core-conformance/run.py \
-  --native tests/tax-core-conformance/target/debug/tax-core-conformance \
-  --wasm crates/tax-core/target/wasm32-unknown-unknown/release/tax_core.wasm
+python tests/tax-core-conformance/run.py
 ```
+
+The adapters use fixed build paths relative to the harness; arbitrary artifact
+paths and executable paths are not accepted from CLI arguments.
 
 CI records transitive Python package versions; only the reference wheel is
 hash-pinned. No packages are published or deployed by this workflow.

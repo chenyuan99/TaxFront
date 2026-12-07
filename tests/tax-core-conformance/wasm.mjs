@@ -2,7 +2,9 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { createTaxCore } from "../../crates/tax-core/js/index.mjs";
 
-const core = await createTaxCore(await readFile(process.argv[2]));
+// Read only the fixed build artifact, never a CLI-provided file path.
+const wasm = new URL("../../crates/tax-core/target/wasm32-unknown-unknown/release/tax_core.wasm", import.meta.url);
+const core = await createTaxCore(await readFile(wasm));
 const statuses = [null, "single", "married_filing_jointly", "married_filing_separately",
   "head_of_household", "qualifying_surviving_spouse"];
 for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {

@@ -50,6 +50,4 @@ jobs:
           cargo build --locked --release --target wasm32-unknown-unknown --manifest-path crates/tax-core/Cargo.toml
       - name: Compare all reference cases
         run: |
-          python tests/tax-core-conformance/run.py \
-            --native tests/tax-core-conformance/target/debug/tax-core-conformance \
-            --wasm crates/tax-core/target/wasm32-unknown-unknown/release/tax_core.wasm
+          python tests/tax-core-conformance/run.py
