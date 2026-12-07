@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
 import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
+import { StandardDeductionAssistant } from './StandardDeductionAssistant';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { WorksheetFileOpen, WorksheetFileSave } from './WorksheetFileControls';
 import { PublicTaxLayout } from './PublicTaxLayout';
@@ -170,13 +171,13 @@ function Worksheet() {
                             {step === 0 && <>
                                 <div>
                                     <label htmlFor="worksheet-year" className="block text-sm font-medium text-gray-700">Tax year</label>
-                                    <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); update('comparePayments', false); update('federalWithholding', ''); update('estimatedPayments', ''); }}>
+                                    <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); update('enteredDeduction', ''); update('comparePayments', false); update('federalWithholding', ''); update('estimatedPayments', ''); }}>
                                         {[2024, 2025, 2026, 2027].map(year => <option key={year}>{year}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label htmlFor="worksheet-status" className="block text-sm font-medium text-gray-700">Federal filing status</label>
-                                    <select id="worksheet-status" className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); }}>
+                                    <select id="worksheet-status" className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); update('enteredDeduction', ''); }}>
                                         {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                     </select>
                                 </div>
@@ -197,7 +198,12 @@ function Worksheet() {
                                     <label className="flex gap-2 text-sm"><input type="radio" name="deduction" checked={draft.deductionMode === 'standard'} onChange={() => update('deductionMode', 'standard')} /> Use the published base standard deduction</label>
                                     {draft.deductionMode === 'standard' && <label className="flex gap-2 items-start text-sm bg-gray-50 p-3 rounded-lg"><input type="checkbox" checked={draft.standardConfirmed} onChange={e => update('standardConfirmed', e.target.checked)} className="mt-1" /> I have confirmed eligibility for the base amount only ({engine && formatTaxMoney(engine.baseStandardDeductionCents(draft.year, draft.filingStatus))}); no dependent, age, blindness or other adjustment is needed.</label>}
                                     <label className="flex gap-2 text-sm"><input type="radio" name="deduction" checked={draft.deductionMode === 'entered'} onChange={() => update('deductionMode', 'entered')} /> Enter my independently determined eligible deduction</label>
-                                    {draft.deductionMode === 'entered' && money('enteredDeduction', 'Eligible deduction amount')}
+                                    {draft.deductionMode === 'entered' && <>
+                                        {money('enteredDeduction', 'Eligible deduction amount', 'Recheck independently whenever tax facts change.')}
+                                        {engine && <StandardDeductionAssistant key={draft.year + ':' + draft.filingStatus} year={draft.year}
+                                            filingStatus={draft.filingStatus} baseCents={engine.baseStandardDeductionCents(draft.year, draft.filingStatus)}
+                                            onApply={cents => update('enteredDeduction', formatTaxMoney(cents).slice(1))} />}
+                                    </>}
                                 </fieldset>
                             </>}
                             {step === 3 && <>
