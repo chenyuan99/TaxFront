@@ -7,7 +7,7 @@ To inspect a PR, download the **openspec-traceability** artifact from the **Open
 | Requirement | Evidence to inspect |
 | --- | --- |
 | Profile-based federal form guidance | Saved-year and residency routing and its mounted component test |
-| Countable presence days | Weighted-day calculation in Profile; no dedicated test citation yet |
+| Countable presence days | Profile day-count calculation and its mounted threshold-boundary test |
 | Document extraction and combined analysis | The extraction flow and combined callable, with separate tests for accepted fields and the client’s single request for both reports |
 | Cross-form checklist | Evidence-based checks and regression covering matching-year source attribution |
 
