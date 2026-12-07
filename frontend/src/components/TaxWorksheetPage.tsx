@@ -77,9 +77,9 @@ function WorksheetReview({ draft, result, onEdit, baseline, onBaseline }: Readon
             <p className="text-xs text-gray-600">{paymentLimitations}</p>
         </section>}
         <p className="text-xs text-gray-600 mt-4">{worksheetLimitations}</p>
+        <WorksheetScenarioComparison baseline={baseline} current={scenarioSnapshot(draft, statusLabel, summary)} onBaseline={onBaseline} />
         <WorksheetReviewInputs draft={draft} />
         <WorksheetPdfDownload year={draft.year} statusLabel={statusLabel} summary={summary} />
-        <WorksheetScenarioComparison baseline={baseline} current={scenarioSnapshot(draft, statusLabel, summary)} onBaseline={onBaseline} />
         <div className="flex flex-wrap justify-between gap-3 mt-6">
             <button className={secondaryButton} type="button" onClick={onEdit}>Back to edit</button>
         </div>
