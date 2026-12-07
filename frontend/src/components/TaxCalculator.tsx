@@ -72,6 +72,8 @@ export function TaxCalculator() {
         clearResults();
     };
 
+    const waitingStatus = loadError ? 'Unavailable' : 'Loading';
+    const waitingButton = loadError ? 'Unavailable' : 'Loading calculator…';
     return (
         <div className="min-h-screen bg-gray-50">
             <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -79,15 +81,15 @@ export function TaxCalculator() {
                     <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
                     <div>
                         <p><strong>Calculated on this device.</strong> Entered tax amounts are not sent to a calculation server.</p>
-                        <div role="status" className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <output className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                             <a href="https://github.com/chenyuan99/TaxFront/tree/main/crates/tax-core"
                                 target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
                                 Powered by Rust + WebAssembly
                             </a>
                             <span className={engine ? 'rounded-full bg-green-100 text-green-800 px-2 py-0.5 font-medium' : 'rounded-full bg-gray-100 text-gray-700 px-2 py-0.5 font-medium'}>
-                                {engine ? 'Active' : loadError ? 'Unavailable' : 'Loading'}
+                                {engine ? 'Active' : waitingStatus}
                             </span>
-                        </div>
+                        </output>
                     </div>
                 </div>
                 <nav aria-label="Calculator sections" className="flex flex-wrap gap-4 mb-5 text-sm font-medium text-dark">
@@ -198,7 +200,7 @@ export function TaxCalculator() {
                                 aria-busy={!engine && !loadError}
                                 className="flex-1 bg-dark text-white px-4 py-2 rounded-md hover:bg-dark-hover disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                             >
-                                {engine ? "Calculate Tax" : loadError ? "Unavailable" : "Loading calculator…"}
+                                {engine ? "Calculate Tax" : waitingButton}
                             </button>
                             <button
                                 type="button"

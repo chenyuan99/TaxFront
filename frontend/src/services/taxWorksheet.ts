@@ -100,11 +100,16 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
 
 export const paymentLimitations = 'Federal comparison only; not a refund or amount due. Credits, additional taxes, penalties and prior-year applied overpayments are excluded.';
 
+function paymentDifferenceLabel(difference: bigint) {
+    if (difference === 0n) return 'Payments equal included tax';
+    return difference > 0n ? 'Payments exceed included tax' : 'Included tax exceeds payments';
+}
+
 export function paymentRows(payments: WorksheetPaymentComparison): [string, bigint][] {
     return [
         ['Included federal tax', payments.includedTax],
         ['Total federal payments', payments.total],
-        [payments.difference === 0n ? 'Payments equal included tax' : payments.difference > 0n ? 'Payments exceed included tax' : 'Included tax exceeds payments',
+        [paymentDifferenceLabel(payments.difference),
             payments.difference >= 0n ? payments.difference : -payments.difference],
     ];
 }

@@ -1,3 +1,4 @@
+import { groupDigits } from '../services/groupDigits';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Shield, ArrowLeft, FileText, DollarSign, Send } from 'lucide-react';
@@ -34,6 +35,11 @@ interface TaxForm {
         stateLocalTaxes: string;
         retirementContributions: string;
     };
+}
+
+function stepColor(current: number, step: number) {
+    if (current === step) return 'text-blue-600';
+    return current > step ? 'text-green-600' : 'text-gray-400';
 }
 
 export function TaxFiling() {
@@ -85,11 +91,11 @@ export function TaxFiling() {
     const formatCurrency = (value: string) => {
         const number = value.replace(/[^\d.]/g, '');
         const parts = number.split('.');
-        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        parts[0] = groupDigits(parts[0]);
         return parts.join('.');
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         // Handle form submission
         console.log('Form submitted:', formData);
@@ -102,14 +108,10 @@ export function TaxFiling() {
                 <div className="flex justify-between mb-2">
                     {steps.map((step, index) => (
                         <button
-                            key={index}
+                            key={step}
                             onClick={() => setCurrentStep(index + 1)}
                             className={`flex-1 text-sm font-medium ${
-                                currentStep === index + 1
-                                    ? 'text-blue-600'
-                                    : currentStep > index + 1
-                                        ? 'text-green-600'
-                                        : 'text-gray-400'
+                                stepColor(currentStep, index + 1)
                             }`}
                         >
                             {step}
@@ -130,8 +132,9 @@ export function TaxFiling() {
         <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">First Name</label>
+                    <label htmlFor="filing-first-name" className="block text-sm font-medium text-gray-700">First Name</label>
                     <input
+                        id="filing-first-name"
                         type="text"
                         value={formData.personalInfo.firstName}
                         onChange={(e) => handleInputChange('personalInfo', 'firstName', e.target.value)}
@@ -139,8 +142,9 @@ export function TaxFiling() {
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Last Name</label>
+                    <label htmlFor="filing-last-name" className="block text-sm font-medium text-gray-700">Last Name</label>
                     <input
+                        id="filing-last-name"
                         type="text"
                         value={formData.personalInfo.lastName}
                         onChange={(e) => handleInputChange('personalInfo', 'lastName', e.target.value)}
@@ -150,8 +154,9 @@ export function TaxFiling() {
             </div>
 
             <div>
-                <label className="block text-sm font-medium text-gray-700">Social Security Number</label>
+                <label htmlFor="filing-social-security-number" className="block text-sm font-medium text-gray-700">Social Security Number</label>
                 <input
+                    id="filing-social-security-number"
                     type="password"
                     value={formData.personalInfo.ssn}
                     onChange={(e) => handleInputChange('personalInfo', 'ssn', e.target.value)}
@@ -161,8 +166,9 @@ export function TaxFiling() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Date of Birth</label>
+                    <label htmlFor="filing-date-of-birth" className="block text-sm font-medium text-gray-700">Date of Birth</label>
                     <input
+                        id="filing-date-of-birth"
                         type="date"
                         value={formData.personalInfo.dateOfBirth}
                         onChange={(e) => handleInputChange('personalInfo', 'dateOfBirth', e.target.value)}
@@ -170,8 +176,9 @@ export function TaxFiling() {
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Occupation</label>
+                    <label htmlFor="filing-occupation" className="block text-sm font-medium text-gray-700">Occupation</label>
                     <input
+                        id="filing-occupation"
                         type="text"
                         value={formData.personalInfo.occupation}
                         onChange={(e) => handleInputChange('personalInfo', 'occupation', e.target.value)}
@@ -185,8 +192,9 @@ export function TaxFiling() {
     const renderContactInfo = () => (
         <div className="space-y-6">
             <div>
-                <label className="block text-sm font-medium text-gray-700">Street Address</label>
+                <label htmlFor="filing-street-address" className="block text-sm font-medium text-gray-700">Street Address</label>
                 <input
+                    id="filing-street-address"
                     type="text"
                     value={formData.contactInfo.address}
                     onChange={(e) => handleInputChange('contactInfo', 'address', e.target.value)}
@@ -196,8 +204,9 @@ export function TaxFiling() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">City</label>
+                    <label htmlFor="filing-city" className="block text-sm font-medium text-gray-700">City</label>
                     <input
+                        id="filing-city"
                         type="text"
                         value={formData.contactInfo.city}
                         onChange={(e) => handleInputChange('contactInfo', 'city', e.target.value)}
@@ -205,8 +214,9 @@ export function TaxFiling() {
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">State</label>
+                    <label htmlFor="filing-state" className="block text-sm font-medium text-gray-700">State</label>
                     <input
+                        id="filing-state"
                         type="text"
                         value={formData.contactInfo.state}
                         onChange={(e) => handleInputChange('contactInfo', 'state', e.target.value)}
@@ -214,8 +224,9 @@ export function TaxFiling() {
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">ZIP Code</label>
+                    <label htmlFor="filing-zip-code" className="block text-sm font-medium text-gray-700">ZIP Code</label>
                     <input
+                        id="filing-zip-code"
                         type="text"
                         value={formData.contactInfo.zipCode}
                         onChange={(e) => handleInputChange('contactInfo', 'zipCode', e.target.value)}
@@ -226,8 +237,9 @@ export function TaxFiling() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Phone Number</label>
+                    <label htmlFor="filing-phone-number" className="block text-sm font-medium text-gray-700">Phone Number</label>
                     <input
+                        id="filing-phone-number"
                         type="tel"
                         value={formData.contactInfo.phone}
                         onChange={(e) => handleInputChange('contactInfo', 'phone', e.target.value)}
@@ -235,8 +247,9 @@ export function TaxFiling() {
                     />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Email Address</label>
+                    <label htmlFor="filing-email-address" className="block text-sm font-medium text-gray-700">Email Address</label>
                     <input
+                        id="filing-email-address"
                         type="email"
                         value={formData.contactInfo.email}
                         onChange={(e) => handleInputChange('contactInfo', 'email', e.target.value)}
@@ -251,12 +264,13 @@ export function TaxFiling() {
         <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Wages and Salary</label>
+                    <label htmlFor="filing-wages-and-salary" className="block text-sm font-medium text-gray-700">Wages and Salary</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-wages-and-salary"
                             type="text"
                             value={formData.incomeInfo.wagesAmount}
                             onChange={(e) => handleInputChange('incomeInfo', 'wagesAmount', formatCurrency(e.target.value))}
@@ -265,12 +279,13 @@ export function TaxFiling() {
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Interest Income</label>
+                    <label htmlFor="filing-interest-income" className="block text-sm font-medium text-gray-700">Interest Income</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-interest-income"
                             type="text"
                             value={formData.incomeInfo.interestAmount}
                             onChange={(e) => handleInputChange('incomeInfo', 'interestAmount', formatCurrency(e.target.value))}
@@ -282,12 +297,13 @@ export function TaxFiling() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Dividend Income</label>
+                    <label htmlFor="filing-dividend-income" className="block text-sm font-medium text-gray-700">Dividend Income</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-dividend-income"
                             type="text"
                             value={formData.incomeInfo.dividendsAmount}
                             onChange={(e) => handleInputChange('incomeInfo', 'dividendsAmount', formatCurrency(e.target.value))}
@@ -296,12 +312,13 @@ export function TaxFiling() {
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Business Income</label>
+                    <label htmlFor="filing-business-income" className="block text-sm font-medium text-gray-700">Business Income</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-business-income"
                             type="text"
                             value={formData.incomeInfo.businessIncome}
                             onChange={(e) => handleInputChange('incomeInfo', 'businessIncome', formatCurrency(e.target.value))}
@@ -313,12 +330,13 @@ export function TaxFiling() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Rental Income</label>
+                    <label htmlFor="filing-rental-income" className="block text-sm font-medium text-gray-700">Rental Income</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-rental-income"
                             type="text"
                             value={formData.incomeInfo.rentalIncome}
                             onChange={(e) => handleInputChange('incomeInfo', 'rentalIncome', formatCurrency(e.target.value))}
@@ -327,12 +345,13 @@ export function TaxFiling() {
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Other Income</label>
+                    <label htmlFor="filing-other-income" className="block text-sm font-medium text-gray-700">Other Income</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-other-income"
                             type="text"
                             value={formData.incomeInfo.otherIncome}
                             onChange={(e) => handleInputChange('incomeInfo', 'otherIncome', formatCurrency(e.target.value))}
@@ -348,12 +367,13 @@ export function TaxFiling() {
         <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Mortgage Interest</label>
+                    <label htmlFor="filing-mortgage-interest" className="block text-sm font-medium text-gray-700">Mortgage Interest</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-mortgage-interest"
                             type="text"
                             value={formData.deductionsInfo.mortgageInterest}
                             onChange={(e) => handleInputChange('deductionsInfo', 'mortgageInterest', formatCurrency(e.target.value))}
@@ -362,12 +382,13 @@ export function TaxFiling() {
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Charitable Donations</label>
+                    <label htmlFor="filing-charitable-donations" className="block text-sm font-medium text-gray-700">Charitable Donations</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-charitable-donations"
                             type="text"
                             value={formData.deductionsInfo.charitableDonations}
                             onChange={(e) => handleInputChange('deductionsInfo', 'charitableDonations', formatCurrency(e.target.value))}
@@ -379,12 +400,13 @@ export function TaxFiling() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Student Loan Interest</label>
+                    <label htmlFor="filing-student-loan-interest" className="block text-sm font-medium text-gray-700">Student Loan Interest</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-student-loan-interest"
                             type="text"
                             value={formData.deductionsInfo.studentLoanInterest}
                             onChange={(e) => handleInputChange('deductionsInfo', 'studentLoanInterest', formatCurrency(e.target.value))}
@@ -393,12 +415,13 @@ export function TaxFiling() {
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Medical Expenses</label>
+                    <label htmlFor="filing-medical-expenses" className="block text-sm font-medium text-gray-700">Medical Expenses</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-medical-expenses"
                             type="text"
                             value={formData.deductionsInfo.medicalExpenses}
                             onChange={(e) => handleInputChange('deductionsInfo', 'medicalExpenses', formatCurrency(e.target.value))}
@@ -410,12 +433,13 @@ export function TaxFiling() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">State & Local Taxes</label>
+                    <label htmlFor="filing-state-local-taxes" className="block text-sm font-medium text-gray-700">State & Local Taxes</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-state-local-taxes"
                             type="text"
                             value={formData.deductionsInfo.stateLocalTaxes}
                             onChange={(e) => handleInputChange('deductionsInfo', 'stateLocalTaxes', formatCurrency(e.target.value))}
@@ -424,12 +448,13 @@ export function TaxFiling() {
                     </div>
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-gray-700">Retirement Contributions</label>
+                    <label htmlFor="filing-retirement-contributions" className="block text-sm font-medium text-gray-700">Retirement Contributions</label>
                     <div className="mt-1 relative rounded-md shadow-sm">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <DollarSign className="h-5 w-5 text-gray-400" />
                         </div>
                         <input
+                            id="filing-retirement-contributions"
                             type="text"
                             value={formData.deductionsInfo.retirementContributions}
                             onChange={(e) => handleInputChange('deductionsInfo', 'retirementContributions', formatCurrency(e.target.value))}

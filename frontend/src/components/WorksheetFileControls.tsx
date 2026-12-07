@@ -33,36 +33,28 @@ export function WorksheetFileSave({ draft }: Readonly<{ draft: TaxWorksheet }>) 
 export function WorksheetFileOpen({ onRestore }: Readonly<{ onRestore: (draft: TaxWorksheet) => void }>) {
     const [error, setError] = useState(false);
     const [busy, setBusy] = useState(false);
-    const reader = useRef<FileReader | null>(null);
-    useEffect(() => () => {
-        const current = reader.current;
-        reader.current = null;
-        if (current?.readyState === FileReader.LOADING) current.abort();
-    }, []);
+    const reading = useRef<File | null>(null);
+    useEffect(() => () => { reading.current = null; }, []);
 
-    function open(event: ChangeEvent<HTMLInputElement>) {
+    async function open(event: ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
         event.target.value = '';
-        if (!file || reader.current) return;
+        if (!file || reading.current) return;
         setError(false);
         if (file.size > MAX_WORKSHEET_FILE_BYTES) { setError(true); return; }
-        const current = new FileReader();
-        reader.current = current;
+        reading.current = file;
         setBusy(true);
-        function finish() {
-            if (reader.current !== current) return;
-            reader.current = null;
-            setBusy(false);
-            try {
-                if (typeof current.result !== 'string') throw new Error('Unable to read file.');
-                onRestore(decodeWorksheetFile(current.result));
-            } catch { setError(true); }
+        try {
+            const contents = await file.text();
+            if (reading.current === file) onRestore(decodeWorksheetFile(contents));
+        } catch {
+            if (reading.current === file) setError(true);
+        } finally {
+            if (reading.current === file) {
+                reading.current = null;
+                setBusy(false);
+            }
         }
-        current.onload = finish;
-        current.onerror = finish;
-        current.onabort = finish;
-        try { current.readAsText(file); }
-        catch { finish(); }
     }
 
     return <section className="rounded-xl border border-gray-200 bg-white p-4">

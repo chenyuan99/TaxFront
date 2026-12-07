@@ -1,5 +1,5 @@
 export const archiveUrl = 'https://www.irs.gov/prior-year-forms-and-instructions';
-export const verifiedYears = [2025, 2024, 2023] as const;
+export const verifiedYears: readonly number[] = [2025, 2024, 2023];
 export const revisionForms = ['1040', '1040-NR', '8843'] as const;
 export type RevisionForm = typeof revisionForms[number];
 
@@ -10,7 +10,7 @@ const publications: Record<RevisionForm, { form: string; instructions?: string }
 };
 
 export function revisionLinks(form: RevisionForm, year: number) {
-    if (!verifiedYears.some(verified => verified === year)) return undefined;
+    if (!verifiedYears.includes(year)) return undefined;
     const publication = publications[form];
     const pdf = (code: string) => `https://www.irs.gov/pub/irs-prior/${code}--${year}.pdf`;
     return {
