@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadTaxCore, type TaxCore } from '@taxfront/core/node';
-import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, compareFederalPayments } from './taxWorksheet';
+import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary } from './taxWorksheet';
 
 let core: TaxCore;
 beforeAll(async () => {
@@ -37,7 +37,7 @@ describe('browser worksheet composition', () => {
         expect(() => validateWorksheetStep(draft, 2)).toThrow(/Choose/);
         expect(() => validateWorksheetStep({ ...draft, nj: true }, 3)).toThrow();
         expect(estimateWorksheet(core, { ...draft, wages: '1000', netProfit: '-2000',
-            deductionMode: 'entered', enteredDeduction: '0' })).toMatchObject({ taxableIncome: 0n, federal: 0n, nj: null });
+            deductionMode: 'entered', enteredDeduction: '0' })).toMatchObject({ ordinaryIncome: -100000n, agi: -100000n, taxableIncome: 0n, federal: 0n, nj: null });
     });
 });
 
@@ -54,9 +54,12 @@ describe('federal payment comparison', () => {
         expect(() => estimateWorksheet(core, { ...draft, estimatedPayments: '0.001' })).toThrow();
     });
     it('handles equal, shortfall and one-cent excess', () => {
-        expect(compareFederalPayments(100n, 75n, 25n).difference).toBe(0n);
-        expect(compareFederalPayments(100n, 75n, 24n).difference).toBe(-1n);
-        expect(compareFederalPayments(100n, 75n, 26n).difference).toBe(1n);
-        expect(() => compareFederalPayments(100n, -1n, 0n)).toThrow();
+        const draft = { ...newWorksheet(), year: 2026, wages: '66500',
+            deductionMode: 'standard' as const, standardConfirmed: true, comparePayments: true,
+            federalWithholding: '5800' };
+        expect(estimateWorksheet(core, draft).payments?.difference).toBe(0n);
+        expect(estimateWorksheet(core, { ...draft, federalWithholding: '5799.99' }).payments?.difference).toBe(-1n);
+        expect(estimateWorksheet(core, { ...draft, estimatedPayments: '.01' }).payments?.difference).toBe(1n);
+        expect(() => estimateWorksheet(core, { ...draft, federalWithholding: '-1' })).toThrow();
     });
 });

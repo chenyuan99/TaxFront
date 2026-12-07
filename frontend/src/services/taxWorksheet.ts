@@ -30,7 +30,6 @@ export function newWorksheet(): TaxWorksheet {
 }
 
 const amount = (value: string, allowLoss = false) => parseTaxMoney(value === '' ? '0' : value, allowLoss);
-const nonnegative = (value: bigint) => value < 0n ? 0n : value;
 
 export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
     if (step === 1) {
@@ -56,35 +55,52 @@ export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
     }
 }
 
-/** Compose supported rate estimates; this is not a Form 1040 return engine. */
-export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
-    for (const step of [1, 2, 3]) validateWorksheetStep(draft, step);
-    const netProfit = amount(draft.netProfit, true);
-    const se = core.selfEmploymentTax(draft.year, netProfit, amount(draft.coveredWages));
-    const ordinaryIncome = amount(draft.wages) + amount(draft.otherIncome) + netProfit;
-    const agi = ordinaryIncome - amount(draft.adjustments) - se.deductibleHalfCents;
-    const deduction = draft.deductionMode === 'standard'
-        ? core.baseStandardDeductionCents(draft.year, draft.filingStatus)
-        : parseTaxMoney(draft.enteredDeduction);
-    const taxableIncome = nonnegative(agi - deduction);
-    const federal = core.ordinaryTaxCents(draft.year, draft.filingStatus, taxableIncome);
-    const nj = draft.nj ? core.stateIncomeTaxCents(draft.year, 'NJ', draft.filingStatus, parseTaxMoney(draft.njIncome)) : null;
-    const payments = draft.comparePayments ? compareFederalPayments(federal + se.taxCents, amount(draft.federalWithholding), amount(draft.estimatedPayments)) : null;
-    return { ordinaryIncome, agi, deduction, taxableIncome, federal, se, nj, payments };
+interface WorksheetPaymentComparison {
+    includedTax: bigint;
+    total: bigint;
+    difference: bigint;
 }
 
-export function compareFederalPayments(includedTax: bigint, withholding: bigint, estimatedPayments: bigint) {
-    if ([includedTax, withholding, estimatedPayments].some(value => value < 0n)) {
-        throw new RangeError('Federal tax and payments must be nonnegative.');
-    }
-    const total = withholding + estimatedPayments;
-    const difference = total - includedTax;
-    return { includedTax, total, difference };
+/** Map the Rust estimate to the existing review/PDF model. Not a Form 1040 return. */
+export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
+    for (const step of [1, 2, 3]) validateWorksheetStep(draft, step);
+    const estimate = core.estimateFederalReturn({
+        year: draft.year,
+        filingStatus: draft.filingStatus,
+        wagesCents: amount(draft.wages),
+        otherOrdinaryIncomeCents: amount(draft.otherIncome),
+        netProfitCents: amount(draft.netProfit, true),
+        coveredWagesCents: amount(draft.coveredWages),
+        otherAdjustmentsCents: amount(draft.adjustments),
+        deduction: draft.deductionMode === 'standard'
+            ? { kind: 'confirmed_base_standard' }
+            : { kind: 'entered', cents: parseTaxMoney(draft.enteredDeduction) },
+        payments: draft.comparePayments ? {
+            withholdingCents: amount(draft.federalWithholding),
+            estimatedPaymentsCents: amount(draft.estimatedPayments),
+        } : undefined,
+    });
+    const nj = draft.nj ? core.stateIncomeTaxCents(draft.year, 'NJ', draft.filingStatus, parseTaxMoney(draft.njIncome)) : null;
+    const payments: WorksheetPaymentComparison | null = estimate.payments ? {
+        includedTax: estimate.includedFederalTaxCents,
+        total: estimate.payments.totalCents,
+        difference: estimate.payments.excessCents - estimate.payments.shortfallCents,
+    } : null;
+    return {
+        ordinaryIncome: estimate.ordinaryIncomeCents,
+        agi: estimate.adjustedGrossIncomeCents,
+        deduction: estimate.deductionCents,
+        taxableIncome: estimate.taxableIncomeCents,
+        federal: estimate.ordinaryIncomeTaxCents,
+        se: estimate.selfEmployment,
+        nj,
+        payments,
+    };
 }
 
 export const paymentLimitations = 'Federal comparison only; not a refund or amount due. Credits, additional taxes, penalties and prior-year applied overpayments are excluded.';
 
-export function paymentRows(payments: ReturnType<typeof compareFederalPayments>): [string, bigint][] {
+export function paymentRows(payments: WorksheetPaymentComparison): [string, bigint][] {
     return [
         ['Included federal tax', payments.includedTax],
         ['Total federal payments', payments.total],
