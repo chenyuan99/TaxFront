@@ -1,17 +1,14 @@
-# Build stage
-FROM node:18-alpine as build
-
+FROM node:22-alpine AS build
 WORKDIR /app
 
-# Install dependencies
-COPY package*.json ./
-COPY vendor ./vendor
-RUN npm ci
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --ignore-scripts
 
-# Copy source code
-COPY . .
+COPY frontend/index.html frontend/vite.config.ts frontend/tsconfig*.json frontend/postcss.config.js frontend/tailwind.config.js ./
+COPY frontend/src ./src
+COPY frontend/public ./public
 
-# Build the app
+# Firebase browser configuration is embedded in the web bundle. Use a restricted web key.
 ARG VITE_FIREBASE_API_KEY
 ARG VITE_FIREBASE_AUTH_DOMAIN
 ARG VITE_FIREBASE_PROJECT_ID
@@ -21,27 +18,12 @@ ARG VITE_FIREBASE_APP_ID
 
 RUN npm run build
 
-# Production stage
-FROM nginx:alpine
-
-# Add non-root user
-RUN addgroup -g 1001 -S nginx-group && \
-    adduser -u 1001 -S nginx-user -G nginx-group
-
-# Copy built assets from build stage
-COPY --from=build --chown=nginx-user:nginx-group /app/dist /usr/share/nginx/html
-
-# Copy nginx configuration
+FROM nginx/nginx-unprivileged:stable-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+USER 101
 
-# Use non-root user
-USER nginx-user
+HEALTHCHECK --interval=30s --timeout=3s CMD wget --quiet --tries=1 --spider http://127.0.0.1:80/ || exit 1
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s \
-    CMD wget --quiet --tries=1 --spider http://localhost:80/ || exit 1
-
-# Expose port 80
 EXPOSE 80
-
 CMD ["nginx", "-g", "daemon off;"]

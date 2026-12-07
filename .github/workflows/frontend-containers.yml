@@ -1,0 +1,36 @@
+name: Frontend container smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/Dockerfile'
+      - 'frontend/nginx.conf'
+      - 'docker/frontend/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/frontend-containers.yml'
+permissions:
+  contents: read
+
+jobs:
+  container-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and check both frontend images
+        run: |
+          docker compose build frontend
+          docker compose create frontend
+          docker build --tag taxfront-standalone:ci frontend
+          for image in "$(docker compose images -q frontend)" taxfront-standalone:ci; do
+            docker run --detach --name frontend-smoke --add-host backend:127.0.0.1 "$image"
+            for attempt in {1..15}; do
+              if docker exec frontend-smoke wget -qO /dev/null http://127.0.0.1:80/; then break; fi
+              sleep 1
+            done
+            docker exec frontend-smoke sh -ec '
+              test "$(id -u)" != 0
+              test ! -w /usr/share/nginx/html/index.html
+              wget -qO /dev/null http://127.0.0.1:80/
+            '
+            docker rm --force frontend-smoke
+          done

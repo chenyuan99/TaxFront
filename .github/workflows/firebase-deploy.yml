@@ -17,13 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'npm'
@@ -32,7 +31,7 @@ jobs:
             functions/package-lock.json
 
       - name: Install frontend dependencies
-        run: npm ci --prefix frontend
+        run: npm ci --ignore-scripts --prefix frontend
 
       - name: Build frontend
         run: npm run build --prefix frontend
@@ -50,7 +49,7 @@ jobs:
           VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
 
       - name: Install functions dependencies
-        run: npm ci --prefix functions
+        run: npm ci --ignore-scripts --prefix functions
 
       - name: Build functions
         run: npm run build --prefix functions
@@ -59,12 +58,16 @@ jobs:
         run: npm test --prefix functions
 
       - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Write functions env
-        run: echo "GOOGLE_GENAI_API_KEY=${{ secrets.GOOGLE_GENAI_API_KEY }}" > functions/.env.taxfront-1e142
+        env:
+          GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
+        run: |
+          umask 077
+          printf 'GOOGLE_GENAI_API_KEY=%s\n' "$GOOGLE_GENAI_API_KEY" > functions/.env.taxfront-1e142
 
       - name: Deploy to Firebase
-        run: npx firebase-tools deploy --project taxfront-1e142 --non-interactive
+        run: npx --yes --ignore-scripts firebase-tools@15.38.1 deploy --project taxfront-1e142 --non-interactive
