@@ -13,4 +13,4 @@ False-positive filing findings and ambiguous review scores undermine document re
 
 ## Impact
 
-Affected capability: tax-filing. Functions auditor tool, prompt and regression tests only. No Rust core, npm release, new runtime dependency, data migration or deployment.
+Affected capability: tax-filing. Functions auditor tool, prompt, regression tests and non-deploying Functions CI. No Rust core, npm release, new runtime dependency, data migration or deployment.

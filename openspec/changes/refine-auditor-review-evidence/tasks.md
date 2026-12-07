@@ -6,4 +6,5 @@
 - [x] Validate structured scoring inputs and clarify review priority (#122).
 - [x] Add regression tests and revise auditor prompt to state limitations.
 - [x] Validate OpenSpec and run focused Functions test suite locally.
-- [ ] Run full Functions CI and review PR before merge.
+- [x] Add independent non-deploying Functions pre-merge CI.
+- [ ] Complete full Functions CI and review PR before merge.
