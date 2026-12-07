@@ -1,6 +1,6 @@
 import { auth, functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
-import type { components, operations } from '../api/schema.d.ts';
+import type { components } from '../api/schema.d.ts';
 
 const FUNCTIONS_BASE_URL = 'https://us-central1-taxfront-1e142.cloudfunctions.net';
 const REQUEST_TIMEOUT = 30000;
@@ -8,8 +8,18 @@ let cachedToken: { value: string; expiry: number } | null = null;
 
 // Re-export generated types for use across the app
 export type UserProfile = components['schemas']['UserProfile'];
-export type TaxDocument = components['schemas']['TaxDocument'];
-export type TaxSummary = components['schemas']['TaxSummary'];
+export type TaxDocument = components['schemas']['TaxDocument'] & {
+    documentType?: string;
+    taxYear?: number | null;
+    extractedData?: Record<string, unknown>;
+    extractionEvidence?: {
+        model?: string;
+        schemaVersion?: number;
+        reviewReasons?: string[];
+        discardedFieldCount?: number;
+    };
+};
+export type TaxSummary = Pick<components['schemas']['TaxSummary'], 'totalDocuments' | 'lastUpdated' | 'documentTypes'>;
 export type ProcessingResult = components['schemas']['ProcessingResult'];
 export type DocumentMetadata = components['schemas']['DocumentMetadata'];
 export type DocumentStatusResponse = components['schemas']['DocumentStatusResponse'];
@@ -93,13 +103,15 @@ export const api = {
     createUserProfile: (profile: UserProfile) =>
         callFunction<string>('/create_user_profile', 'POST', profile),
 
-    getTaxDocuments: () =>
-        callFunction<operations['getTaxDocuments']['responses'][200]['content']['application/json']>(
-            '/get_tax_documents',
-        ),
+    getTaxDocuments: async () => {
+        const callable = httpsCallable<Record<string, never>, { documents: TaxDocument[] }>(functions, 'getTaxDocuments');
+        return (await callable({})).data;
+    },
 
-    getTaxSummary: () =>
-        callFunction<TaxSummary>('/get_tax_summary'),
+    getTaxSummary: async () => {
+        const callable = httpsCallable<Record<string, never>, TaxSummary>(functions, 'getTaxSummary');
+        return (await callable({})).data;
+    },
 
     processDocument: (documentId: string) =>
         callFunction<ProcessingResult>('/process_document', 'POST', { documentId }),
