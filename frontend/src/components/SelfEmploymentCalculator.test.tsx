@@ -1,15 +1,14 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { readSdkWasm } from '../test/readSdkWasm';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TaxCalculator } from './TaxCalculator';
 
 afterEach(() => vi.unstubAllGlobals());
 
 it('calculates Schedule SE locally using the same WASM instance as the income calculator', async () => {
-    const bytes = await readFile(resolve('../functions/tax-core/tax_core.wasm'));
+    const bytes = await readSdkWasm();
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const fetchAsset = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true, arrayBuffer: async () => Uint8Array.from(bytes).buffer });
     vi.stubGlobal('fetch', fetchAsset);

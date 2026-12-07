@@ -6,28 +6,24 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const version = "0.3.0";
-const consumerVersion = "0.2.1";
-const ref = "file:vendor/taxfront-core-0.2.1.tgz";
 const cargoManifest = readFileSync(resolve(root, "crates/tax-core/Cargo.toml"), "utf8");
 const packageSection = cargoManifest.split("[package]")[1]?.split("\n[")[0] ?? "";
 if (!/^name\s*=\s*"taxfront-core"\s*$/m.test(packageSection) ||
     !/^version\s*=\s*"0\.3\.0"\s*$/m.test(packageSection))
   throw new Error("Unexpected Rust release name or version");
-const previousBytes = readFileSync(resolve(root, "frontend", ref.slice(5)));
-const previousIntegrity = "sha512-" + createHash("sha512").update(previousBytes).digest("base64");
+const bytes = readFileSync(resolve(root, "crates/tax-core/target/package/taxfront-core-0.3.0.tgz"));
+const integrity = "sha512-" + createHash("sha512").update(bytes).digest("base64");
+const registryUrl = "https://registry.npmjs.org/@taxfront/core/-/core-0.3.0.tgz";
 for (const app of ["frontend", "functions"]) {
   const pkg = JSON.parse(readFileSync(resolve(root, app, "package.json")));
   const lock = JSON.parse(readFileSync(resolve(root, app, "package-lock.json")));
   const dep = pkg.dependencies["@taxfront/core"];
   const entry = lock.packages["node_modules/@taxfront/core"];
-  if (![ref, consumerVersion].includes(dep) || lock.packages[""].dependencies["@taxfront/core"] !== dep ||
-      entry.version !== consumerVersion || entry.integrity !== previousIntegrity) throw new Error(app + ": SDK version/integrity mismatch");
-  if (dep === ref && (entry.resolved !== ref || !readFileSync(resolve(root, app, ref.slice(5))).equals(previousBytes)))
-    throw new Error(app + ": package differs from the release archive");
+  if (dep !== version || lock.packages[""].dependencies["@taxfront/core"] !== version ||
+      entry?.version !== version || entry.resolved !== registryUrl || entry.integrity !== integrity) {
+    throw new Error(app + ": SDK version/integrity mismatch");
+  }
 }
-
-const bytes = readFileSync(resolve(root, "crates/tax-core/target/package/taxfront-core-0.3.0.tgz"));
-const integrity = "sha512-" + createHash("sha512").update(bytes).digest("base64");
 const sdk = resolve(root, "crates/tax-core/js");
 const manifest = JSON.parse(readFileSync(join(sdk, "package.json")));
 if (manifest.name !== "@taxfront/core" || manifest.version !== version)
@@ -67,5 +63,4 @@ for (let offset = 0; offset + 512 <= archive.length;) {
   offset = start + Math.ceil(size / 512) * 512;
 }
 if (!endOfArchive || expected.size !== 0) throw new Error("Incomplete npm archive");
-console.log("Pinned consumers match reviewed v0.2.1 archive:", previousIntegrity);
-console.log("Candidate npm tarball matches validated v0.3.0 build:", integrity);
+console.log("Both registry consumers and npm tarball match the validated v0.3.0 build:", integrity);

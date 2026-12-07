@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { beforeAll, describe, expect, it } from 'vitest';
 import init, { WasmDocumentBuilder, WasmPdfDocument } from 'pdf-oxide-wasm/web';
 import { buildWorksheetPdf } from './taxPdf';
-import { worksheetSummary } from './taxWorksheet';
+import { loadTaxCore } from '@taxfront/core/node';
+import { estimateWorksheet, newWorksheet, worksheetSummary } from './taxWorksheet';
 
 const require = createRequire(import.meta.url);
 
@@ -16,14 +17,15 @@ beforeAll(async () => {
 });
 
 describe('browser PDF Oxide WASM', () => {
-    it.each([null, 525075n])('exports an exact draft report (NJ: %s)', nj => {
-        const summary = worksheetSummary({
-            ordinaryIncome: 6862500n, agi: 6862500n, deduction: 1600000n,
-            taxableIncome: 5262500n, federal: 597500n,
-            se: { taxCents: 0n, deductibleHalfCents: 0n, socialSecurityTaxCents: 0n, medicareTaxCents: 0n, netEarningsCents: 0n, wageBaseCents: 0n },
-            nj,
-            payments: nj === null ? null : { includedTax: 597500n, total: 600000n, difference: 2500n },
+    it.each([false, true])('exports an exact draft report from the published SDK (NJ: %s)', async nj => {
+        const core = await loadTaxCore();
+        const result = estimateWorksheet(core, {
+            ...newWorksheet(), year: 2027, wages: '68625',
+            deductionMode: 'standard', standardConfirmed: true,
+            nj, njIncome: nj ? '100000' : '',
+            comparePayments: nj, federalWithholding: '6000', estimatedPayments: '100',
         });
+        const summary = worksheetSummary(result);
         const bytes = buildWorksheetPdf(WasmDocumentBuilder, { year: 2027, statusLabel: 'Single', summary });
         const doc = new WasmPdfDocument(bytes);
         try {
@@ -32,10 +34,10 @@ describe('browser PDF Oxide WASM', () => {
             expect(content).toContain('DRAFT - NOT FOR FILING');
             expect(content).toContain('Tax year 2027 | Single');
             expect(content).toContain('$68,625.00');
-            expect(content).toContain(nj === null ? '$5,975.00' : '$11,225.75');
-            expect(content.includes('NJ ordinary income tax')).toBe(nj !== null);
-            expect(content.includes('Federal payment comparison')).toBe(nj !== null);
-            if (nj !== null) expect(content).toContain('$25.00');
+            expect(content).toContain(nj ? '$10,230.75' : '$5,987.00');
+            expect(content.includes('NJ ordinary income tax')).toBe(nj);
+            expect(content.includes('Federal payment comparison')).toBe(nj);
+            if (nj) expect(content).toContain('$113.00');
             expect(content).toContain('No forms have been generated or filed.');
         } finally {
             doc.free();
