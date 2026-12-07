@@ -1,6 +1,11 @@
 name: OpenSpec traceability pilot
 on:
   workflow_dispatch:
+    inputs:
+      exercise_negative_control:
+        description: 'Demonstrate losing the saved-profile test citation in a scratch worktree'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'openspec/specs/tax-filing/spec.md'
@@ -38,6 +43,7 @@ jobs:
           path: duvet-report/
           if-no-files-found: error
       - name: Exercise the pilot negative control in an isolated worktree
+        if: inputs.exercise_negative_control
         run: |
           git worktree add --detach "$RUNNER_TEMP/duvet-negative" HEAD
           cd "$RUNNER_TEMP/duvet-negative"
