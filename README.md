@@ -240,11 +240,9 @@ Required runtime configuration includes Firebase project credentials and Google 
 ## Docker
 
 > The browser WASM build uses the version-pinned SDK installed by npm.
-> It has been verified with Vite and Firebase Hosting's
-> static asset layout; the Docker image has not yet been verified.
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 Default services:
