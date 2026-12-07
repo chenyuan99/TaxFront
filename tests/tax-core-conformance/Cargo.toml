@@ -1,0 +1,8 @@
+[package]
+name = "tax-core-conformance"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+taxfront-core = { path = "../../crates/tax-core" }
