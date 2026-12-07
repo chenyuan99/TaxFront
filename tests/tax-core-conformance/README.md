@@ -42,3 +42,30 @@ paths and executable paths are not accepted from CLI arguments.
 
 CI records transitive Python package versions; only the reference wheel is
 hash-pinned. No packages are published or deployed by this workflow.
+
+## Performance benchmark
+
+The conformance workflow also runs a steady-state benchmark with synthetic 2026
+inputs. Run after compiling WASM and the optimized native benchmark:
+
+```sh
+cargo build --locked --release --manifest-path tests/tax-core-conformance/Cargo.toml --bin benchmark
+python tests/tax-core-conformance/benchmark.py
+```
+
+- Ordinary rate schedule: 200,000 inputs (all five status codes, varied income).
+  Compare optimized native Rust, the shipped WASM SDK's scalar API, Tax-Calculator
+  scalar Numba calls, and a Numba-compiled loop using the same upstream SchXYZ.
+- Ordinary SE totals: 20,000 inputs (varied net profit and covered wages).
+  The Tax-Calculator payroll kernel also computes wages and additional fields;
+  the timings are an interface comparison, not a like-for-like full payroll
+  calculation speed ratio.
+- Two untimed warmups and seven measured trials per target; report median,
+  min, max, throughput and matching checksums. Inputs, initialization, JIT
+  compilation and process launch are outside timed samples.
+- Rust native release optimization and production WASM size optimization
+  differ. Node timings include JS/WASM boundary and bigint overhead; they
+  are not a measurement of raw WASM kernel speed or actual browser startup.
+- Shared CI runner measurements are environment-specific; no timing threshold
+  gates the build. Checksum mismatches fail; results do not establish filing
+  correctness or full-return performance.

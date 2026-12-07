@@ -7,6 +7,7 @@ on:
       - 'tests/tax-core-conformance/**'
       - 'openspec/changes/add-tax-engine-conformance-tests/**'
       - '.github/workflows/tax-core-conformance.yml'
+      - 'openspec/changes/benchmark-tax-core-reference/**'
   push:
     branches: [main]
     paths:
@@ -51,3 +52,11 @@ jobs:
       - name: Compare all reference cases
         run: |
           python tests/tax-core-conformance/run.py
+      - name: Benchmark comparable tax components
+        run: |
+          lscpu | grep -E '^(Architecture|CPU\(s\)|Model name):' || true
+          node --version
+          python --version
+          rustc --version
+          cargo build --locked --release --manifest-path tests/tax-core-conformance/Cargo.toml --bin benchmark
+          python tests/tax-core-conformance/benchmark.py
