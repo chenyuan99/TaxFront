@@ -9,6 +9,8 @@ import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { WorksheetFileOpen, WorksheetFileSave } from './WorksheetFileControls';
 import { PublicTaxLayout } from './PublicTaxLayout';
 
+import { WorksheetScenarioComparison } from './WorksheetScenarioComparison';
+import { scenarioSnapshot, type ScenarioSnapshot } from '../services/worksheetScenario';
 import { WorksheetReviewInputs } from './WorksheetReviewInputs';
 import { WorksheetProgress } from './WorksheetProgress';
 import { WorksheetResetControl } from './WorksheetResetControl';
@@ -57,8 +59,9 @@ function WorksheetEngineStatus({ ready, loadError, onRetry }: Readonly<{
     </>;
 }
 
-function WorksheetReview({ draft, result, onEdit }: Readonly<{
+function WorksheetReview({ draft, result, onEdit, baseline, onBaseline }: Readonly<{
     draft: Readonly<TaxWorksheet>; result: Result; onEdit: () => void;
+    baseline: ScenarioSnapshot | null; onBaseline: (snapshot: ScenarioSnapshot | null) => void;
 }>) {
     const summary = worksheetSummary(result);
     const statusLabel = statuses.find(([value]) => value === draft.filingStatus)?.[1] ?? draft.filingStatus;
@@ -74,6 +77,7 @@ function WorksheetReview({ draft, result, onEdit }: Readonly<{
             <p className="text-xs text-gray-600">{paymentLimitations}</p>
         </section>}
         <p className="text-xs text-gray-600 mt-4">{worksheetLimitations}</p>
+        <WorksheetScenarioComparison baseline={baseline} current={scenarioSnapshot(draft, statusLabel, summary)} onBaseline={onBaseline} />
         <WorksheetReviewInputs draft={draft} />
         <WorksheetPdfDownload year={draft.year} statusLabel={statusLabel} summary={summary} />
         <div className="flex flex-wrap justify-between gap-3 mt-6">
@@ -91,6 +95,7 @@ function Worksheet() {
     const [attempt, setAttempt] = useState(0);
     const [error, setError] = useState('');
     const [result, setResult] = useState<Result | null>(null);
+    const [baseline, setBaseline] = useState<ScenarioSnapshot | null>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const previousStep = useRef(step);
     const hasDraft = Object.entries(newWorksheet()).some(([key, value]) => draft[key as keyof TaxWorksheet] !== value);
@@ -136,6 +141,7 @@ function Worksheet() {
     function restart() {
         if (step === -1) heading.current?.focus();
         setDraft(newWorksheet());
+        setBaseline(null);
         setStep(-1);
         setResult(null);
         setError('');
@@ -166,6 +172,7 @@ function Worksheet() {
                     </aside>
                     <WorksheetFileOpen onRestore={restored => {
                         setDraft(restored);
+                        setBaseline(null);
                         setStep(0);
                         setResult(null);
                         setError('');
@@ -233,7 +240,7 @@ function Worksheet() {
                                 <button type="submit" disabled={!engine} className={primaryButton}>{step === 3 ? 'Calculate estimate' : 'Continue'} <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
                             </div>
                         </form> : result && <WorksheetReview draft={draft} result={result}
-                            onEdit={() => revisit(3)} />}
+                            onEdit={() => revisit(3)} baseline={baseline} onBaseline={setBaseline} />}
                         <WorksheetFileSave draft={draft} />
                         <WorksheetResetControl key={step} onReset={restart} />
                     </section>
