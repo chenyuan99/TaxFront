@@ -11,7 +11,7 @@ function buildDocumentTools(db: Firestore) {
     {
       name: "fetch_user_documents",
       description:
-        "Retrieve all tax documents for a user from Firestore. Returns document IDs, types (W-2, 1099, etc.), tax year, processing status, and extracted financial data. Use this first to get an overview before drilling into individual documents.",
+        "Retrieve all tax documents for a user from Firestore. Returns document IDs, types (W-2, 1099, etc.), tax year, processing status, extracted financial data, and extraction review reasons when available. Check flagged documents against their source before using partial values. Use this first to get an overview before drilling into individual documents.",
       inputSchema: z.object({
         taxYear: z.number().optional().describe("Optional filter by tax year, e.g. 2024"),
       }),
@@ -40,6 +40,7 @@ function buildDocumentTools(db: Firestore) {
             status: data.status ?? "unknown",
             uploadDate: data.uploadDate ?? null,
             extractedData: data.extractedData ?? data.metadata ?? {},
+            ...(data.extractionEvidence && { extractionEvidence: data.extractionEvidence }),
           };
         })
         .filter(Boolean);

@@ -9,6 +9,7 @@ import { extractTaxDocument } from "./flows/extractor";
 import { NOTIFICATIONS_COLLECTION, completeJob, createJob, failJob, markJobProcessing } from "./jobs";
 import { sendPushToUser } from "./push";
 import { readAgentInput } from "./agentInput";
+import { summaryFormType } from "./semantic/extractionContract";
 
 initializeApp();
 
@@ -121,19 +122,19 @@ export const getTaxSummary = onCall({ cors: true }, async (request) => {
     .get();
 
   let totalDocuments = 0;
-  const documentTypes: Record<string, number> = {};
+  const documentTypes = new Map<string, number>();
   let lastUpdated: string | null = null;
 
   for (const doc of snapshot.docs) {
     const data = doc.data();
     totalDocuments++;
-    const docType: string = data.type ?? "unknown";
-    documentTypes[docType] = (documentTypes[docType] ?? 0) + 1;
+    const docType = summaryFormType(data);
+    documentTypes.set(docType, (documentTypes.get(docType) ?? 0) + 1);
     const uploadDate: string = data.uploadDate;
     if (uploadDate && (!lastUpdated || uploadDate > lastUpdated)) lastUpdated = uploadDate;
   }
 
-  return { totalDocuments, documentTypes, lastUpdated };
+  return { totalDocuments, documentTypes: Object.fromEntries(documentTypes), lastUpdated };
 });
 
 // ---------------------------------------------------------------------------
