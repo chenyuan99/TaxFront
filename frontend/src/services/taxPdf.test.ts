@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { beforeAll, describe, expect, it } from 'vitest';
 import init, { WasmDocumentBuilder, WasmPdfDocument } from 'pdf-oxide-wasm/web';
 import { buildWorksheetPdf } from './taxPdf';
+import { worksheetTextReport } from './worksheetReport';
 import { loadTaxCore } from '@taxfront/core/node';
 import { estimateWorksheet, newWorksheet, worksheetSummary } from './taxWorksheet';
 
@@ -30,7 +31,7 @@ describe('browser PDF Oxide WASM', () => {
         const doc = new WasmPdfDocument(bytes);
         try {
             expect(doc.pageCount()).toBe(1);
-            const content = doc.extractText(0, undefined);
+            const content = doc.extractText(0, undefined).replace(/\s+/g, ' ');
             expect(content).toContain('DRAFT - NOT FOR FILING');
             expect(content).toContain('Tax year 2027 | Single');
             expect(content).toContain('$68,625.00');
@@ -39,6 +40,36 @@ describe('browser PDF Oxide WASM', () => {
             expect(content.includes('Federal payment comparison')).toBe(nj);
             if (nj) expect(content).toContain('$113.00');
             expect(content).toContain('No forms have been generated or filed.');
+        } finally {
+            doc.free();
+        }
+    });
+
+    it('paginates all reviewed inputs and keeps each page identifiable', () => {
+        const rows: [string, string][] = Array.from({ length: 66 }, (_, i) => [`Input ${i + 1}`, `amount-${i + 1}.`]);
+        const report = { year: 2026, statusLabel: 'Single', summary: { rows: [], total: 0n, payments: null } };
+        const data = { ...report, inputs: [{ title: 'Income', rows }] };
+        const doc = new WasmPdfDocument(buildWorksheetPdf(WasmDocumentBuilder, data));
+        try {
+            const count = doc.pageCount();
+            expect(count).toBeGreaterThan(2);
+            const pages = Array.from({ length: count }, (_, i) => {
+                const page = doc.extractText(i, undefined);
+                expect(page).toContain('DRAFT - NOT FOR FILING');
+                expect(page).toContain('Tax year 2026 | Single');
+                expect(page).toContain(`Page ${i + 1} of ${count}`);
+                return page;
+            });
+            const text = worksheetTextReport(data);
+            expect(worksheetTextReport(report)).not.toContain('Reviewed inputs');
+            expect(text).toContain('DRAFT - NOT FOR FILING');
+            expect(text).toContain('No forms have been generated or filed.');
+            expect(pages[0]).not.toContain('Reviewed inputs');
+            for (const [label, value] of rows) {
+                const line = `${label}: ${value}`;
+                expect(text.split(line)).toHaveLength(2);
+                expect(pages.join(' ').split(line)).toHaveLength(2);
+            }
         } finally {
             doc.free();
         }
