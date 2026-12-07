@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { auth, db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { User } from 'firebase/auth';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { PresenceDayCalculator } from './PresenceDayCalculator';
 
 interface TaxProfile {
     // Personal Information
@@ -84,59 +85,41 @@ const defaultProfile: TaxProfile = {
 };
 
 export function Profile() {
-    const [user, setUser] = useState<User | null>(null);
+    const [user, authLoading, authError] = useAuthState(auth);
+    if (authLoading) return <p role="status">Loading profile…</p>;
+    if (authError) return <p role="alert">Could not check sign-in status.</p>;
+    if (!user) return <p>Please sign in to view your profile.</p>;
+    return <UserProfile key={user.uid} uid={user.uid} />;
+}
+
+function UserProfile({ uid }: Readonly<{ uid: string }>) {
     const [profile, setProfile] = useState<TaxProfile>(defaultProfile);
-    const [presenceDays, setPresenceDays] = useState(['', '', '']);
     const [residencyYearInput, setResidencyYearInput] = useState<string>();
     const residencyYear = profile.residencyTaxYear ?? new Date().getFullYear() - 1;
-    const countableDays = presenceDays.map(Number);
-    const validDays = Number.isInteger(residencyYear) && presenceDays.every((value, index) => {
-        const year = residencyYear - index;
-        const maxDays = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1 ? 366 : 365;
-        return value !== '' && Number.isInteger(countableDays[index])
-            && countableDays[index] >= 0 && countableDays[index] <= maxDays;
-    });
-    //= openspec/specs/tax-filing/spec.md#requirement-countable-presence-days
-    //# The profile SHALL calculate the Substantial Presence Test using countable days entered for the selected tax year and two preceding years.
-    const weightedSixths = 6 * countableDays[0] + 2 * countableDays[1] + countableDays[2];
-    const meetsPresenceTest = countableDays[0] >= 31 && weightedSixths >= 6 * 183;
-
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
+    const [loadFailed, setLoadFailed] = useState(false);
     useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(async (user) => {
-            setUser(user);
-            if (user) {
-                await loadProfile(user.uid);
-            }
-            setLoading(false);
+        let active = true;
+        getDoc(doc(db, 'userProfiles', uid)).then(snapshot => {
+            if (active && snapshot.exists()) setProfile({ ...defaultProfile, ...snapshot.data() });
+        }).catch(() => {
+            if (active) setLoadFailed(true);
+        }).finally(() => {
+            if (active) setLoading(false);
         });
-
-        return () => unsubscribe();
-    }, []);
-
-    const loadProfile = async (userId: string) => {
-        try {
-            const docRef = doc(db, 'userProfiles', userId);
-            const docSnap = await getDoc(docRef);
-            if (docSnap.exists()) {
-                setProfile(docSnap.data() as TaxProfile);
-            }
-        } catch (error) {
-            console.error('Error loading profile:', error);
-            setMessage({ type: 'error', text: 'Failed to load profile' });
-        }
-    };
+        return () => { active = false; };
+    }, [uid]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!user) return;
+        if (auth.currentUser?.uid !== uid) return;
 
         setSaving(true);
         try {
-            await setDoc(doc(db, 'userProfiles', user.uid), { ...profile, residencyTaxYear: residencyYear });
+            await setDoc(doc(db, 'userProfiles', uid), { ...profile, residencyTaxYear: residencyYear });
             setMessage({ type: 'success', text: 'Profile saved successfully' });
         } catch (error) {
             console.error('Error saving profile:', error);
@@ -162,9 +145,7 @@ export function Profile() {
         </div>;
     }
 
-    if (!user) {
-        return <div className="text-center py-12">Please sign in to view your profile.</div>;
-    }
+    if (loadFailed) return <p role="alert">Could not load your profile. Refresh the page to try again.</p>;
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -262,7 +243,6 @@ export function Profile() {
                                         residencyStatus: '',
                                         claimsExemptPresenceDays: false,
                                     });
-                                    setPresenceDays(['', '', '']);
                                 }}
                             />
                         </label>
@@ -292,28 +272,8 @@ export function Profile() {
                             I am excluding days as an exempt individual for this tax year
                         </label>
                         {profile.claimsExemptPresenceDays && <p>Review <a className="underline" href="https://www.irs.gov/forms-pubs/about-form-8843">Form 8843</a> for your excluded days.</p>}
-                        <h3 className="font-semibold">Substantial Presence Test</h3>
-                        <p>Enter countable U.S. days after any applicable exclusions. The green card test, treaties, and other exceptions can affect your residency.</p>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                            {presenceDays.map((days, index) => (
-                                <label key={index}>
-                                    {Number.isInteger(residencyYear) ? residencyYear - index : "Year"} countable days
-                                    <input
-                                        className="block w-full rounded-md border-gray-300"
-                                        type="number" min="0" max="366" value={days}
-                                        onChange={(event) => setPresenceDays(presenceDays.map(
-                                            (value, position) => position === index ? event.target.value : value
-                                        ))}
-                                    />
-                                </label>
-                            ))}
-                        </div>
-                        {validDays && (
-                            <p role="status">
-                                {(weightedSixths / 6).toFixed(2)} weighted days.
-                                {' '}{meetsPresenceTest ? 'Meets' : 'Does not meet'} the day-count requirements.
-                            </p>
-                        )}
+                        {Number.isInteger(residencyYear) && residencyYear >= 1902 && residencyYear <= 2200 &&
+                            <PresenceDayCalculator key={residencyYear} year={residencyYear} />}
                     </fieldset>
 
                     {/* Income Sources */}
