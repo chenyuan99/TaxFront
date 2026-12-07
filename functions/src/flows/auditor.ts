@@ -20,9 +20,9 @@ export async function runAuditorAgent(db: Firestore, input: AuditorInput): Promi
   const userContext = `User ID: ${userId}\n\n`;
 
   const defaultTask =
-    `Audit all tax documents. Start by calling fetch_user_documents, then check_audit_triggers ` +
-    `for each document, then cross_reference_income across all documents, then ` +
-    `calculate_audit_risk_score with the combined findings. Produce a full risk report.`;
+    `Review 2024 federal tax documents only. Start by calling fetch_user_documents with taxYear 2024, then check_audit_triggers ` +
+    `for each matching-year document, then cross_reference_income across matching-year documents, then ` +
+    `calculate_audit_risk_score with the combined findings. Produce a document review report.`;
 
   const prompt = userContext + (task ?? defaultTask);
 

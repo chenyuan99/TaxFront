@@ -31,7 +31,7 @@ function buildDocumentTools(db: Firestore) {
         .map((doc) => {
           const data = doc.data();
           const docYear = data.taxYear ?? data.tax_year ?? null;
-          if (taxYear != null && docYear !== taxYear) return null;
+          if (taxYear != null && String(docYear) !== String(taxYear)) return null;
           return {
             id: doc.id,
             name: data.name ?? "unknown",
