@@ -1,41 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { db, storage, auth } from '../firebase';
-import { collection, addDoc, deleteDoc, doc, getDoc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { Upload, RefreshCcw } from 'lucide-react';
+import { deleteDoc, doc, getDoc } from 'firebase/firestore';
+import { ref, deleteObject } from 'firebase/storage';
+import { RefreshCcw } from 'lucide-react';
 import { DocumentExtractionDetails } from './DocumentExtractionDetails';
 import { reviewFlags } from '../services/documentEvidence';
+import { DashboardUpload } from './DashboardUpload';
 import { Chat } from './Chat';
 import { api, FullAnalysisResponse, TaxDocument, TaxSummary } from '../services/api';
-
-// Types
-type UploadStatus = {
-    step: string;
-    success?: boolean;
-    error?: string;
-    details?: string;
-    timestamp?: string;
-};
-
-type UploadTask = {
-    id: string;
-    name: string;
-    file: File;
-    status: 'pending' | 'uploading' | 'processing' | 'completed' | 'error';
-    progress: number;
-    error?: string;
-    url?: string;
-    metadata?: unknown;
-};
 
 export function Dashboard() {
     // State Management
     const [flaggedOnly, setFlaggedOnly] = useState(false);
     const [documents, setDocuments] = useState<TaxDocument[]>([]);
     const [summary, setSummary] = useState<TaxSummary | null>(null);
-    const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
     const [loading, setLoading] = useState(true);
-    const [processingDocId, setProcessingDocId] = useState<string | null>(null);
     const [archivingDocId, setArchivingDocId] = useState<string | null>(null);
     const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
     const [selectedDocToArchive, setSelectedDocToArchive] = useState<TaxDocument | null>(null);
@@ -62,23 +41,9 @@ export function Dashboard() {
         }
     };
 
-    // Utility Functions
-    const addUploadStatus = (status: UploadStatus) => {
-        if (status.error) {
-            console.error(`Upload Error at ${status.step}:`, status.error);
-        }
-    };
-
-    const updateTaskStatus = (taskId: string, updates: Partial<UploadTask>) => {
-        setUploadTasks(prev => prev.map(task => 
-            task.id === taskId ? { ...task, ...updates } : task
-        ));
-    };
-
     // Data Fetching
     const fetchData = async () => {
         try {
-            setLoading(true);
             const user = auth.currentUser;
             const [docsResponse, summaryResponse, profileSnap] = await Promise.all([
                 api.getTaxDocuments(),
@@ -104,169 +69,6 @@ export function Dashboard() {
     useEffect(() => {
         void fetchData();
     }, []);
-
-    // File Upload Pipeline
-    const createUploadTask = (file: File): UploadTask => ({
-        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        name: file.name,
-        file,
-        status: 'pending',
-        progress: 0
-    });
-
-    const uploadToStorage = async (task: UploadTask): Promise<string> => {
-        const user = auth.currentUser;
-        if (!user) throw new Error('User not authenticated');
-
-        const timestamp = Date.now();
-        const cleanFileName = task.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-        const path = `users/${user.uid}/${timestamp}_${cleanFileName}`;
-        
-        const storageRef = ref(storage, path);
-        const metadata = {
-            contentType: task.file.type,
-            customMetadata: {
-                originalName: task.name,
-                uploadedBy: user.uid,
-                uploadTime: new Date().toISOString()
-            }
-        };
-
-        const uploadResult = await uploadBytes(storageRef, task.file, metadata);
-        return await getDownloadURL(uploadResult.ref);
-    };
-
-    const createFirestoreDocument = async (task: UploadTask, url: string) => {
-        const user = auth.currentUser;
-        if (!user) throw new Error('User not authenticated');
-
-        return await addDoc(collection(db, 'taxDocuments'), {
-            name: task.name,
-            originalName: task.file.name,
-            type: task.file.type,
-            size: task.file.size,
-            uploadDate: new Date().toISOString(),
-            url,
-            userId: user.uid,
-            status: 'pending'
-        });
-    };
-
-    const processDocument = async (docId: string) => {
-        const result = await api.processDocument(docId);
-        if (!result.success) {
-            throw new Error(result.error || 'Processing failed');
-        }
-        return result;
-    };
-
-    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) {
-            addUploadStatus({
-                step: 'File Selection',
-                success: false,
-                error: 'No file selected'
-            });
-            return;
-        }
-
-        if (!auth.currentUser) {
-            addUploadStatus({
-                step: 'Authentication Check',
-                success: false,
-                error: 'User not authenticated'
-            });
-            return;
-        }
-
-        // Create new upload task
-        const task = createUploadTask(file);
-        setUploadTasks(prev => [...prev, task]);
-
-        try {
-            // Step 1: Prepare upload
-            addUploadStatus({
-                step: 'Preparing Upload',
-                success: true,
-                details: `File: ${file.name}, Size: ${(file.size / 1024).toFixed(2)}KB, Type: ${file.type}`
-            });
-            updateTaskStatus(task.id, { status: 'uploading', progress: 10 });
-
-            // Step 2: Upload to Storage
-            addUploadStatus({
-                step: 'Uploading to Storage',
-                details: 'Starting file upload to Firebase Storage'
-            });
-            const url = await uploadToStorage(task);
-            updateTaskStatus(task.id, { progress: 70 });
-            
-            addUploadStatus({
-                step: 'Storage Upload Complete',
-                success: true,
-                details: 'File uploaded successfully'
-            });
-
-            // Step 3: Create Firestore Document
-            addUploadStatus({
-                step: 'Creating Document Record',
-                details: 'Adding document metadata to Firestore'
-            });
-            const docRef = await createFirestoreDocument(task, url);
-            updateTaskStatus(task.id, { 
-                status: 'completed', 
-                progress: 100,
-                url: url
-            });
-
-            addUploadStatus({
-                step: 'Document Record Created',
-                success: true,
-                details: `Document ID: ${docRef.id}`
-            });
-
-            // Refresh document list
-            await fetchData();
-
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-            updateTaskStatus(task.id, { 
-                status: 'error', 
-                error: errorMessage 
-            });
-            addUploadStatus({
-                step: 'Upload Failed',
-                success: false,
-                error: errorMessage
-            });
-            console.error('Upload error:', error);
-        }
-    };
-
-    const handleProcessDocument = async (docId: string) => {
-        if (processingDocId) return; // Prevent multiple processing
-
-        setProcessingDocId(docId);
-        try {
-            await processDocument(docId);
-            addUploadStatus({
-                step: 'Processing Complete',
-                success: true,
-                details: 'Document processed successfully'
-            });
-            await fetchData(); // Refresh the document list
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-            addUploadStatus({
-                step: 'Processing Failed',
-                success: false,
-                error: errorMessage
-            });
-            console.error('Processing error:', error);
-        } finally {
-            setProcessingDocId(null);
-        }
-    };
 
     const handleArchiveClick = (doc: TaxDocument) => {
         setSelectedDocToArchive(doc);
@@ -391,33 +193,8 @@ export function Dashboard() {
                 </div>
 
                 <div className="bg-white rounded-lg shadow p-6 mb-8">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-lg font-medium">Upload Documents</h2>
-                        {uploadTasks.length > 0 && (
-                            <div className="flex items-center text-sm text-gray-500">
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2"></div>
-                                Uploading...
-                            </div>
-                        )}
-                    </div>
+                    <DashboardUpload onSubmitted={fetchData} />
 
-                    <div className="flex items-center justify-center w-full">
-                        <label className="w-full flex flex-col items-center px-4 py-6 bg-white rounded-lg shadow-lg tracking-wide border border-blue-200 cursor-pointer hover:bg-blue-50 transition-colors">
-                            <Upload className="w-8 h-8 text-blue-500" />
-                            <span className="mt-2 text-base leading-normal">
-                                {uploadTasks.length > 0 ? 'Uploading...' : 'Select a document to upload'}
-                            </span>
-                            <input
-                                type="file"
-                                className="hidden"
-                                onChange={handleFileUpload}
-                                accept=".pdf,.png,.jpg,.jpeg"
-                                disabled={uploadTasks.length > 0}
-                            />
-                        </label>
-                    </div>
-
-                    {/* Document List with Process Button */}
                     <div className="mt-8">
                         <h3 className="text-lg font-medium mb-4">Uploaded Documents</h3>
                         <label className="mb-4 flex items-center gap-2">
@@ -465,65 +242,7 @@ export function Dashboard() {
                                                 View
                                             </a>
                                         )}
-                                        {doc.status === 'pending' && (
-                                            <button
-                                                onClick={() => handleProcessDocument(doc.id)}
-                                                disabled={processingDocId === doc.id}
-                                                className={`px-3 py-1 text-sm rounded-md ${
-                                                    processingDocId === doc.id
-                                                        ? 'bg-gray-300 cursor-not-allowed'
-                                                        : 'bg-indigo-600 text-white hover:bg-indigo-700'
-                                                } inline-flex items-center`}
-                                            >
-                                                {processingDocId === doc.id ? (
-                                                    <>
-                                                        <svg 
-                                                            className="animate-spin h-4 w-4 mr-1.5" 
-                                                            fill="none" 
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <circle 
-                                                                className="opacity-25" 
-                                                                cx="12" 
-                                                                cy="12" 
-                                                                r="10" 
-                                                                stroke="currentColor" 
-                                                                strokeWidth="4"
-                                                            />
-                                                            <path 
-                                                                className="opacity-75" 
-                                                                fill="currentColor" 
-                                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                            />
-                                                        </svg>
-                                                        Processing...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <svg 
-                                                            className="h-4 w-4 mr-1.5" 
-                                                            fill="none" 
-                                                            stroke="currentColor" 
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path 
-                                                                strokeLinecap="round" 
-                                                                strokeLinejoin="round" 
-                                                                strokeWidth={2} 
-                                                                d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" 
-                                                            />
-                                                            <path 
-                                                                strokeLinecap="round" 
-                                                                strokeLinejoin="round" 
-                                                                strokeWidth={2} 
-                                                                d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" 
-                                                            />
-                                                        </svg>
-                                                        Process
-                                                    </>
-                                                )}
-                                            </button>
-                                        )}
+                                        {doc.status === 'pending' && <a className="text-indigo-700 underline" href="/jobs">Track processing in Jobs</a>}
                                         <button
                                             onClick={() => handleArchiveClick(doc)}
                                             disabled={archivingDocId === doc.id}
