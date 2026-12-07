@@ -34,7 +34,7 @@ For direct HTTP requests, send a `POST` to the callable URL with `Content-Type: 
 
 ## Document processing
 
-Creating a tax document record triggers extraction in the background. The app’s Jobs page shows progress and the final outcome. A processed document can still contain partial data. Compare flagged values with the original document before using them in an analysis.
+Creating a tax document record triggers extraction in the background. On the app’s **Jobs** page, filter the live history by processing status and choose **View details** for a document. The open row updates as processing finishes. **Retry loading jobs** reconnects a failed history feed for the signed-in account; it does not rerun extraction. A processed document can still contain partial data. Compare flagged values with the original document before using them in an analysis.
 
 Call `getTaxDocuments` and inspect each returned document’s `extractedData` and optional `extractionEvidence`. The extractor keeps recognized fields with the expected type for that form. A numeric zero is a valid extracted amount. A missing field means no usable value was recorded.
 

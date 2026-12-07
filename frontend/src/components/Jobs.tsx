@@ -1,207 +1,112 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { CheckCircle, Clock, RefreshCw, XCircle } from 'lucide-react';
 import { auth } from '../firebase';
-import { RefreshCw, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { jobService, type Job } from '../services/jobService';
 
-export function Jobs() {
-    const [jobs, setJobs] = useState<Job[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+const statusDisplay = new Map<string, { label: string; icon: typeof Clock; color: string }>([
+    ['pending', { label: 'Pending', icon: Clock, color: 'text-gray-600' }],
+    ['processing', { label: 'Processing', icon: RefreshCw, color: 'text-blue-600' }],
+    ['completed', { label: 'Completed', icon: CheckCircle, color: 'text-green-700' }],
+    ['failed', { label: 'Failed', icon: XCircle, color: 'text-red-700' }],
+]);
+const unknownStatus = { label: 'Unknown status', icon: Clock, color: 'text-gray-600' };
+
+function JobRow({ job, expanded, onToggle }: Readonly<{
+    job: Job; expanded: boolean; onToggle: () => void;
+}>) {
+    const { label, icon: StatusIcon, color } = statusDisplay.get(job.status) ?? unknownStatus;
+    return (
+        <li className="p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 className="text-sm font-medium text-gray-900 break-words">{job.documentName}</h2>
+                    <p className="mt-1 flex items-center gap-2 text-xs text-gray-600">
+                        <StatusIcon className={`h-4 w-4 ${color}`} aria-hidden="true" />
+                        {label} · {new Date(job.createdAt).toLocaleString()}
+                    </p>
+                </div>
+                <button type="button" className="text-sm text-indigo-700" onKeyDown={event => { if (event.key === 'Escape' && expanded) onToggle(); }}
+                    aria-expanded={expanded} aria-controls={expanded ? `job-details-${job.id}` : undefined}
+                    onClick={onToggle}>{expanded ? 'Hide details' : 'View details'}</button>
+            </div>
+            {job.error && <p className="mt-2 text-sm text-red-700">Error: {job.error}</p>}
+            {expanded && <section id={`job-details-${job.id}`} aria-label={`Details for ${job.documentName}`}
+                className="mt-3 rounded-md bg-gray-50 p-4 text-sm">
+                <dl className="grid grid-cols-2 gap-2">
+                    <dt>Last updated</dt><dd>{new Date(job.updatedAt).toLocaleString()}</dd>
+                    {job.result && <>
+                        <dt>Document type</dt><dd>{job.result.documentType ?? 'Unknown'}</dd>
+                        <dt>Tax year</dt><dd>{job.result.taxYear ?? 'Unknown'}</dd>
+                        <dt>Fields extracted</dt><dd>{job.result.fieldsExtracted ?? 'Unknown'}</dd>
+                    </>}
+                </dl>
+            </section>}
+        </li>
+    );
+}
+
+type Feed = { state: 'loading' | 'error' } | { state: 'ready'; jobs: Job[] };
+
+function UserJobs({ uid }: Readonly<{ uid: string }>) {
+    const [feed, setFeed] = useState<Feed>({ state: 'loading' });
+    const [attempt, setAttempt] = useState(0);
+    const [filter, setFilter] = useState('all');
+    const [expandedId, setExpandedId] = useState<string | null>(null);
 
     useEffect(() => {
-        let unsubscribeJobs: (() => void) | undefined;
-
-        const unsubscribeAuth = auth.onAuthStateChanged((user) => {
-            unsubscribeJobs?.();
-            unsubscribeJobs = undefined;
-
-            if (!user) {
-                setJobs([]);
-                setLoading(false);
-                return;
-            }
-
-            unsubscribeJobs = jobService.subscribeToUserJobs(
-                user.uid,
-                (jobsList) => {
-                    setJobs(jobsList);
-                    setLoading(false);
-                },
-                (error) => {
-                    console.error('Error fetching jobs:', error);
-                    setLoading(false);
-                }
-            );
+        let active = true;
+        const unsubscribe = jobService.subscribeToUserJobs(uid, jobs => {
+            if (!active) return;
+            setFeed({ state: 'ready', jobs });
+            setExpandedId(id => jobs.some(job => job.id === id) ? id : null);
+        }, () => {
+            if (!active) return;
+            setFeed({ state: 'error' });
+            setExpandedId(null);
         });
+        return () => { active = false; unsubscribe(); };
+    }, [uid, attempt]);
 
-        return () => {
-            unsubscribeJobs?.();
-            unsubscribeAuth();
-        };
-    }, []);
+    if (feed.state === 'error') return <div role="alert">
+        <p>Could not load processing jobs.</p>
+        <button type="button" className="mt-2 text-indigo-700" onClick={() => {
+            setFeed({ state: 'loading' });
+            setAttempt(value => value + 1);
+        }}>Retry loading jobs</button>
+    </div>;
+    if (feed.state !== 'ready') return <p role="status">Loading processing jobs…</p>;
+    if (feed.jobs.length === 0) return <p>No jobs yet. Upload a document to start processing.</p>;
 
-    const getStatusIcon = (status: Job['status']) => {
-        switch (status) {
-            case 'pending':
-                return <Clock className="h-5 w-5 text-gray-500" />;
-            case 'processing':
-                return <RefreshCw className="h-5 w-5 text-blue-500 animate-spin" />;
-            case 'completed':
-                return <CheckCircle className="h-5 w-5 text-green-500" />;
-            case 'failed':
-                return <XCircle className="h-5 w-5 text-red-500" />;
-        }
-    };
+    const visible = feed.jobs.filter(job => filter === 'all' || job.status === filter);
+    return <>
+        <label className="mb-4 block text-sm font-medium">
+            Filter by status
+            <select className="ml-2 rounded border px-2 py-1" value={filter} onChange={event => {
+                setFilter(event.target.value);
+                setExpandedId(null);
+            }}>
+                <option value="all">All statuses</option>
+                {Array.from(statusDisplay, ([value, item]) =>
+                    <option key={value} value={value}>{item.label}</option>)}
+            </select>
+        </label>
+        {visible.length === 0 && <p role="status">No jobs match this status.</p>}
+        <ul className="divide-y divide-gray-200 rounded-lg bg-white shadow">
+            {visible.map(job => <JobRow key={job.id} job={job} expanded={expandedId === job.id}
+                onToggle={() => setExpandedId(id => id === job.id ? null : job.id)} />)}
+        </ul>
+    </>;
+}
 
-    const getStatusBadge = (status: Job['status']) => {
-        const base = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize';
-        switch (status) {
-            case 'pending':
-                return <span className={`${base} bg-gray-100 text-gray-700`}>Pending</span>;
-            case 'processing':
-                return <span className={`${base} bg-blue-100 text-blue-700`}>Processing</span>;
-            case 'completed':
-                return <span className={`${base} bg-green-100 text-green-700`}>Completed</span>;
-            case 'failed':
-                return <span className={`${base} bg-red-100 text-red-700`}>Failed</span>;
-        }
-    };
-
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="min-h-screen bg-gray-50">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                <div className="flex justify-between items-center mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">Processing Jobs</h1>
-                </div>
-
-                <div className="bg-white rounded-lg shadow overflow-hidden">
-                    <div className="divide-y divide-gray-200">
-                        {jobs.map((job) => (
-                            <div
-                                key={job.id}
-                                className="p-6 hover:bg-gray-50 transition-colors"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center space-x-3">
-                                        {getStatusIcon(job.status)}
-                                        <div>
-                                            <h3 className="text-sm font-medium text-gray-900">
-                                                {job.documentName}
-                                            </h3>
-                                            <div className="mt-1 flex items-center space-x-2">
-                                                {getStatusBadge(job.status)}
-                                                <span className="text-gray-300">•</span>
-                                                <span className="text-xs text-gray-500">
-                                                    {new Date(job.createdAt).toLocaleString()}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center space-x-3">
-                                        <button
-                                            onClick={() => setSelectedJob(job)}
-                                            className="text-sm text-indigo-600 hover:text-indigo-900"
-                                        >
-                                            View Details
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {job.error && (
-                                    <div className="mt-2 text-sm text-red-600">
-                                        Error: {job.error}
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-
-                        {jobs.length === 0 && (
-                            <div className="p-12 text-center">
-                                <Clock className="mx-auto h-10 w-10 text-gray-300 mb-3" />
-                                <p className="text-sm font-medium text-gray-900">No jobs yet</p>
-                                <p className="text-sm text-gray-500 mt-1">Upload a document and processing starts automatically — you'll be notified here when it finishes.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Job Details Modal */}
-                {selectedJob && (
-                    <div className="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center p-4">
-                        <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full p-6">
-                            <div className="flex justify-between items-start mb-4">
-                                <h2 className="text-lg font-medium">Job Details</h2>
-                                <button
-                                    onClick={() => setSelectedJob(null)}
-                                    className="text-gray-400 hover:text-gray-500"
-                                >
-                                    <span className="sr-only">Close</span>
-                                    <XCircle className="h-6 w-6" />
-                                </button>
-                            </div>
-                            
-                            <div className="space-y-4">
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500">Document Name</h3>
-                                    <p className="mt-1">{selectedJob.documentName}</p>
-                                </div>
-                                
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500">Status</h3>
-                                    <div className="mt-1 flex items-center space-x-2">
-                                        {getStatusIcon(selectedJob.status)}
-                                        {getStatusBadge(selectedJob.status)}
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500">Created At</h3>
-                                    <p className="mt-1">
-                                        {new Date(selectedJob.createdAt).toLocaleString()}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500">Last Updated</h3>
-                                    <p className="mt-1">
-                                        {new Date(selectedJob.updatedAt).toLocaleString()}
-                                    </p>
-                                </div>
-
-                                {selectedJob.error && (
-                                    <div>
-                                        <h3 className="text-sm font-medium text-red-500">Error</h3>
-                                        <p className="mt-1 text-red-600">{selectedJob.error}</p>
-                                    </div>
-                                )}
-
-                                {selectedJob.result && (
-                                    <div>
-                                        <h3 className="text-sm font-medium text-gray-500">Extraction Result</h3>
-                                        <dl className="mt-1 bg-gray-50 p-4 rounded-md grid grid-cols-2 gap-y-2 text-sm">
-                                            <dt className="text-gray-500">Document type</dt>
-                                            <dd>{selectedJob.result.documentType ?? 'unknown'}</dd>
-                                            <dt className="text-gray-500">Tax year</dt>
-                                            <dd>{selectedJob.result.taxYear ?? '—'}</dd>
-                                            <dt className="text-gray-500">Fields extracted</dt>
-                                            <dd>{selectedJob.result.fieldsExtracted ?? 0}</dd>
-                                        </dl>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
+export function Jobs() {
+    const [uid, setUid] = useState<string | null | undefined>(undefined);
+    useEffect(() => auth.onAuthStateChanged(user => setUid(user?.uid ?? null)), []);
+    return <main className="min-h-screen bg-gray-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <h1 className="mb-6 text-3xl font-bold text-gray-900">Processing Jobs</h1>
+            {uid === undefined && <p role="status">Loading processing jobs…</p>}
+            {uid === null && <p>Sign in to view your processing jobs.</p>}
+            {uid && <UserJobs key={uid} uid={uid} />}
         </div>
-    );
+    </main>;
 }
