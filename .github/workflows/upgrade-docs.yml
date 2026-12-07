@@ -83,10 +83,13 @@ jobs:
         if: steps.check_updates.outputs.updates_available == 'true'
         working-directory: ${{ steps.docs_workspace.outputs.workdir }}
         run: |
-          case "$MINTLIFY_VERSION" in
-            ''|*[!0-9.]*) echo "Unexpected Mintlify release version" >&2; exit 1 ;;
-          esac
-          npm install --ignore-scripts --save-dev --save-exact "mintlify@$MINTLIFY_VERSION"
+          if ! [[ "$MINTLIFY_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected Mintlify release version" >&2
+            exit 1
+          fi
+          npm pkg set "devDependencies.mintlify=$MINTLIFY_VERSION"
+          npm update mintlify --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
 
       # Only the scheduled and manual runs should open an upgrade PR. On
       # pull_request and push events the checkout is a detached HEAD, which
