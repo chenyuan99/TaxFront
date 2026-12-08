@@ -63,3 +63,35 @@ describe('federal payment comparison', () => {
         expect(() => estimateWorksheet(core, { ...draft, federalWithholding: '-1' })).toThrow();
     });
 });
+
+describe('preferential income composition', () => {
+    it('adds confirmed income to AGI and applies the qualified-dividend worksheet bands', () => {
+        const draft = { ...newWorksheet(), year: 2025, wages: '40000', qualifiedDividends: '5000',
+            eligibleNetCapitalGain: '15000', preferentialConfirmed: true,
+            deductionMode: 'entered' as const, enteredDeduction: '0',
+            comparePayments: true, federalWithholding: '7000' };
+        const result = estimateWorksheet(core, draft);
+        expect(result.agi).toBe(6000000n);
+        expect(result.taxableIncome).toBe(6000000n);
+        expect(result.preferential).toMatchObject({
+            ordinaryTaxableIncomeCents: 4000000n,
+            zeroRateCents: 835000n,
+            fifteenRateCents: 1165000n,
+            twentyRateCents: 0n,
+            taxCents: 630900n,
+        });
+        expect(result.federal).toBe(630900n);
+        expect(result.payments).toEqual({ includedTax: 630900n, total: 700000n, difference: 69100n });
+        expect(worksheetSummary(result).rows).toContainEqual(['Federal income tax after preferential rates', 630900n]);
+    });
+
+    it('keeps blank preferential inputs on the existing ordinary path', () => {
+        const draft = { ...newWorksheet(), year: 2027, wages: '68625',
+            deductionMode: 'standard' as const, standardConfirmed: true };
+        const result = estimateWorksheet(core, draft);
+        expect(result.preferential).toBeNull();
+        expect(result.federal).toBe(598700n);
+        expect(worksheetSummary(result).rows).toContainEqual(['Ordinary federal income tax', 598700n]);
+        expect(() => validateWorksheetStep({ ...draft, qualifiedDividends: '-1' }, 1)).toThrow();
+    });
+});
