@@ -45,6 +45,26 @@ describe('browser PDF Oxide WASM', () => {
         }
     });
 
+    it('exports the synthetic preferential-income breakdown from the real browser PDF engine', async () => {
+        const core = await loadTaxCore();
+        const draft = { ...newWorksheet(), year: 2025, wages: '40000', qualifiedDividends: '5000',
+            eligibleNetCapitalGain: '15000', preferentialConfirmed: true,
+            deductionMode: 'entered' as const, enteredDeduction: '0' };
+        const summary = worksheetSummary(estimateWorksheet(core, draft));
+        const doc = new WasmPdfDocument(buildWorksheetPdf(WasmDocumentBuilder,
+            { year: 2025, statusLabel: 'Single', summary }));
+        try {
+            const content = doc.extractText(0, undefined).replace(/\s+/g, ' ');
+            expect(content).toContain('Qualified dividends: $5,000.00');
+            expect(content).toContain('Eligible net capital gain: $15,000.00');
+            expect(content).toContain('Preferential income in 0% band: $8,350.00');
+            expect(content).toContain('Federal income tax after preferential rates: $6,309.00');
+            expect(content).toContain('No forms have been generated or filed.');
+        } finally {
+            doc.free();
+        }
+    });
+
     it('paginates all reviewed inputs and keeps each page identifiable', () => {
         const rows: [string, string][] = Array.from({ length: 66 }, (_, i) => [`Input ${i + 1}`, `amount-${i + 1}.`]);
         const report = { year: 2026, statusLabel: 'Single', summary: { rows: [], total: 0n, payments: null } };

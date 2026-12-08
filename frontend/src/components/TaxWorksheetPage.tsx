@@ -147,7 +147,7 @@ function Worksheet() {
         setError('');
     }
 
-    const money = (key: 'wages' | 'otherIncome' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'njIncome' | 'federalWithholding' | 'estimatedPayments', label: string, help?: string) =>
+    const money = (key: 'wages' | 'otherIncome' | 'qualifiedDividends' | 'eligibleNetCapitalGain' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'njIncome' | 'federalWithholding' | 'estimatedPayments', label: string, help?: string) =>
         <MoneyField id={key} label={label} value={draft[key]} onChange={value => update(key, value)} help={help} />;
 
     return (
@@ -163,12 +163,12 @@ function Worksheet() {
                         <button type="button" onClick={() => setStep(0)} disabled={!engine} className="mt-6 bg-white text-dark rounded-lg px-5 py-3 font-semibold inline-flex gap-2 items-center disabled:opacity-50">Start in browser <ArrowRight aria-hidden="true" className="w-4 h-4" /></button>
                     </section>
                     <div className="grid md:grid-cols-3 gap-4">
-                        <section className="bg-white border border-gray-200 rounded-xl p-5"><FileText className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported income</h2><p className="text-sm text-gray-600 mt-2">Ordinary wages, other ordinary taxable income and permitted net self-employment profit or loss for one individual.</p></section>
-                        <section className="bg-white border border-gray-200 rounded-xl p-5"><Calculator className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported estimates</h2><p className="text-sm text-gray-600 mt-2">Federal ordinary income tax, basic Schedule SE and New Jersey resident income tax rate schedules, 2024–2027.</p></section>
+                        <section className="bg-white border border-gray-200 rounded-xl p-5"><FileText className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported income</h2><p className="text-sm text-gray-600 mt-2">Ordinary income, confirmed qualified dividends, limited eligible net capital gain, and permitted net self-employment profit or loss.</p></section>
+                        <section className="bg-white border border-gray-200 rounded-xl p-5"><Calculator className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Supported estimates</h2><p className="text-sm text-gray-600 mt-2">Federal ordinary and 0%/15%/20% preferential rate schedules, basic Schedule SE and New Jersey resident rate schedules, 2024–2027.</p></section>
                         <section className="bg-white border border-gray-200 rounded-xl p-5"><ListChecks className="text-primary w-6 h-6 mb-2" aria-hidden="true" /><h2 className="font-semibold text-dark">Review your figures</h2><p className="text-sm text-gray-600 mt-2">View a calculation breakdown and download a draft PDF before using official forms. This is an estimate, not a completed filing.</p></section>
                     </div>
                     <aside className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-                        <strong>Before you start:</strong> This first release is for ordinary resident federal estimates, optionally New Jersey. It doesn't calculate credits, capital gains, special deductions, actual refunds or amounts due, other states, or generate or submit a return. Do not enter SSNs or other identifiers. TaxFront does not save the worksheet automatically; use Start over to clear it.
+                        <strong>Before you start:</strong> This worksheet is for scoped resident federal estimates, optionally New Jersey. Preferential rates cover only confirmed qualified dividends and eligible net capital gain, not complex Schedule D categories. It doesn't calculate credits, special deductions, actual refunds or amounts due, other states, or generate or submit a return. Do not enter SSNs or other identifiers. TaxFront does not save the worksheet automatically; use Start over to clear it.
                     </aside>
                     <WorksheetFileOpen onRestore={restored => {
                         setDraft(restored);
@@ -190,13 +190,13 @@ function Worksheet() {
                             {step === 0 && <>
                                 <div>
                                     <label htmlFor="worksheet-year" className="block text-sm font-medium text-gray-700">Tax year</label>
-                                    <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); update('enteredDeduction', ''); update('comparePayments', false); update('federalWithholding', ''); update('estimatedPayments', ''); }}>
+                                    <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); update('preferentialConfirmed', false); update('enteredDeduction', ''); update('comparePayments', false); update('federalWithholding', ''); update('estimatedPayments', ''); }}>
                                         {[2024, 2025, 2026, 2027].map(year => <option key={year}>{year}</option>)}
                                     </select>
                                 </div>
                                 <div>
                                     <label htmlFor="worksheet-status" className="block text-sm font-medium text-gray-700">Federal filing status</label>
-                                    <select id="worksheet-status" className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); update('enteredDeduction', ''); }}>
+                                    <select id="worksheet-status" className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); update('preferentialConfirmed', false); update('enteredDeduction', ''); }}>
                                         {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                     </select>
                                 </div>
@@ -206,7 +206,10 @@ function Worksheet() {
                             {step === 1 && <>
                                 <p className="text-sm text-gray-600">Enter same-year amounts. Leave a field blank only if it is zero.</p>
                                 {money('wages', 'Federal taxable wages', 'Generally your W-2 Box 1 total.')}
-                                {money('otherIncome', 'Other ordinary taxable income', 'Exclude capital gains, qualified dividends and income subject to special rates.')}
+                                {money('otherIncome', 'Other ordinary taxable income', 'Exclude the qualified dividends and eligible net capital gain entered separately below.')}
+                                {money('qualifiedDividends', 'Qualified dividends', 'Enter only confirmed qualified dividends. Do not also include them in other ordinary income.')}
+                                {money('eligibleNetCapitalGain', 'Eligible net capital gain', 'Enter only the amount eligible for the 0%/15%/20% Qualified Dividends and Capital Gain Tax Worksheet.')}
+                                <label className="flex gap-2 items-start text-sm bg-gray-50 p-3 rounded-lg"><input type="checkbox" checked={draft.preferentialConfirmed} onChange={e => update('preferentialConfirmed', e.target.checked)} className="mt-1" /> I confirmed these amounts can use the limited Qualified Dividends and Capital Gain Tax Worksheet. They exclude collectibles, section 1202/1250 gain, amounts requiring the Schedule D Tax Worksheet, Form 2555, Form 8615, and investment-interest adjustments. If unsure, leave them blank and use an independently prepared calculation.</label>
                                 {money('netProfit', 'Net self-employment profit or loss', 'After expenses and any applicable loss limitations. Only one self-employed individual is supported, including on joint estimates.')}
                                 {money('coveredWages', 'Social Security-covered wages of self-employed individual', 'Enter the amount for that individual only; do not include a spouse’s covered wages.')}
                             </>}
