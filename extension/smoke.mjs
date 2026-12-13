@@ -27,7 +27,58 @@ try {
     return chrome.runtime.sendMessage(query.get('ext'), { type: 'ready', nonce: query.get('nonce') });
   });
   assert.equal(response.ok, true);
-  console.log('Loaded popup, service worker and link handshake.');
+  // Replace only the test worker's network boundary. Exercise Chrome messaging,
+  // session storage, the real built REST client and popup with synthetic data.
+  await worker.evaluate(() => {
+    globalThis.fetch = async (url, request) => {
+      const endpoint = new URL(url);
+      switch (endpoint.hostname) {
+        case 'identitytoolkit.googleapis.com':
+          return Response.json({ refreshToken: 'synthetic' });
+        case 'securetoken.googleapis.com':
+          return Response.json({
+            user_id: 'fixture', refresh_token: 'rotated', id_token: 'test-session', expires_in: '3600',
+          });
+        case 'us-central1-taxfront-1e142.cloudfunctions.net':
+          return Response.json({ result: { totalDocuments: 3 } });
+        case 'portal.example':
+          return new Response('%PDF-1.7 synthetic', { headers: { 'Content-Type': 'application/pdf' } });
+        case 'firebasestorage.googleapis.com':
+          return Response.json({ name: endpoint.searchParams.get('name'), downloadTokens: 'fixture' });
+        case 'firestore.googleapis.com':
+          if (endpoint.pathname.endsWith('/taxDocuments')) {
+            globalThis.submitted = JSON.parse(request.body).fields;
+            return Response.json({});
+          }
+          return Response.json([]);
+        default:
+          throw new Error('Unexpected request');
+      }
+    };
+  });
+  const grant = await link.evaluate(() => {
+    const query = new URLSearchParams(location.search);
+    return chrome.runtime.sendMessage(query.get('ext'), {
+      type: 'grant', nonce: query.get('nonce'), uid: 'fixture', projectId: 'taxfront-1e142',
+      apiKey: 'fixture', storageBucket: 'taxfront-1e142.appspot.com', token: 'fixture',
+    });
+  });
+  assert.equal(grant.ok, true);
+  await popup.reload();
+  await popup.getByText('Documents', { exact: true }).waitFor();
+  assert.equal(await popup.locator('dd').first().textContent(), '3');
+  const capture = await popup.evaluate(() =>
+    chrome.runtime.sendMessage({ type: 'capture', url: 'https://portal.example/synthetic.pdf' }));
+  assert.equal(capture.ok, true);
+  const row = await worker.evaluate(() => globalThis.submitted);
+  assert.equal(row.status.stringValue, 'pending');
+  assert.equal(row.userId.stringValue, 'fixture');
+  assert.equal(row.source.stringValue, 'extension');
+  await popup.getByRole('button', { name: 'Disconnect' }).click();
+  await popup.getByRole('button', { name: 'Connect TaxFront' }).waitFor();
+  assert.deepEqual(await worker.evaluate(() => chrome.storage.local.get()), {});
+  assert.deepEqual(await worker.evaluate(() => chrome.storage.session.get()), {});
+  console.log('Verified packaged popup, linking, summary, synthetic capture and disconnect.');
 } finally {
   await context.close();
 }

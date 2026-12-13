@@ -27,7 +27,7 @@ The existing Firebase workflow deploys the web page and callable together on mai
 
 - Confirm the Functions runtime identity can sign Firebase custom tokens (iam.serviceAccounts.signBlob on the signing account). Verify the project is taxfront-1e142 and its Storage bucket uses the default appspot.com or firebasestorage.app name.
 - Verify the deployed rules allow owner-only Storage writes and pending taxDocuments creation with the source field, and owner-only jobs and notifications reads. Reuse the checked-in indexes. Never relax rules, App Check or API key restrictions to make a test pass. Confirm the extension origin can use the project's Auth APIs before rollout.
-- Run `npx --no-install playwright-core install chromium --no-shell` and `node smoke.mjs` in extension after building. The smoke test loads the packaged popup and verifies the initial handshake against a synthetic page. It never authenticates to production.
+- Run `npx --no-install playwright-core install chromium --no-shell` and `node smoke.mjs` in extension after building. The smoke test loads the packaged popup, verifies the link handshake and checks a synthetic grant, summary, capture and disconnect with simulated network responses. It never authenticates to production.
 - With a designated test account and synthetic document, verify one Storage object, one pending record, one automatic processing job and one terminal notification. Close the web tab while waiting. Verify a second poll does not repeat the result, then disconnect and confirm capture stops. Repeat with a rejected input and verify no write.
 
 ## Access and privacy
