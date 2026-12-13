@@ -18,6 +18,7 @@ import {Footer} from "./components/Footer.tsx";
 import { StorageTest } from "./components/StorageTest.tsx";
 import { Jobs } from './components/Jobs.tsx';
 import { Navbar } from './components/Navbar.tsx';
+import { LinkExtension } from './components/LinkExtension';
 
 export default function FirebaseApp() {
     const [user, setUser] = useState<User | null>(null);
@@ -61,6 +62,7 @@ export default function FirebaseApp() {
                     <Route path="forms" element={<TaxForms />} />
                     <Route path="storage-test" element={<StorageTest />} />
                     <Route path="jobs" element={user ? <Jobs /> : <Auth />} />
+                    <Route path="link-extension" element={user ? <LinkExtension key={user.uid} user={user} /> : <Auth />} />
                     <Route path="profile" element={user ? <Profile /> : <Auth />} />
                     <Route path="*" element={dashboard} />
                 </Routes>

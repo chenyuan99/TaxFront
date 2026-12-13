@@ -19,7 +19,6 @@
     "@intercom/messenger-js-sdk": "^0.0.14",
     "@mediapipe/tasks-genai": "^0.10.18",
     "@taxfront/core": "0.3.0",
-    "chrome-types": "^0.1.316",
     "date-fns": "^3.3.1",
     "firebase": "^12.12.1",
     "lucide-react": "^0.471.1",

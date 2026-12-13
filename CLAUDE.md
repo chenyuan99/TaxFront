@@ -150,7 +150,7 @@ Security rules must let a user read their own `jobs` and `notifications` rows, u
 ## Architecture Decisions
 
 - `docs/open-policy-agent.md` — OPA/Rego for the audit trigger rules. Evaluated, not adopted; records what would change the answer.
-- `docs/chrome-extension.md` — companion Chrome extension. Proposed, not built. Its central claim is that the extension is a pure client of existing infrastructure: capture performs the same two client writes the web app does (Storage object, then a `taxDocuments` row), so `processNewTaxDocument` and everything downstream runs unchanged. A design needing more backend than the one `createExtensionToken` callable should be re-derived.
+- `docs/chrome-extension.md` — Chrome companion. Build and test the independent `extension/` workspace with Node 22. The signed-in link page and MV3 manifest pin the same extension ID. Keep captures user-initiated, reuse the existing Storage and taxDocuments pipeline, and never put portal URLs or filenames into desktop notifications.
 
 ## Development Workflow
 

@@ -16,6 +16,12 @@ pattern = "functions/src/**/*.ts"
 [[source]]
 pattern = "functions/test/**/*.ts"
 
+[[source]]
+pattern = "extension/src/**/*.js"
+
+[[source]]
+pattern = "extension/tests/**/*.js"
+
 [report.html]
 enabled = true
 path = "duvet-report/index.html"
