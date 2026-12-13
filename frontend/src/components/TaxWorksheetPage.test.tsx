@@ -139,6 +139,41 @@ it('guides a local worksheet from start through review without Firebase or sendi
     }
 }, 15_000);
 
+it('requires confirmation and renders a preferential-income estimate through the real WASM route', async () => {
+    const { container, waitForRender, cleanup } = await mountWasmRoute('/start');
+    const click = async (label: string) => act(async () => {
+        Array.from(container.querySelectorAll<HTMLButtonElement>('main button')).find(button => button.textContent?.trim() === label)!.click();
+    });
+    const change = async (selector: string, value: string) => {
+        const input = container.querySelector<HTMLInputElement>(selector)!;
+        await act(async () => { input.value = value; Simulate.change(input); });
+    };
+    try {
+        await waitForRender(() => expect(container.querySelector('main output')?.textContent).toContain('Active'));
+        await click('Start in browser');
+        await click('Continue');
+        await change('#wages', '40000');
+        await change('#qualifiedDividends', '5000');
+        await change('#eligibleNetCapitalGain', '15000');
+        await click('Continue');
+        expect(container.querySelector('main [role=alert]')?.textContent).toContain('Confirm that');
+        await act(async () => container.querySelector<HTMLInputElement>('main input[type=checkbox]')!.click());
+        await click('Continue');
+        const entered = Array.from(container.querySelectorAll<HTMLInputElement>('main input[type=radio]'))[1];
+        await act(async () => entered.click());
+        await change('#enteredDeduction', '0');
+        await click('Continue');
+        await click('Calculate estimate');
+        expect(container.querySelector('[data-testid=worksheet-total]')?.textContent).toBe('$6,134.50');
+        expect(container.textContent).toContain('Preferential income in 0% band');
+        expect(container.textContent).toContain('$9,450.00');
+        expect(container.textContent).toContain('Federal income tax after preferential rates');
+        expect(container.textContent).toContain('No forms have been generated or filed.');
+    } finally {
+        cleanup();
+    }
+}, 15_000);
+
 it('restores an explicit local worksheet, rejects invalid files and requires fresh confirmation', async () => {
     const { container, fetchAsset, waitForRender, cleanup } = await mountWasmRoute('/start');
     const { newWorksheet } = await import('../services/taxWorksheet');

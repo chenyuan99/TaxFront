@@ -43,7 +43,7 @@ flowchart TD
 
 | Layer | Responsibility |
 | --- | --- |
-| Browser worksheet and calculator | Public, guided worksheet and local federal and New Jersey ordinary income tax estimates and ordinary Schedule SE estimates for tax years 2024–2027. No calculator input is submitted to a calculation server; the route does not initialize Firebase. |
+| Browser worksheet and calculator | Public, guided worksheet and local federal ordinary and limited qualified-dividend/net-capital-gain estimates, New Jersey ordinary income tax estimates, and ordinary Schedule SE estimates for tax years 2024–2027. No calculator input is submitted to a calculation server; the route does not initialize Firebase. |
 | Browser PDF export | PDF Oxide (`pdf-oxide-wasm`) generates a draft worksheet PDF from the reviewed estimates. Loaded only on download; no account, upload, or backend request for generation. |
 | Shared calculation engine | Dependency-free Rust, integer-cent inputs and outputs, tax-year rules and explicit unsupported-year errors. Compiled WASM and one JS/TypeScript adapter are shared across React and Node. |
 | Firebase application | Authentication, uploads, document status, profiles, jobs, and authenticated callable Functions. |
@@ -57,7 +57,7 @@ other standalone WASM runtimes are not part of the current deployment.
 
 ## Main Capabilities
 
-- Guided [browser tax worksheet](https://taxfront.io/start) with tax basics, income, deductions, optional NJ estimate and review. Download a draft worksheet PDF locally using the open-source PDF Oxide Rust/WASM engine; it is not an official tax form. No account or document upload is required. Save an optional unencrypted JSON input draft to your device and reopen it from /start; keep the file private and reconfirm deduction eligibility before recalculating.
+- Guided [browser tax worksheet](https://taxfront.io/start) with tax basics, ordinary income, confirmed qualified dividends and limited eligible net capital gain, deductions, optional NJ estimate and review. Download a draft worksheet PDF locally using the open-source PDF Oxide Rust/WASM engine; it is not an official tax form. No account or document upload is required. Save an optional unencrypted JSON input draft to your device and reopen it from /start; keep the file private and reconfirm eligibility before recalculating.
 - Browser-local Rust/WASM tax calculators for 2024–2027: federal ordinary income, New Jersey ordinary income, and separate self-employment estimates.
 - Firebase Authentication with separate user and accountant experiences.
 - Direct document upload from the browser to Firebase Storage.

@@ -4,9 +4,10 @@ import { newWorksheet, type TaxWorksheet } from './taxWorksheet';
 export const MAX_WORKSHEET_FILE_BYTES = 16_384;
 const format = 'taxfront-worksheet';
 const statuses = new Set(['single', 'married_filing_jointly', 'married_filing_separately', 'head_of_household', 'qualifying_surviving_spouse']);
-const moneyFields = ['wages', 'otherIncome', 'netProfit', 'coveredWages', 'adjustments', 'enteredDeduction', 'njIncome', 'federalWithholding', 'estimatedPayments'] as const;
+const v1MoneyFields = ['wages', 'otherIncome', 'netProfit', 'coveredWages', 'adjustments', 'enteredDeduction', 'njIncome', 'federalWithholding', 'estimatedPayments'] as const;
+const moneyFields = [...v1MoneyFields, 'qualifiedDividends', 'eligibleNetCapitalGain'] as const;
 const booleanFields = ['nj', 'comparePayments'] as const;
-type SavedInputs = Omit<TaxWorksheet, 'standardConfirmed'>;
+type SavedInputs = Omit<TaxWorksheet, 'standardConfirmed' | 'preferentialConfirmed'>;
 
 function record(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid worksheet file.');
@@ -27,9 +28,10 @@ function validAmountFormat(amount: string): boolean {
     return /^\d+$/.test(whole) || /^\d{1,3}(,\d{3})+$/.test(whole);
 }
 
-function validateInputs(value: unknown): TaxWorksheet {
+function validateInputs(value: unknown, version: 1 | 2): TaxWorksheet {
     const input = record(value);
-    exactKeys(input, ['year', 'filingStatus', 'deductionMode', ...moneyFields, ...booleanFields]);
+    const savedMoneyFields = version === 1 ? v1MoneyFields : moneyFields;
+    exactKeys(input, ['year', 'filingStatus', 'deductionMode', ...savedMoneyFields, ...booleanFields]);
     const draft = newWorksheet();
     if (typeof input.year !== 'number' || ![2024, 2025, 2026, 2027].includes(input.year)) throw new Error('Unsupported worksheet tax year.');
     if (typeof input.filingStatus !== 'string' || !statuses.has(input.filingStatus)) throw new Error('Invalid filing status.');
@@ -41,7 +43,7 @@ function validateInputs(value: unknown): TaxWorksheet {
         if (typeof input[key] !== 'boolean') throw new Error('Invalid worksheet choice.');
         draft[key] = input[key];
     }
-    for (const key of moneyFields) {
+    for (const key of savedMoneyFields) {
         const amount = input[key];
         if (typeof amount !== 'string' || amount.length > 32) throw new Error('Invalid worksheet amount.');
         if (amount !== '') {
@@ -59,18 +61,19 @@ export function encodeWorksheetFile(draft: TaxWorksheet): string {
         year: draft.year, filingStatus: draft.filingStatus, deductionMode: draft.deductionMode,
         nj: draft.nj, comparePayments: draft.comparePayments,
         wages: draft.wages, otherIncome: draft.otherIncome, netProfit: draft.netProfit,
+        qualifiedDividends: draft.qualifiedDividends, eligibleNetCapitalGain: draft.eligibleNetCapitalGain,
         coveredWages: draft.coveredWages, adjustments: draft.adjustments,
         enteredDeduction: draft.enteredDeduction, njIncome: draft.njIncome,
         federalWithholding: draft.federalWithholding, estimatedPayments: draft.estimatedPayments,
     };
-    validateInputs(inputs);
-    return JSON.stringify({ format, version: 1, inputs }, null, 2);
+    validateInputs(inputs, 2);
+    return JSON.stringify({ format, version: 2, inputs }, null, 2);
 }
 
 export function decodeWorksheetFile(text: string): TaxWorksheet {
     if (new TextEncoder().encode(text).length > MAX_WORKSHEET_FILE_BYTES) throw new Error('Worksheet file is too large.');
     const envelope = record(JSON.parse(text));
     exactKeys(envelope, ['format', 'version', 'inputs']);
-    if (envelope.format !== format || envelope.version !== 1) throw new Error('Unsupported worksheet file format.');
-    return validateInputs(envelope.inputs);
+    if (envelope.format !== format || (envelope.version !== 1 && envelope.version !== 2)) throw new Error('Unsupported worksheet file format.');
+    return validateInputs(envelope.inputs, envelope.version);
 }

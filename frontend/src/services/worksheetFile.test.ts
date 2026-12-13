@@ -5,11 +5,13 @@ import { decodeWorksheetFile, encodeWorksheetFile, MAX_WORKSHEET_FILE_BYTES } fr
 describe('versioned local worksheet files', () => {
     it('round trips partial and completed inputs, not eligibility attestation', () => {
         const draft = { ...newWorksheet(), year: 2025, wages: '12,345.67', netProfit: '-42.50',
+            qualifiedDividends: '5.25', eligibleNetCapitalGain: '20', preferentialConfirmed: true,
             nj: true, njIncome: '1000', comparePayments: true, federalWithholding: '13.01',
             deductionMode: 'standard' as const, standardConfirmed: true };
         const text = encodeWorksheetFile(draft);
         expect(text).not.toContain('standardConfirmed');
-        expect(decodeWorksheetFile(text)).toEqual({ ...draft, standardConfirmed: false });
+        expect(text).not.toContain('preferentialConfirmed');
+        expect(decodeWorksheetFile(text)).toEqual({ ...draft, standardConfirmed: false, preferentialConfirmed: false });
         expect(decodeWorksheetFile(encodeWorksheetFile(newWorksheet()))).toEqual(newWorksheet());
     });
 
@@ -26,12 +28,22 @@ describe('versioned local worksheet files', () => {
 
     it('rejects unknown schema, calculated fields, malformed JSON and oversize data', () => {
         const envelope = JSON.parse(encodeWorksheetFile(newWorksheet()));
-        expect(() => decodeWorksheetFile(JSON.stringify({ ...envelope, version: 2 }))).toThrow();
+        expect(() => decodeWorksheetFile(JSON.stringify({ ...envelope, version: 3 }))).toThrow();
         expect(() => decodeWorksheetFile(JSON.stringify({ ...envelope, inputs: { ...envelope.inputs, standardConfirmed: true } }))).toThrow();
         delete envelope.inputs.wages;
         expect(() => decodeWorksheetFile(JSON.stringify(envelope))).toThrow();
         expect(() => decodeWorksheetFile('{')).toThrow();
         expect(() => decodeWorksheetFile(' '.repeat(MAX_WORKSHEET_FILE_BYTES + 1))).toThrow();
         expect(() => encodeWorksheetFile({ ...newWorksheet(), wages: 'invalid' })).toThrow();
+    });
+
+    it('restores a strict version 1 file with blank preferential inputs', () => {
+        const envelope = JSON.parse(encodeWorksheetFile({ ...newWorksheet(), wages: '100' }));
+        envelope.version = 1;
+        delete envelope.inputs.qualifiedDividends;
+        delete envelope.inputs.eligibleNetCapitalGain;
+        expect(decodeWorksheetFile(JSON.stringify(envelope))).toEqual({
+            ...newWorksheet(), wages: '100', qualifiedDividends: '', eligibleNetCapitalGain: '',
+        });
     });
 });

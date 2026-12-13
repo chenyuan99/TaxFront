@@ -19,7 +19,11 @@ Profile shows both the selected-year and weighted three-year thresholds once all
 
 ## Guided browser worksheet
 
-Open [Start in browser](https://taxfront.io/start) to estimate ordinary resident taxes for 2024–2027. Enter your filing status, taxable wages, other ordinary income, and any permitted net business profit or loss for one self-employed individual. TaxFront Core 0.3.0 calculates the federal estimate in your browser, including ordinary Schedule SE and its deductible half. To include New Jersey, enter separately determined NJ taxable income.
+Open [Start in browser](https://taxfront.io/start) to estimate scoped resident taxes for 2024–2027. Enter your filing status, taxable wages, other ordinary income, and any permitted net business profit or loss for one self-employed individual. TaxFront Core 0.3.0 calculates ordinary components in your browser, including ordinary Schedule SE and its deductible half. The worksheet can separately stack confirmed qualified dividends and limited eligible net capital gain through the year-specific 0%, 15%, and 20% bands. To include New Jersey, enter separately determined NJ taxable income.
+
+### Add qualified dividends or eligible net capital gain
+
+Keep nonqualified dividends and short-term gains in **Other ordinary taxable income**. Enter qualified dividends separately and do not count them twice. Enter only net capital gain that can use the IRS Qualified Dividends and Capital Gain Tax Worksheet. Confirm the scope checkbox before continuing. If you have collectibles gain, section 1202 gain, unrecaptured section 1250 gain, an investment-interest adjustment, Form 2555, Form 8615, or another reason to use the Schedule D Tax Worksheet, leave the limited fields blank and use an independently prepared calculation. TaxFront does not determine whether a dividend or gain qualifies. [IRS Topic 409](https://www.irs.gov/taxtopics/tc409) and [2025 Form 1040 instructions](https://www.irs.gov/instructions/i1040gi)
 
 ### Save a draft and return to it
 
@@ -41,7 +45,7 @@ The optional federal payment comparison uses same-year withholding and estimated
 
 On Review, choose **Download draft worksheet PDF** or **Download draft worksheet text** for a readable copy of your current estimate. Select **Include reviewed inputs in downloaded reports** if you want an input appendix. The PDF repeats the draft label, tax year, and filing status on continuation pages. The text download also works if PDF generation fails. Both reports are created in your browser. Use the JSON worksheet file to resume editing.
 
-These reports are estimates for planning. The worksheet excludes credits, capital gains, special rates, and other taxes. TaxFront does not generate a completed official return or submit a filing.
+These reports are estimates for planning. The worksheet excludes credits, special capital-gain categories, NIIT, AMT, tax-table rounding, and other taxes. TaxFront does not generate a completed official return or submit a filing.
 
 ## Find an IRS form revision
 
