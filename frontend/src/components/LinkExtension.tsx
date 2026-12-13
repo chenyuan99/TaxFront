@@ -27,14 +27,23 @@ export function LinkExtension({ user }: Readonly<{ user: User }>) {
         setError('');
         try {
             const ready = await runtime.sendMessage(extensionId, { type: 'ready', nonce });
-            if (!ready?.ok || auth.currentUser?.uid !== user.uid) throw new Error();
+            if (!ready?.ok || auth.currentUser?.uid !== user.uid) {
+                setError('Connection failed. Start a new request from the TaxFront Companion popup.');
+                return;
+            }
             const { data } = await grant({ action: 'connect' });
-            if (!data.token || auth.currentUser?.uid !== user.uid) throw new Error();
+            if (!data.token || auth.currentUser?.uid !== user.uid) {
+                setError('TaxFront could not confirm your account. Sign in again and retry.');
+                return;
+            }
             const { apiKey, projectId, storageBucket } = app.options;
             const response = await runtime.sendMessage(extensionId, {
                 type: 'grant', nonce, token: data.token, uid: user.uid, apiKey, projectId, storageBucket,
             });
-            if (!response?.ok) throw new Error();
+            if (!response?.ok) {
+                setError('The extension did not confirm the connection. Reopen the popup and retry.');
+                return;
+            }
             setConnected(true);
         } catch {
             setError('Connection failed. Open TaxFront Companion and start a new connection.');
@@ -64,7 +73,7 @@ export function LinkExtension({ user }: Readonly<{ user: User }>) {
             <p>Signed in as {user.email || user.displayName || user.uid}</p>
             <p>The extension will stay signed in to this account on this Chrome profile.
                 It can send documents you select, read your account summary and show processing notifications.</p>
-            {connected && <p role="status">Connected. You can close this tab and open the extension.</p>}
+            {connected && <output className="block">Connected. You can close this tab and open the extension.</output>}
             {!connected && valid && (
                 <button type="button" className="rounded-lg bg-indigo-600 px-5 py-3 text-white"
                     disabled={busy} onClick={connect}>Connect extension</button>

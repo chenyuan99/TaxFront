@@ -23,7 +23,8 @@ function run(task) {
 
 async function disconnect() {
   await Promise.all([local.clear(), session.clear(), chrome.alarms.clear(pollName), badge('')]);
-  for (const id of Object.keys(await chrome.notifications.getAll())) await chrome.notifications.clear(id);
+  const ids = Object.keys(await chrome.notifications.getAll());
+  await Promise.all(ids.map(id => chrome.notifications.clear(id)));
 }
 
 async function connect() {
@@ -86,9 +87,13 @@ async function poll() {
   const rows = await recent(await client(), 'notifications', cursor);
   const fresh = rows.filter(n => n.time > cursor.time || (n.time === cursor.time && !cursor.ids.includes(n.id)));
   if (!fresh.length) return;
-  for (const n of fresh.toReversed()) {
+  // Finish the entire batch before a queued disconnect can clear notifications.
+  const deliveries = await Promise.allSettled(fresh.toReversed().map(n => {
     const title = n.type === 'job_completed' ? 'Document processed' : 'Document processing failed';
-    await notify('job-' + n.id, title, 'Open TaxFront Jobs to see details.');
+    return notify('job-' + n.id, title, 'Open TaxFront Jobs to see details.');
+  }));
+  if (deliveries.some(result => result.status === 'rejected')) {
+    throw new Feedback('Some notifications could not be displayed. TaxFront will retry.');
   }
   const time = rows[0].time;
   await local.set({ cursor: { time, ids: rows.filter(n => n.time === time).map(n => n.id) } });

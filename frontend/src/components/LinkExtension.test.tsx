@@ -43,7 +43,7 @@ it('requires a click, validates readiness and delivers the grant to the pinned e
     await act(async () => element.querySelector('button')!.click());
     expect(send).toHaveBeenNthCalledWith(1, id, { type: 'ready', nonce: 'once' });
     expect(send).toHaveBeenNthCalledWith(2, id, expect.objectContaining({ token: 'temporary', uid: 'owner' }));
-    expect(element.textContent).toContain('Connected.');
+    expect(element.querySelector('output')?.textContent).toContain('Connected.');
 });
 
 it('does not mint for a substituted extension or expired request', async () => {
@@ -54,6 +54,19 @@ it('does not mint for a substituted extension or expired request', async () => {
     await act(async () => element.querySelector('button')!.click());
     expect(element.textContent).toContain('Connection failed');
     expect(grant).not.toHaveBeenCalled();
+});
+
+it('stops before sending a missing token and allows retry after a rejected grant', async () => {
+    render();
+    grant.mockResolvedValueOnce({ data: {} });
+    await act(async () => element.querySelector('button')!.click());
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(element.textContent).toContain('could not confirm your account');
+    send.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false });
+    await act(async () => element.querySelector('button')!.click());
+    expect(element.textContent).toContain('did not confirm the connection');
+    expect(element.querySelector('button')!.disabled).toBe(false);
+    expect(element.querySelector('output')).toBeNull();
 });
 
 it('requires confirmation before revoking all sessions', async () => {

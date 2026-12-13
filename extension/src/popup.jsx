@@ -43,8 +43,10 @@ function Popup() {
   }
 
   useEffect(() => {
-    chrome.tabs.query({ active: true, currentWindow: true }).then(([current]) => setTab(current?.url));
-    refresh();
+    chrome.tabs.query({ active: true, currentWindow: true })
+      .then(([current]) => setTab(current?.url))
+      .catch(() => setMessage('Cannot read the current tab. Reopen the file and try again.'));
+    refresh().catch(() => setState({ connected: false, error: 'Could not load TaxFront. Reopen the popup.' }));
   }, []);
 
   async function act(type, payload) {

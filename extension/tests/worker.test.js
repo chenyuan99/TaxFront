@@ -111,6 +111,23 @@ it('deduplicates equal timestamps, keeps notifications private and links to jobs
   expect(chrome.tabs.create).toHaveBeenCalledWith({ url: site + '/jobs' });
 });
 
+it('keeps the cursor for retry if Chrome rejects a notification in a batch', async () => {
+  await external(await start());
+  const cursor = structuredClone(chrome.storage.local.data.cursor);
+  const time = new Date(Date.now() + 1000).toISOString();
+  rows = ['one', 'two'].map(id => ({ document: { name: 'notifications/' + id, fields: {
+    userId: { stringValue: 'owner' }, type: { stringValue: 'job_completed' }, createdAt: { stringValue: time },
+  } } }));
+  chrome.notifications.create.mockRejectedValueOnce(new Error('Notification unavailable'));
+  fire(chrome.alarms.onAlarm, { name: 'outcomes' });
+  await send('state');
+  expect(chrome.notifications.create).toHaveBeenCalledTimes(2);
+  expect(chrome.storage.local.data.cursor).toEqual(cursor);
+  fire(chrome.alarms.onAlarm, { name: 'outcomes' });
+  await send('state');
+  expect(chrome.storage.local.data.cursor).toEqual({ time, ids: ['one', 'two'] });
+});
+
 it('restores an expired session, validates intervals and clears state on disconnect', async () => {
   await external(await start());
   await chrome.storage.session.clear();
@@ -118,10 +135,12 @@ it('restores an expired session, validates intervals and clears state on disconn
   expect((await send('interval', { minutes: 1 })).ok).toBe(true);
   expect(chrome.storage.session.data.login.token).toBe('session-only');
   expect(chrome.alarms.create).toHaveBeenLastCalledWith('outcomes', { periodInMinutes: 1 });
+  chrome.notifications.getAll = async () => ({ old: true, another: true });
   expect((await send('disconnect')).ok).toBe(true);
   expect(chrome.storage.local.data).toEqual({});
   expect(chrome.storage.session.data).toEqual({});
   expect(chrome.notifications.clear).toHaveBeenCalledWith('old');
+  expect(chrome.notifications.clear).toHaveBeenCalledWith('another');
   expect(chrome.alarms.clear).toHaveBeenCalledWith('outcomes');
 });
 
