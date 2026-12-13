@@ -226,3 +226,5 @@ export const pushNewNotification = onDocumentCreated(
     }
   }
 );
+
+export { createExtensionToken } from "./extensionAuth";
