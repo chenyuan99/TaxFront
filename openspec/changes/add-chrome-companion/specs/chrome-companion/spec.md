@@ -3,6 +3,11 @@
 ### Requirement: Connect one account
 The extension SHALL accept a grant only for a pending request approved on the signed-in TaxFront page and SHALL let the user disconnect.
 
+#### Scenario: Approved connection
+- **WHEN** the signed-in owner approves a pending connection
+- **THEN** the callable signs a custom token for that owner using the dedicated signer in the deployed project
+- **AND** a signing failure returns no token and never falls back to signing as the runtime account
+
 #### Scenario: Unsolicited grant
 - **WHEN** a grant arrives from another origin, frame or tab, or has expired or already been used
 - **THEN** no credentials are exchanged
