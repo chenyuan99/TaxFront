@@ -144,6 +144,16 @@ def evaluate_case(case, payload, expected, args):
     return {**result, **analyze(text, expected)}
 
 
+def preflight(cases, fetch):
+    manifest = load_manifest(fetch)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        inputs = list(pool.map(lambda k: prepare(k, manifest[k], fetch), cases))
+    # Preflight the entire selection before a billable request. Keep references
+    # on this side of the subprocess boundary.
+    expected = {case: reference(case, manifest[case], with_support=True) for case in cases}
+    return inputs, expected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=CASES, help="Default is all ten federal cases")
@@ -154,12 +164,7 @@ def main():
     mode.add_argument("--live", action="store_true", help="Send selected synthetic inputs to Gemini")
     args = parser.parse_args()
     cases = [args.case] if args.case else CASES
-    manifest = load_manifest(args.fetch)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        inputs = list(pool.map(lambda k: prepare(k, manifest[k], args.fetch), cases))
-    # Preflight the entire selection before a billable request. Keep references
-    # on this side of the subprocess boundary.
-    expected = {case: reference(case, manifest[case], with_support=True) for case in cases}
+    inputs, expected = preflight(cases, args.fetch)
     runs = [evaluate_case(case, payload, expected[case], args)
             for case, payload in zip(cases, inputs, strict=True)]
     if not args.replay:

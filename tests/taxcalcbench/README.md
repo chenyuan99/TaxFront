@@ -1,5 +1,7 @@
 # TaxCalcBench federal baseline
 
+For the Inspect AI control, token counts, latency and estimated costs, see the [experiment guide](EXPERIMENT.md).
+
 For the single-agent PDF evaluation, see the [TY2025 Accountant baseline and prompt collection](prompts/README.md).
 
 Run Column Tax’s [TY24 TaxCalcBench](https://github.com/column-tax/tax-calc-bench/tree/fdfe0db992ae9033f5b8b942633181a3596da64c) through the same `@taxfront/core` WASM package pinned in [the frontend](../../frontend/package.json). The [PolicyEngine adapter](https://github.com/PolicyEngine/policyengine-taxcalcbench/tree/9bae02f21fb38a92c9a9288e4bab9dbcb5ceee2d) supplies the verified corpus, household and financial mappings, Form 1040 targets, XML reader, limitation rules and scoring. TaxFront supplies the calculation. This run does not invoke the PolicyEngine US microsimulation model or an LLM.

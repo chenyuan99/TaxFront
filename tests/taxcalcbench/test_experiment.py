@@ -1,0 +1,99 @@
+import argparse
+from importlib.util import find_spec
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import accountant as bench
+
+if find_spec("inspect_ai"):
+    import experiment
+
+
+def measured():
+    return {"case": bench.CASES[0], "model": "googleai/gemini-2.5-flash",
+            "latencyMs": 100, "servedModel": "gemini-3.5-flash-lite",
+            "usage": {"inputTokens": 1000, "outputTokens": 90, "thoughtsTokens": 10,
+                      "cachedContentTokens": 100, "totalTokens": 1100}}
+
+
+@unittest.skipUnless(find_spec("inspect_ai"), "Install requirements-inspect.txt for experiment tests")
+class ExperimentTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        (self.root / "prompts").mkdir()
+        (self.root / "prompts/CANARY.txt").write_text("evaluation only")
+        self.enterContext(patch.object(bench, "ROOT", self.root))
+        self.case = bench.CASES[0]
+        self.args = argparse.Namespace(case=self.case, fetch=False, live=True, repeats=2, replay=None)
+        self.text = "\n".join(f"{label} | sensitive notes | 0" for label in bench.FIELDS)
+        data = ([{"pdfs": []}], {self.case: dict.fromkeys(bench.FIELDS, 0)})
+        self.preflight = self.enterContext(patch.object(bench, "preflight", return_value=data))
+        self.run = self.enterContext(patch.object(bench, "run"))
+
+    def report(self):
+        path, = (self.root / "results").glob("*.json")
+        raw = path.read_text()
+        self.assertNotIn("sensitive notes", raw)
+        self.assertNotIn(str(self.root), raw)
+        return json.loads(raw)
+
+    def test_pricing_requires_known_model_and_consistent_tokens(self):
+        run = measured()
+        self.assertEqual(experiment.estimate_usd(run), 0.000523)
+        for version in (None, "gemini-3.5-flash", "other"):
+            self.assertIsNone(experiment.estimate_usd({**run, "servedModel": version}))
+        for field, value in (("totalTokens", 1000), ("cachedContentTokens", 1500), ("inputTokens", None)):
+            self.assertIsNone(experiment.estimate_usd({**run, "usage": {**run["usage"], field: value}}))
+
+    def test_pairs_and_redaction(self):
+        self.run.side_effect = [{**measured(), "text": self.text},
+                                {**measured(), "text": self.text, "servedModel": None}]
+        experiment.execute(self.args)
+        report = self.report()
+        self.assertTrue(report["complete"])
+        self.assertEqual([r["repeat"] for r in report["runs"]], [1, 2])
+        self.assertEqual(report["summary"]["strict_returns"], 2)
+        measurements = report["summary"]["measurements"]
+        self.assertEqual(measurements["totalTokens"], 2200)
+        self.assertEqual(measurements["pricedTrials"], 1)
+        self.assertIsNone(measurements["estimatedUsd"])
+        self.assertEqual(self.run.call_count, 2)
+        self.run.assert_called_with(self.case, {"pdfs": []}, True)
+
+    def test_interrupted_run_is_partial_without_retry(self):
+        self.run.side_effect = [{**measured(), "text": self.text}, RuntimeError("unavailable")]
+        with self.assertRaises(RuntimeError):
+            experiment.execute(self.args)
+        report = self.report()
+        self.assertFalse(report["complete"])
+        self.assertEqual((report["plannedTrials"], report["summary"]["returns"]), (2, 1))
+        self.assertEqual(self.run.call_count, 2)
+
+    def test_preflight_failure_stops_before_generation(self):
+        self.preflight.side_effect = ValueError("Checksum mismatch")
+        with self.assertRaisesRegex(ValueError, "Checksum"):
+            experiment.execute(self.args)
+        self.run.assert_not_called()
+
+    def test_dry_run_produces_no_scores(self):
+        self.args.live = False
+        self.args.repeats = 1
+        self.run.return_value = {"case": self.case, "pdfs": 1}
+        experiment.execute(self.args)
+        self.run.assert_called_once_with(self.case, {"pdfs": []}, False)
+        self.assertFalse((self.root / "results").exists())
+
+    def test_replay_has_no_provider_or_generation_metrics(self):
+        self.args.live = False
+        self.args.replay = self.root
+        self.args.repeats = 1
+        (self.root / f"{self.case}.md").write_text(self.text)
+        experiment.execute(self.args)
+        self.run.assert_not_called()
+        report = self.report()
+        self.assertEqual(report["arm"], "external")
+        self.assertEqual(report["summary"]["exact"], 19)
+        self.assertNotIn("measurements", report["summary"])
