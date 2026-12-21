@@ -1,5 +1,7 @@
 # TaxFront Core performance benchmark
 
+For federal return accuracy and coverage, see the [TaxCalcBench TY24 baseline](../tests/taxcalcbench/README.md).
+
 ## Summary
 
 TaxFront Core v0.3.0 was benchmarked against PSLmodels [Tax-Calculator 6.9.1](https://github.com/PSLmodels/Tax-Calculator/releases/tag/6.9.1), which uses Python and Numba. The benchmark compares overlapping 2026 tax calculation components, not complete returns or application latency.

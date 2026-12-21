@@ -1,0 +1,38 @@
+name: TaxCalcBench
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tests/taxcalcbench/**'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/taxcalcbench.yml'
+      - 'openspec/changes/benchmark-taxcalcbench/**'
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Validate benchmark proposal
+        if: hashFiles('openspec/changes/benchmark-taxcalcbench/proposal.md') != ''
+        run: npx --yes @fission-ai/openspec@2.4.2 validate benchmark-taxcalcbench --strict
+      - run: npm ci --prefix frontend --ignore-scripts --omit=dev --no-audit --no-fund
+      - name: Verify adapter and evaluation fixtures
+        run: python tests/taxcalcbench/fixtures.py
+      - name: Test and reproduce the baseline
+        run: |
+          python -m unittest discover -s tests/taxcalcbench
+          python tests/taxcalcbench/run.py --check
