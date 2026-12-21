@@ -135,7 +135,9 @@ Firestore trigger:
 | --- | --- |
 | `processNewTaxDocument` on `taxDocuments/{documentId}` | Downloads the uploaded file URL, calls Gemini extraction, writes `documentType`, `taxYear`, `extractedData`, `status`, and `processedAt`. |
 
-AI model standard: agent and extraction flows use `googleai/gemini-2.5-flash` with Genkit. Agent prompts live in `functions/prompts/` and are copied into `functions/lib/prompts/` during build.
+AI model standard: agent and extraction flows use `googleai/gemini-2.5-flash` with Genkit. Dashboard agent prompts live in `functions/prompts/` and are copied into `functions/lib/prompts/` during build.
+
+The [Accountant evaluation baseline](tests/taxcalcbench/prompts/README.md) uses TaxCalcBench’s TY2025 federal prompt and synthetic PDFs. It runs separately from authenticated preparation.
 
 ### Semantic Layer (`functions/src/semantic/`)
 

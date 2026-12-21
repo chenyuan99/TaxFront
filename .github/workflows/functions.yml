@@ -9,6 +9,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'tests/taxcalcbench/**'
       - 'functions/**'
       - '.github/workflows/functions.yml'
 
@@ -34,3 +35,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
+      - name: Check the Accountant baseline without model access
+        run: python3 ../tests/taxcalcbench/accountant.py --fetch --case ty25-us-001
