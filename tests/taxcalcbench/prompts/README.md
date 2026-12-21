@@ -48,6 +48,48 @@ model outputs or credentials.
 - The [Core benchmark](../README.md) scores explicit, supported amounts. Its
   denominator differs from this all-target evaluation.
 
+### Diagnosing a miss
+
+For each strict miss, inspect `runs[].lines[].attribution`. A miss within $5
+still has an attribution. Matching fallback zeros appear only in the format
+diagnostics. These checks run after generation and leave the scores unchanged.
+
+| Category | Evidence and next check |
+| --- | --- |
+| `formatting` | An expected nonzero field was missing, blank, duplicated or invalid. Check the exact label and amount format. |
+| `calculation` | A reported total disagrees with its own operands on a form equation that holds for the reference. Check the arithmetic or transcription. |
+| `propagated` | The total reconciles with incorrect inputs. Follow `from` to immediate inputs or `origins` to the earliest observable discrepancies. |
+| `extraction` | Compare a source amount such as W-2 wages with the document. |
+| `reasoning` | Check the indicated deduction, tax method or credit when selected upstream amounts match. |
+| `unknown` | Evidence is insufficient. For example, a missing operand prevents checking a total. |
+
+Extraction and reasoning are hypotheses marked `review: true`. A completed
+return alone cannot prove how a document was read or which rule was used.
+The [equation list](../attribution.py) covers selected arithmetic relationships.
+It allows blank operands only for reference zeros and makes no assumption
+that a taxpayer wants the entire overpayment refunded.
+
+Use `summary.attribution.mismatches` and `by_line` to measure affected targets.
+Use `distinct_origins` and `origins_by_line` to prioritize investigations.
+Each origin counts once per return, including unscored intermediate lines in
+`support_findings`. For example, if incorrect withholding on 25a fully explains
+misses on 25d, 33 and 34, the report counts three propagated misses and one
+source amount to review. The 19-target denominator stays fixed.
+
+### Replay existing responses offline
+
+Save the original synthetic response locally as `ty25-us-001.md` in a private
+directory. With fixtures cached, run the following from the repository root.
+
+```sh
+python tests/taxcalcbench/accountant.py --replay /path/to/answers --case ty25-us-001
+```
+
+Omit `--case` to replay all ten files. Add `--fetch` to download pinned fixtures
+if needed. Replay takes no API key and never calls a model. It writes a redacted
+report with `mode: replay` and response digests. Keep track of the original model
+separately. Replay cannot recover answers from earlier redacted JSON reports.
+
 ## Catalog
 
 | Template | Inputs | Scored targets |

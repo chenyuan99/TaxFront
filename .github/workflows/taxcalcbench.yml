@@ -9,6 +9,7 @@ on:
       - '.github/workflows/taxcalcbench.yml'
       - 'openspec/changes/benchmark-taxcalcbench/**'
       - 'openspec/changes/add-accountant-baseline/**'
+      - 'openspec/changes/attribute-accountant-errors/**'
 
 permissions:
   contents: read
@@ -32,7 +33,7 @@ jobs:
           OPENSPEC_TELEMETRY: '0'
         run: |
           npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
-          for change in benchmark-taxcalcbench add-accountant-baseline; do
+          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors; do
             if [ -f "openspec/changes/$change/proposal.md" ]; then
               "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate "$change" --strict
             fi
