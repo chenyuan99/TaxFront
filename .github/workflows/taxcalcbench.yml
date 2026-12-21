@@ -70,7 +70,7 @@ jobs:
         run: |
           npm ci --prefix functions --ignore-scripts --no-audit --no-fund
           npm run build --prefix functions
-          python -m pip install -r tests/taxcalcbench/requirements-inspect.txt
+          python -m pip install --only-binary :all: --require-hashes -r tests/taxcalcbench/requirements-inspect-ci.txt
       - name: Verify the experiment offline and preflight all requests
         run: |
           python -m unittest discover -s tests/taxcalcbench -p test_experiment.py
