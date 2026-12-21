@@ -1,6 +1,12 @@
 name: TaxCalcBench
 on:
   workflow_dispatch:
+    inputs:
+      live_accountant:
+        description: Run the ten TY25 federal returns once with Gemini on main (billable)
+        type: boolean
+        required: false
+        default: false
   pull_request:
     paths:
       - 'tests/taxcalcbench/**'
@@ -10,6 +16,7 @@ on:
       - 'openspec/changes/benchmark-taxcalcbench/**'
       - 'openspec/changes/add-accountant-baseline/**'
       - 'openspec/changes/attribute-accountant-errors/**'
+      - 'openspec/changes/run-accountant-experiments/**'
 
 permissions:
   contents: read
@@ -33,7 +40,7 @@ jobs:
           OPENSPEC_TELEMETRY: '0'
         run: |
           npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
-          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors; do
+          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors run-accountant-experiments; do
             if [ -f "openspec/changes/$change/proposal.md" ]; then
               "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate "$change" --strict
             fi
@@ -45,3 +52,39 @@ jobs:
         run: |
           python -m unittest discover -s tests/taxcalcbench
           python tests/taxcalcbench/run.py --check
+
+  accountant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Build the Accountant and install Inspect
+        run: |
+          npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+          npm run build --prefix functions
+          python -m pip install -r tests/taxcalcbench/requirements-inspect.txt
+      - name: Verify the experiment offline and preflight all requests
+        run: |
+          python -m unittest discover -s tests/taxcalcbench -p test_experiment.py
+          python tests/taxcalcbench/experiment.py --fetch
+      - name: Run standalone Accountant once per case
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
+        env:
+          GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
+        run: python tests/taxcalcbench/experiment.py --live
+      - name: Save only the redacted live report
+        if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: accountant-ty25-${{ github.run_id }}
+          path: tests/taxcalcbench/results/experiment-live-*.json
+          retention-days: 7
+          if-no-files-found: error

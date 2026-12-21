@@ -96,7 +96,22 @@ export function buildAccountantBaseline(template: string, input: AccountantBasel
 }
 
 export async function runAccountantBaseline(request: ReturnType<typeof buildAccountantBaseline>) {
-  const { text } = await getAI().generate(request);
+  const start = performance.now();
+  const { text, usage, custom } = await getAI().generate(request);
+  const latencyMs = Math.round(performance.now() - start);
   if (!text.trim()) throw new Error("Empty Accountant response");
-  return text;
+  // Genkit's custom response can contain the full completion. Allowlist telemetry.
+  const version = (custom as { modelVersion?: unknown } | undefined)?.modelVersion;
+  const servedModel = typeof version === "string" && /^gemini-[a-z0-9.-]{1,80}$/.test(version)
+    ? version : null;
+  return {
+    text, servedModel, latencyMs,
+    usage: {
+      inputTokens: usage?.inputTokens ?? null,
+      outputTokens: usage?.outputTokens ?? null,
+      thoughtsTokens: usage?.thoughtsTokens ?? null,
+      cachedContentTokens: usage?.cachedContentTokens ?? null,
+      totalTokens: usage?.totalTokens ?? null,
+    },
+  };
 }

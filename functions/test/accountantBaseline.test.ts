@@ -34,7 +34,7 @@ it("uses the pinned federal template, exact questionnaire and matching PDF order
       { media: { contentType: "application/pdf", url: "data:application/pdf;base64,Vw==" } },
     ],
   });
-  await expect(runAccountantBaseline(request)).resolves.toBe("response");
+  await expect(runAccountantBaseline(request)).resolves.toMatchObject({ text: "response", servedModel: null });
   expect(generate).toHaveBeenCalledExactlyOnceWith(request);
 });
 
@@ -60,4 +60,18 @@ it("keeps a benchmark flag out of authenticated preparation requests", async () 
     tools: expect.any(Array),
     maxTurns: 5,
   }));
+});
+
+it("only forwards generation time, model version and token counters with the answer", async () => {
+  generate.mockResolvedValueOnce({
+    text: "answer",
+    custom: { modelVersion: "gemini-3.5-flash-lite", candidates: ["sensitive"] },
+    usage: { inputTokens: 20, outputTokens: 4, thoughtsTokens: 3, totalTokens: 27, other: "private" },
+  });
+  const result = await runAccountantBaseline(buildAccountantBaseline(template, input));
+  expect(result).toEqual({
+    text: "answer", servedModel: "gemini-3.5-flash-lite", latencyMs: expect.any(Number),
+    usage: { inputTokens: 20, outputTokens: 4, thoughtsTokens: 3, cachedContentTokens: null, totalTokens: 27 },
+  });
+  expect(result.latencyMs).toBeGreaterThanOrEqual(0);
 });

@@ -17,7 +17,7 @@ async function main() {
     pdfs: request.prompt.length - 1,
   };
   if (process.argv[2] === "--live") {
-    result.text = await runAccountantBaseline(request);
+    Object.assign(result, await runAccountantBaseline(request));
   }
   process.stdout.write(JSON.stringify(result));
 }
