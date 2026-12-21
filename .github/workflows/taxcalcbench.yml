@@ -28,7 +28,11 @@ jobs:
           node-version: '22'
       - name: Validate benchmark proposal
         if: hashFiles('openspec/changes/benchmark-taxcalcbench/proposal.md') != ''
-        run: npx --yes @fission-ai/openspec@2.4.2 validate benchmark-taxcalcbench --strict
+        env:
+          OPENSPEC_TELEMETRY: '0'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
+          "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate benchmark-taxcalcbench --strict
       - run: npm ci --prefix frontend --ignore-scripts --omit=dev --no-audit --no-fund
       - name: Verify adapter and evaluation fixtures
         run: python tests/taxcalcbench/fixtures.py
