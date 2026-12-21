@@ -1,9 +1,12 @@
+import { createHash } from "node:crypto";
 import type { Firestore } from "firebase-admin/firestore";
 import { getAI } from "../ai";
 import { getDocumentTools } from "../tools/documentTools";
 import { getTaxCalcTools } from "../tools/taxCalc";
 import { getAccountantTools } from "../tools/accountantTools";
 import { loadPrompt } from "../prompts";
+
+const ACCOUNTANT_MODEL = "googleai/gemini-2.5-flash";
 
 export interface AccountantInput {
   userId: string;
@@ -31,7 +34,7 @@ export async function runAccountantAgent(db: Firestore, input: AccountantInput):
   const prompt = userContext + (task ?? defaultTask);
 
   const { text } = await ai.generate({
-    model: "googleai/gemini-2.5-flash",
+    model: ACCOUNTANT_MODEL,
     system: loadPrompt("accountant"),
     prompt,
     context: { auth: { uid: userId } },
@@ -50,5 +53,50 @@ export async function runAccountantAgent(db: Firestore, input: AccountantInput):
     ],
   });
 
+  return text;
+}
+
+// Local evaluation only. This is not a Firebase callable or a user-selectable
+// system prompt. Do not mix the 2024 preparation tools with the 2025 fixture.
+export const ACCOUNTANT_BASELINE = {
+  name: "ty25-us",
+  templateSha256: "509401ed0941e116ab0f64a666b356f95707534afebebc02a5dff3e511f33ba7",
+} as const;
+
+export interface AccountantBaselineInput {
+  remainingDataJson: string;
+  pdfs: { name: string; base64: string }[];
+}
+
+export function buildAccountantBaseline(template: string, input: AccountantBaselineInput) {
+  const normalized = template.replaceAll("\r\n", "\n");
+  if (createHash("sha256").update(normalized).digest("hex") !== ACCOUNTANT_BASELINE.templateSha256) {
+    throw new Error("Unexpected Accountant baseline template");
+  }
+  const pdfs = [...input.pdfs].sort((a, b) => {
+    if (a.name === b.name) return 0;
+    return a.name < b.name ? -1 : 1;
+  });
+  if (!pdfs.length || new Set(pdfs.map(p => p.name)).size !== pdfs.length ||
+      pdfs.some(p => !/^[\w.-]+\.pdf$/.test(p.name) || !p.base64)) {
+    throw new Error("Expected distinct PDF attachments");
+  }
+  const data = JSON.parse(input.remainingDataJson);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Expected a TY25 questionnaire object");
+  }
+  // Callback replacements preserve literal dollar signs and other template-like input.
+  const text = normalized
+    .replace("{{PDF_FILENAME}}", () => pdfs.map(p => p.name).join("\n- "))
+    .replace("{{REMAINING_DATA_JSON}}", () => input.remainingDataJson);
+  const attachments = pdfs.map(p => ({
+    media: { contentType: "application/pdf", url: `data:application/pdf;base64,${p.base64}` },
+  }));
+  return { model: ACCOUNTANT_MODEL, prompt: [{ text }, ...attachments] };
+}
+
+export async function runAccountantBaseline(request: ReturnType<typeof buildAccountantBaseline>) {
+  const { text } = await getAI().generate(request);
+  if (!text.trim()) throw new Error("Empty Accountant response");
   return text;
 }
