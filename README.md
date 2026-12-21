@@ -143,7 +143,7 @@ AI model standard: agent and extraction flows use `googleai/gemini-2.5-flash` wi
 
 ### Docs And Design Assets
 
-Project-authored Markdown lives across the root, `.kiro/steering/`, `docker/`, `docs/`, `frontend/`, and `functions/prompts/`. The large design-system docs in `frontend/` define the current UI palette, component patterns, and implementation conventions.
+The [Mintlify documentation workspace](docs/README.md) lives in `docs/` and is the canonical location for published TaxFront guides and API documentation. Project-authored Markdown also lives across the root, `.kiro/steering/`, `docker/`, `frontend/`, and `functions/prompts/`. The large design-system docs in `frontend/` define the current UI palette, component patterns, and implementation conventions.
 
 ## Data Model
 
