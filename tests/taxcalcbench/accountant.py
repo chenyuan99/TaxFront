@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 from xml.etree import ElementTree
 
+from attribution import SUPPORT, attribute, summarize_attribution
 from fixtures import CACHE, LOCK, ROOT, download
 
 REVISION = "fdfe0db992ae9033f5b8b942633181a3596da64c"
@@ -58,12 +59,13 @@ def prepare(case, files, fetch=False):
     return {"remainingDataJson": data, "pdfs": pdfs}
 
 
-def reference(case, files):
+def reference(case, files, *, with_support=False):
     root = ElementTree.fromstring(verified(DIRECTORY / case / "output.xml", files["output.xml"]))
     forms = root.findall("ReturnData/IRS1040")
     if root.tag != "Return" or root.findtext("ReturnHeader/TaxYr") != "2025" or len(forms) != 1:
         raise ValueError("Expected exactly one TY2025 Form 1040")
-    return {label: int(forms[0].findtext(tag, "0")) for label, tag in FIELDS.items()}
+    fields = FIELDS | SUPPORT if with_support else FIELDS
+    return {label: int(forms[0].findtext(tag, "0")) for label, tag in fields.items()}
 
 
 def parse_amount(values):
@@ -83,19 +85,26 @@ def parse_amount(values):
     return (amount, "numeric") if math.isfinite(amount) else (0, "invalid")
 
 
-def grade(text, expected):
+def analyze(text, expected):
     # Preserve Column Tax's zero fallback, but reveal when it earns a match.
     values = defaultdict(list)
     for line in text.splitlines():
         parts = [part.strip() for part in line.split("|")]
-        if len(parts) >= 3 and parts[0] in FIELDS:
+        if len(parts) >= 3 and parts[0] in expected:
             values[parts[0]].append(parts[-1])
+    parsed = {label: parse_amount(values[label]) for label in expected}
     rows = []
-    for label, target in expected.items():
-        actual, status = parse_amount(values[label])
+    for label in FIELDS:
+        target = expected[label]
+        actual, status = parsed[label]
         rows.append({"line": label.split(":")[0], "status": status,
                      "exact": actual == target, "within_5": abs(actual - target) <= 5})
-    return rows
+    support = attribute(rows, parsed, expected)
+    return {"lines": rows, "support_findings": support}
+
+
+def grade(text, expected):
+    return analyze(text, expected)["lines"]
 
 
 def summarize(runs):
@@ -106,6 +115,7 @@ def summarize(runs):
         "lenient_returns": sum(all(r["within_5"] for r in run["lines"]) for run in runs),
         "exact": sum(r["exact"] for r in rows),
         "within_5": sum(r["within_5"] for r in rows),
+        "attribution": summarize_attribution(runs),
         "format": Counter(r["status"] for r in rows),
         "fallback_matches": sum(r["exact"] and r["status"] != "numeric" for r in rows),
     }
@@ -120,11 +130,28 @@ def run(case, payload, live):
     return {"case": case, **json.loads(result.stdout)}
 
 
+def evaluate_case(case, payload, expected, args):
+    if args.replay:
+        text = (args.replay / f"{case}.md").read_text(encoding="utf-8")
+        if not text.strip():
+            raise ValueError(f"Empty saved response for {case}")
+        result = {"case": case, "responseSha256": hashlib.sha256(text.encode()).hexdigest()}
+    else:
+        result = run(case, payload, args.live)
+        if not args.live:
+            return result
+        text = result.pop("text")
+    return {**result, **analyze(text, expected)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=CASES, help="Default is all ten federal cases")
     parser.add_argument("--fetch", action="store_true", help="Download missing verified fixtures")
-    parser.add_argument("--live", action="store_true", help="Send selected synthetic inputs to Gemini")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--replay", type=Path, metavar="DIR",
+                      help="Grade DIR/<case>.md locally without calling a provider")
+    mode.add_argument("--live", action="store_true", help="Send selected synthetic inputs to Gemini")
     args = parser.parse_args()
     cases = [args.case] if args.case else CASES
     manifest = load_manifest(args.fetch)
@@ -132,20 +159,18 @@ def main():
         inputs = list(pool.map(lambda k: prepare(k, manifest[k], args.fetch), cases))
     # Preflight the entire selection before a billable request. Keep references
     # on this side of the subprocess boundary.
-    expected = {case: reference(case, manifest[case]) for case in cases}
-    runs = []
-    for case, payload in zip(cases, inputs, strict=True):
-        result = run(case, payload, args.live)
-        if args.live:
-            result["lines"] = grade(result.pop("text"), expected[case])
-        runs.append(result)
-    print(f"{runs[0]['model']} | {len(runs)} cases | {sum(r['pdfs'] for r in runs)} PDFs")
-    if not args.live:
-        print("Dry run only. No requests sent or scores generated.")
-        return
+    expected = {case: reference(case, manifest[case], with_support=True) for case in cases}
+    runs = [evaluate_case(case, payload, expected[case], args)
+            for case, payload in zip(cases, inputs, strict=True)]
+    if not args.replay:
+        print(f"{runs[0]['model']} | {len(runs)} cases | {sum(r['pdfs'] for r in runs)} PDFs")
+        if not args.live:
+            print("Dry run only. No requests sent or scores generated.")
+            return
     summary = summarize(runs)
     report = {"evaluation_only": (ROOT / "prompts/CANARY.txt").read_text(),
               "revision": REVISION, "adapter_revision": LOCK["revision"],
+              "mode": "replay" if args.replay else "live", "attribution_version": 1,
               "baseline": "ty25-us", "summary": summary, "runs": runs}
     folder = ROOT / "results"
     folder.mkdir(exist_ok=True)
