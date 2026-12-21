@@ -1,0 +1,12 @@
+{
+  "revision": "9bae02f21fb38a92c9a9288e4bab9dbcb5ceee2d",
+  "files": {
+    "LICENSE": "919d42904bc9c6bb0621ab4eb7e4c9828d1467ea5ee64da7ca88eed53af1530b",
+    "taxcalcbench_pe/corpus.py": "09a186f98941163f30348650eddd1f388b34fea16b3853e1b454f56dd334cf76",
+    "taxcalcbench_pe/finances.py": "9630c1ad5eaefe32265bdb64db0c7f851a6b7b1a14a18778ba2c0387df215dba",
+    "taxcalcbench_pe/households.py": "cf89192c19aacd893f1102b0b4efec2ae8d8b4159f538a4a23692250ff8e6d9d",
+    "taxcalcbench_pe/lines.py": "e328f140aab850db2dccdf9226893be0fe0f054e448cc03d2e6a29b4b1d14b9c",
+    "taxcalcbench_pe/scoring.py": "709eb211a24eff782c7973e23301eeb93da34807debd9e6029cda8ea59f189bf",
+    "taxcalcbench_pe/ty24_manifest.json": "787d651336c0564b3dba927aaa41ec82d7327dfcf600d932e85acf8b5ac0dc25"
+  }
+}
