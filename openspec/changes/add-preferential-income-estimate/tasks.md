@@ -5,4 +5,4 @@
 - [x] Integrate inputs, review/payment results, local file v2 compatibility, and draft exports.
 - [x] Add synthetic boundary, regular-tax-cap, legacy-file, route, and PDF/report regressions.
 - [x] Update user documentation and run frontend lint, tests with coverage, and production build.
-- [ ] Run strict OpenSpec validation (the CLI is unavailable in this runner; remote package execution was blocked by policy).
+- [x] Run strict OpenSpec validation.
