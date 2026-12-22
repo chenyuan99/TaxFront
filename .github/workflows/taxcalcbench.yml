@@ -3,10 +3,15 @@ on:
   workflow_dispatch:
     inputs:
       live_accountant:
-        description: Run the ten TY25 federal returns once with Gemini 4 Carbon on main (billable)
+        description: Run selected TY25 federal returns once with Gemini 4 Carbon on main (billable)
         type: boolean
         required: false
         default: false
+      first_case:
+        description: First federal case to run through ty25-us-010
+        type: string
+        required: true
+        default: 'ty25-us-001'
       check_agent_tools:
         description: Check a separate synthetic Carbon tool call and reply on main (billable)
         type: boolean
@@ -87,7 +92,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
         env:
           GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
-        run: python tests/taxcalcbench/experiment.py --live --concurrency 3
+          FIRST_CASE: ${{ inputs.first_case }}
+        run: python tests/taxcalcbench/experiment.py --live --concurrency 3 --from-case "$FIRST_CASE"
       - name: Save only the redacted live report
         if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

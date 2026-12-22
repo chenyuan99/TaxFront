@@ -45,7 +45,11 @@ To run the ten cases once in GitHub Actions, open **TaxCalcBench → Run workflo
 select `main` and enable `live_accountant`. Only the first attempt of this explicit
 dispatch supplies the repository's `GOOGLE_GENAI_API_KEY` to the generation step.
 PRs and reruns use offline checks. The redacted artifact expires after seven days.
-Use a new dispatch only when you intend to pay for another run.
+To resume a contiguous unscored suffix, set `first_case` to its first ID,
+for example `ty25-us-003` after completing 001 and 002. This runs every case
+from 003 through 010. The local equivalent is `--from-case ty25-us-003`.
+Inspect prior artifacts for overlap before dispatch. Interrupted requests can
+still incur charges. For noncontiguous gaps use individual local `--case` runs.
 
 The separate `check_agent_tools` option verifies a Genkit round trip with
 the local standard deduction tool on a synthetic 2024 input. It runs after
@@ -67,10 +71,12 @@ external observations with live trials.
   changes with the model. Run 50930382775 predates the prompt digest and used
   a 2.5 Flash alias that returned 3.5 Flash-Lite. Report the number of unique cases
   separately from repeated trials. Repetitions are correlated.
-- Use complete reports only. The harness stops on a failed trial without an
-  Inspect retry. A partial report includes only completed trials and excludes
-  any charges for the failed request. A failure before the first score produces
-  no report. Inspect sample logging is disabled and temporary logs are removed.
+- Live runs continue after individual failures without Inspect retries.
+  The job fails if any trial is missing. Check `unscoredTrials` and report
+  coverage separately. Scores and cost estimates cover only completed trials.
+  A failed preflight stops before generation. Inspect sample logging is disabled
+  and temporary logs are removed. Combine disjoint partial reports only after
+  verifying matching inputs, configuration and unique case/repeat pairs.
 - Divide `strict_returns` and `lenient_returns` by `returns`, and `exact` and
   `within_5` by `targets`. See [attribution](prompts/README.md#diagnosing-a-miss).
 - `latencyMs` measures the Genkit generation including provider wait time.

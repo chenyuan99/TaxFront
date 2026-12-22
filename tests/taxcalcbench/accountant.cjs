@@ -28,8 +28,18 @@ async function main() {
   process.stdout.write(JSON.stringify(result));
 }
 
-main().catch(() => {
+// Keep these exit codes in sync with failure_category in experiment.py.
+function failureCode(error) {
+  if (error?.message === "Empty Accountant response") return 20;
+  const status = error?.detail?.error?.code ?? error?.code ?? error?.status;
+  if (status === 429) return 21;
+  if (Number.isInteger(status) && status >= 500 && status < 600) return 22;
+  if (Number.isInteger(status) && status >= 400 && status < 500) return 23;
+  return 1;
+}
+
+main().catch(error => {
   // Provider exceptions may echo the request body.
   console.error("Accountant request failed. Check the Functions build, provider access and input format.");
-  process.exitCode = 1;
+  process.exitCode = failureCode(error);
 });
