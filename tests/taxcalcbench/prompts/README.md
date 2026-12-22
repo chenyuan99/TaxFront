@@ -1,7 +1,7 @@
 # TaxFront prompt collection
 
 The Accountant evaluation baseline is [TY2025 federal Form 1040](benchmark/ty25-us.txt).
-The local runner uses the same model as TaxFront’s Accountant. It sends one prompt
+The local runner requests `googleai/gemini-4-carbon`. It sends one prompt
 and the original PDF attachments per synthetic case. It leaves out the dashboard’s
 2024 preparation prompt, user identifiers, Firestore access and calculation tools.
 This gives a single-agent reference for evaluating tools and verification later.
@@ -14,6 +14,7 @@ and prepare all ten requests without calling a model.
 ```sh
 npm ci --prefix functions --ignore-scripts
 npm run build --prefix functions
+npm ci --prefix tests/taxcalcbench --ignore-scripts
 python tests/taxcalcbench/accountant.py --fetch
 ```
 

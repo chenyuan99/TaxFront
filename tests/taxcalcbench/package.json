@@ -1,0 +1,5 @@
+{
+  "name": "taxfront-accountant-benchmark",
+  "private": true,
+  "dependencies": { "undici": "7.30.5" }
+}

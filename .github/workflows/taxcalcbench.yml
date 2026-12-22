@@ -3,7 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       live_accountant:
-        description: Run the ten TY25 federal returns once with Gemini on main (billable)
+        description: Run the ten TY25 federal returns once with Gemini 4 Carbon on main (billable)
+        type: boolean
+        required: false
+        default: false
+      check_agent_tools:
+        description: Check a separate synthetic Carbon tool call and reply on main (billable)
         type: boolean
         required: false
         default: false
@@ -17,6 +22,7 @@ on:
       - 'openspec/changes/add-accountant-baseline/**'
       - 'openspec/changes/attribute-accountant-errors/**'
       - 'openspec/changes/run-accountant-experiments/**'
+      - 'openspec/changes/upgrade-accountant-control/**'
 
 permissions:
   contents: read
@@ -40,7 +46,7 @@ jobs:
           OPENSPEC_TELEMETRY: '0'
         run: |
           npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
-          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors run-accountant-experiments; do
+          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors run-accountant-experiments upgrade-accountant-control; do
             if [ -f "openspec/changes/$change/proposal.md" ]; then
               "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate "$change" --strict
             fi
@@ -55,7 +61,7 @@ jobs:
 
   accountant:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 145
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -70,16 +76,18 @@ jobs:
         run: |
           npm ci --prefix functions --ignore-scripts --no-audit --no-fund
           npm run build --prefix functions
+          npm ci --prefix tests/taxcalcbench --ignore-scripts --no-audit --no-fund
           python -m pip install --only-binary :all: --require-hashes -r tests/taxcalcbench/requirements-inspect-ci.txt
       - name: Verify the experiment offline and preflight all requests
         run: |
+          node --test tests/taxcalcbench/check-tools.test.cjs
           python -m unittest discover -s tests/taxcalcbench -p test_experiment.py
           python tests/taxcalcbench/experiment.py --fetch
       - name: Run standalone Accountant once per case
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
         env:
           GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
-        run: python tests/taxcalcbench/experiment.py --live
+        run: python tests/taxcalcbench/experiment.py --live --concurrency 3
       - name: Save only the redacted live report
         if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -88,3 +96,9 @@ jobs:
           path: tests/taxcalcbench/results/experiment-live-*.json
           retention-days: 7
           if-no-files-found: error
+
+      - name: Verify a synthetic Genkit tool round trip separately
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.check_agent_tools && github.run_attempt == 1
+        env:
+          GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
+        run: node tests/taxcalcbench/check-tools.cjs --live

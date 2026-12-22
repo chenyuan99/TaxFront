@@ -20,14 +20,20 @@ from inspect_ai.solver import solver
 import accountant as bench
 
 # Standard paid Gemini API rates in USD per million tokens. No storage or tools.
-# https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite
-PRICE = {"model": "gemini-3.5-flash-lite", "date": "2026-12-21",
-         "input": 0.30, "cached": 0.03, "output_including_thinking": 2.50}
+# https://ai.google.dev/gemini-api/docs/pricing
+PRICES = {
+    "gemini-3.5-flash-lite": {"date": "2026-12-21", "input": 0.30, "cached": 0.03,
+                              "output_including_thinking": 2.50},
+    "gemini-4-carbon": {"date": "2026-12-21", "input": 4.00, "cached": 0.20,
+                        "output_including_thinking": 20.00},
+}
 
 
 def estimate_usd(run):
-    # An alias may route elsewhere. Price only the provider's reported version.
-    if not re.fullmatch(r"gemini-3\.5-flash-lite(?:-[0-9]{3})?", run.get("servedModel") or ""):
+    # Google may route an alias to another model. Allow numeric revision suffixes.
+    version = re.sub(r"-[0-9]{3}$", "", run.get("servedModel") or "")
+    price = PRICES.get(version)
+    if price is None:
         return None
     usage = run["usage"]
     prompt, output = usage["inputTokens"], usage["outputTokens"]
@@ -37,8 +43,8 @@ def estimate_usd(run):
         return None
     if usage["totalTokens"] != prompt + output + thoughts:
         return None
-    cost = ((prompt - cached) * PRICE["input"] + cached * PRICE["cached"]
-            + (output + thoughts) * PRICE["output_including_thinking"])
+    cost = ((prompt - cached) * price["input"] + cached * price["cached"]
+            + (output + thoughts) * price["output_including_thinking"])
     return round(cost / 1_000_000, 8)
 
 
@@ -110,11 +116,12 @@ def write_report(args, completed, planned, success):
         "revision": bench.REVISION, "adapter_revision": bench.LOCK["revision"],
         "inspectVersion": inspect_ai.__version__, "attribution_version": 1,
         "baseline": "ty25-us", "mode": mode, "arm": "standalone" if args.live else "external",
+        "maxConcurrentCases": args.concurrency,
         "plannedTrials": planned, "complete": success, "repeats": args.repeats,
         "summary": summary, "runs": completed,
     }
     if args.live:
-        report["usdPerMillionTokens"] = PRICE
+        report["usdPerMillionTokensByModel"] = PRICES
         summary["measurements"] = measures(completed)
     folder = bench.ROOT / "results"
     folder.mkdir(exist_ok=True)
@@ -135,7 +142,7 @@ def execute(args):
     try:
         # Genkit owns inference. Disable Inspect's model, retries and sample logs.
         with TemporaryDirectory() as logs:
-            result, = inspect_ai.eval(task, model="none/none", max_samples=1, display="none",
+            result, = inspect_ai.eval(task, model="none/none", max_samples=args.concurrency, display="none",
                                       fail_on_error=True, retry_on_error=0, log_dir=logs,
                                       log_samples=False, log_model_api=False, log_images=False)
         success = result.status == "success" and len(completed) == planned
@@ -143,9 +150,10 @@ def execute(args):
             raise RuntimeError("Experiment incomplete. Check inputs and provider access.")
     finally:
         if completed and (args.live or args.replay):
+            completed.sort(key=lambda r: (r["repeat"], r["case"]))
             write_report(args, completed, planned, success)
     if not args.live and not args.replay:
-        print(f"Dry run | {planned} requests | {sum(r['pdfs'] for r in completed)} PDFs | no scores")
+        print(f"Dry run | {completed[0]['model']} | {planned} requests | {sum(r['pdfs'] for r in completed)} PDFs | no scores")
 
 
 def main():
@@ -153,6 +161,8 @@ def main():
     parser.add_argument("--case", choices=bench.CASES, help="Default is all ten cases")
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=1)
+    parser.add_argument("--concurrency", type=int, choices=(1, 2, 3), default=1,
+                        help="Maximum concurrent Genkit requests")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", action="store_true", help="Send synthetic inputs to Gemini for each trial")
     mode.add_argument("--replay", type=Path, metavar="DIR", help="Score existing <case>.md files offline")

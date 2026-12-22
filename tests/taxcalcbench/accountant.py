@@ -126,7 +126,7 @@ def run(case, payload, live):
     if live:
         command.append("--live")
     result = subprocess.run(command, input=json.dumps(payload), text=True,
-                            stdout=subprocess.PIPE, check=True, timeout=360)
+                            stdout=subprocess.PIPE, check=True, timeout=1860 if live else 360)
     return {"case": case, **json.loads(result.stdout)}
 
 
