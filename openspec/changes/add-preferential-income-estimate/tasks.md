@@ -6,3 +6,4 @@
 - [x] Add synthetic boundary, regular-tax-cap, legacy-file, route, and PDF/report regressions.
 - [x] Update user documentation and run frontend lint, tests with coverage, and production build.
 - [x] Run strict OpenSpec validation.
+- [x] Isolate income and saved-amount validation and test fresh confirmation, zero amounts, negative inputs, and version-specific field rejection.

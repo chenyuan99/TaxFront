@@ -4,8 +4,8 @@ type Thresholds = Readonly<{ zeroRateMaxCents: bigint; fifteenRateMaxCents: bigi
 
 const dollars = (value: number) => BigInt(value) * 100n;
 
-// IRS Rev. Proc. 2023-34 §3.03, 2024-40 §3.03, 2025-32 §4.03,
-// and 2026-35 §4.03. Values are maximum 0% and maximum 15% amounts.
+// IRS Rev. Proc. 2023-34 §3.03, 2024-40 §2.03, 2025-32 §4.03,
+// and 2026-35 §3.03. Values are maximum 0% and maximum 15% amounts.
 const thresholds: Record<number, Record<FilingStatus, Thresholds>> = {
     2024: {
         single: { zeroRateMaxCents: dollars(47_025), fifteenRateMaxCents: dollars(518_900) },

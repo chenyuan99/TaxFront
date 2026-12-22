@@ -28,6 +28,14 @@ function validAmountFormat(amount: string): boolean {
     return /^\d+$/.test(whole) || /^\d{1,3}(,\d{3})+$/.test(whole);
 }
 
+function readSavedAmount(value: unknown, allowLoss: boolean): string {
+    if (typeof value !== 'string' || value.length > 32) throw new Error('Invalid worksheet amount.');
+    if (value === '') return value;
+    if (!validAmountFormat(value)) throw new Error('Invalid worksheet amount.');
+    parseTaxMoney(value, allowLoss);
+    return value;
+}
+
 function validateInputs(value: unknown, version: 1 | 2): TaxWorksheet {
     const input = record(value);
     const savedMoneyFields = version === 1 ? v1MoneyFields : moneyFields;
@@ -44,13 +52,7 @@ function validateInputs(value: unknown, version: 1 | 2): TaxWorksheet {
         draft[key] = input[key];
     }
     for (const key of savedMoneyFields) {
-        const amount = input[key];
-        if (typeof amount !== 'string' || amount.length > 32) throw new Error('Invalid worksheet amount.');
-        if (amount !== '') {
-            if (!validAmountFormat(amount)) throw new Error('Invalid worksheet amount.');
-            parseTaxMoney(amount, key === 'netProfit');
-        }
-        draft[key] = amount;
+        draft[key] = readSavedAmount(input[key], key === 'netProfit');
     }
     return draft;
 }

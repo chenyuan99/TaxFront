@@ -6,9 +6,11 @@ Use the published `@taxfront/core` 0.3.0 SDK unchanged for ordinary income, Sche
 
 The eligible gain input is limited to the amount that can use the Qualified Dividends and Capital Gain Tax Worksheet. The user must exclude collectibles, section 1202 gain, unrecaptured section 1250 gain, amounts requiring the Schedule D Tax Worksheet, and foreign-earned-income or child-tax computations. The helper never infers eligibility.
 
-Year-specific thresholds come from IRS Rev. Proc. 2023-34 section 3.03 (2024), Rev. Proc. 2024-40 section 3.03 (2025), Rev. Proc. 2025-32 section 4.03 (2026), and Rev. Proc. 2026-35 section 4.03 (2027). The worksheet order and regular-tax cap follow the 2025 Instructions for Form 1040, Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25.
+Year-specific thresholds come from IRS Rev. Proc. 2023-34 section 3.03 (2024), Rev. Proc. 2024-40 section 2.03 (2025), Rev. Proc. 2025-32 section 4.03 (2026), and Rev. Proc. 2026-35 section 3.03 (2027). The worksheet order and regular-tax cap follow the 2025 Instructions for Form 1040, Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25.
 
 ## Compatibility and persistence
+
+The file reader validates each saved amount using the fields allowed by that version. Only net business profit can be negative. The income step checks confirmation again after import, including when only one preferential amount is positive. A zero amount does not require confirmation.
 
 Worksheet-file version 2 adds the two monetary inputs. The reader keeps strict exact-key validation and continues accepting version 1 by supplying blank preferential inputs. Version 2 exports contain inputs only; calculations, progress, and eligibility assertions remain excluded. Existing draft PDF and text report composition consumes the shared review rows. PDF Oxide remains pinned to 0.3.77 for draft reports only; official AcroForm mapping remains blocked by #102.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newWorksheet } from './taxWorksheet';
+import { newWorksheet, validateWorksheetStep } from './taxWorksheet';
 import { decodeWorksheetFile, encodeWorksheetFile, MAX_WORKSHEET_FILE_BYTES } from './worksheetFile';
 
 describe('versioned local worksheet files', () => {
@@ -36,6 +36,29 @@ describe('versioned local worksheet files', () => {
         expect(() => decodeWorksheetFile(' '.repeat(MAX_WORKSHEET_FILE_BYTES + 1))).toThrow();
         expect(() => encodeWorksheetFile({ ...newWorksheet(), wages: 'invalid' })).toThrow();
     });
+
+    it.each(['qualifiedDividends', 'eligibleNetCapitalGain'] as const)(
+        'requires fresh confirmation for an imported positive %s amount', key => {
+            const draft = { ...newWorksheet(), [key]: '0.01', preferentialConfirmed: true };
+            const restored = decodeWorksheetFile(encodeWorksheetFile(draft));
+            expect(() => validateWorksheetStep(restored, 1)).toThrow(/Confirm that the qualified dividends/);
+            expect(() => validateWorksheetStep({ ...restored, preferentialConfirmed: true }, 1)).not.toThrow();
+            expect(() => validateWorksheetStep({ ...restored, [key]: '0.00' }, 1)).not.toThrow();
+        },
+    );
+
+    it.each(['qualifiedDividends', 'eligibleNetCapitalGain'] as const)(
+        'rejects negative %s in v2 and any such field in v1', key => {
+            const envelope = JSON.parse(encodeWorksheetFile(newWorksheet()));
+            envelope.inputs[key] = '-0.01';
+            expect(() => decodeWorksheetFile(JSON.stringify(envelope))).toThrow();
+            envelope.version = 1;
+            delete envelope.inputs.qualifiedDividends;
+            delete envelope.inputs.eligibleNetCapitalGain;
+            envelope.inputs[key] = '1';
+            expect(() => decodeWorksheetFile(JSON.stringify(envelope))).toThrow(/Unexpected or missing/);
+        },
+    );
 
     it('restores a strict version 1 file with blank preferential inputs', () => {
         const envelope = JSON.parse(encodeWorksheetFile({ ...newWorksheet(), wages: '100' }));

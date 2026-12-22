@@ -36,17 +36,21 @@ export function newWorksheet(): TaxWorksheet {
 
 const amount = (value: string, allowLoss = false) => parseTaxMoney(value === '' ? '0' : value, allowLoss);
 
+function validateIncome(draft: TaxWorksheet): void {
+    amount(draft.wages);
+    amount(draft.otherIncome);
+    const qualifiedDividends = amount(draft.qualifiedDividends);
+    const eligibleNetCapitalGain = amount(draft.eligibleNetCapitalGain);
+    if (qualifiedDividends + eligibleNetCapitalGain > 0n && !draft.preferentialConfirmed) {
+        throw new RangeError('Confirm that the qualified dividends and eligible net capital gain fit the limited preferential-rate worksheet.');
+    }
+    amount(draft.netProfit, true);
+    amount(draft.coveredWages);
+}
+
 export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
     if (step === 1) {
-        amount(draft.wages);
-        amount(draft.otherIncome);
-        const qualifiedDividends = amount(draft.qualifiedDividends);
-        const eligibleNetCapitalGain = amount(draft.eligibleNetCapitalGain);
-        if ((qualifiedDividends > 0n || eligibleNetCapitalGain > 0n) && !draft.preferentialConfirmed) {
-            throw new RangeError('Confirm that the qualified dividends and eligible net capital gain fit the limited preferential-rate worksheet.');
-        }
-        amount(draft.netProfit, true);
-        amount(draft.coveredWages);
+        validateIncome(draft);
     } else if (step === 2) {
         amount(draft.adjustments);
         if (draft.deductionMode === 'standard') {
