@@ -10,7 +10,6 @@ const {
 async function main() {
   const template = readFileSync(join(__dirname, `prompts/benchmark/${ACCOUNTANT_BASELINE.name}.txt`), "utf8");
   const request = buildAccountantBaseline(template, JSON.parse(readFileSync(0, "utf8")));
-  request.model = require("./benchmarkModel.cjs");
   const result = {
     promptSha256: createHash("sha256").update(JSON.stringify(request.prompt)).digest("hex"),
     model: request.model,

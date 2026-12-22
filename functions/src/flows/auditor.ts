@@ -1,5 +1,5 @@
 import type { Firestore } from "firebase-admin/firestore";
-import { getAI } from "../ai";
+import { getAI, TAX_AGENT_MODEL } from "../ai";
 import { getDocumentTools } from "../tools/documentTools";
 import { getAuditTools } from "../tools/auditTools";
 import { validateCrossFormRules } from "../tools/accountantTools";
@@ -27,7 +27,7 @@ export async function runAuditorAgent(db: Firestore, input: AuditorInput): Promi
   const prompt = userContext + (task ?? defaultTask);
 
   const { text } = await ai.generate({
-    model: "googleai/gemini-2.5-flash",
+    model: TAX_AGENT_MODEL,
     system: loadPrompt("auditor"),
     prompt,
     context: { auth: { uid: userId } },

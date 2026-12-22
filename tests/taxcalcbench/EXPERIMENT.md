@@ -84,3 +84,33 @@ external observations with live trials.
   requires all trials to be priced. Billing tiers and discounts can differ.
 - Follow the [evaluation-only restrictions](README.md). Keep identifiers,
   raw answers, credentials, populated examples and reports out of version control.
+
+## Planned comparison with and without assistance
+
+The [upstream runner](https://github.com/column-tax/tax-calc-bench/blob/d838560c5a02038fa0628b6dbec1e5a7e827dbb9/tax_calc_bench/tax_return_generator.py)
+uses Google Interactions with explicit reasoning effort and a 131,072-token
+long-decode budget for no-tool Carbon. Its optional web search changes evidence
+access. Treat those as external comparisons. For the TaxFront experiment, keep
+Genkit, model version, reasoning setting, inputs, final format and grader fixed.
+
+For each case and repetition, freeze one standalone draft in memory. Score it
+unchanged as the control. Fork these conditions before revealing any grades.
+
+| Condition | Extra work after the shared draft | Question |
+| --- | --- | --- |
+| A. Standalone | None | How accurate is one attempt? |
+| B. Self-review | Critique the draft using the original inputs, then reconcile | Does extra inference help? |
+| C. Independent review | Compute a second return from the original inputs in isolation, then reconcile | Does independence help beyond self-review? |
+| D. Calculation tools | Repeat C with year-specific deterministic tools available to the verifier | What do the tools add? |
+
+Use the same reconciliation procedure in B through D and equal model-call
+and token limits for B and C. Report actual consumption including the shared
+draft in each condition. Keep web search off. Freeze final answers before
+scoring. Never send XML, grader feedback or attribution to any solver. Previous
+redacted reports cannot reconstruct a draft for this paired experiment.
+
+Start with the ten federal cases. Repeat each case three times and report
+mean single-attempt strict success per case, then average over cases. Show
+the paired corrections and regressions, within-$5 results, exact line matches,
+fallback-zero matches, latency and estimated cost. Report missing trials and
+unsupported tool coverage. Treat the ten cases as the independent units.

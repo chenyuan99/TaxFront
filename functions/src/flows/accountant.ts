@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
 import type { Firestore } from "firebase-admin/firestore";
-import { getAI } from "../ai";
+import { getAI, TAX_AGENT_MODEL } from "../ai";
 import { getDocumentTools } from "../tools/documentTools";
 import { getTaxCalcTools } from "../tools/taxCalc";
 import { getAccountantTools } from "../tools/accountantTools";
 import { loadPrompt } from "../prompts";
-
-const ACCOUNTANT_MODEL = "googleai/gemini-2.5-flash";
 
 export interface AccountantInput {
   userId: string;
@@ -34,7 +32,7 @@ export async function runAccountantAgent(db: Firestore, input: AccountantInput):
   const prompt = userContext + (task ?? defaultTask);
 
   const { text } = await ai.generate({
-    model: ACCOUNTANT_MODEL,
+    model: TAX_AGENT_MODEL,
     system: loadPrompt("accountant"),
     prompt,
     context: { auth: { uid: userId } },
@@ -92,7 +90,7 @@ export function buildAccountantBaseline(template: string, input: AccountantBasel
   const attachments = pdfs.map(p => ({
     media: { contentType: "application/pdf", url: `data:application/pdf;base64,${p.base64}` },
   }));
-  return { model: ACCOUNTANT_MODEL, prompt: [{ text }, ...attachments] };
+  return { model: TAX_AGENT_MODEL, prompt: [{ text }, ...attachments] };
 }
 
 export async function runAccountantBaseline(request: ReturnType<typeof buildAccountantBaseline>) {

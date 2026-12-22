@@ -2,13 +2,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Firestore } from "firebase-admin/firestore";
 import { beforeEach, expect, it, vi } from "vitest";
+import { runAuditorAgent } from "../src/flows/auditor";
 import { readAgentInput } from "../src/agentInput";
 import {
   ACCOUNTANT_BASELINE, buildAccountantBaseline, runAccountantAgent, runAccountantBaseline,
 } from "../src/flows/accountant";
 
 const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
-vi.mock("../src/ai", () => ({
+vi.mock("../src/ai", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/ai")>(),
   getAI: () => ({ generate, defineTool: (_config: unknown, handler: unknown) => handler }),
 }));
 vi.mock("../src/prompts", () => ({ loadPrompt: (name: string) => "live-" + name }));
@@ -26,7 +28,7 @@ it("uses the pinned federal template, exact questionnaire and matching PDF order
   const request = buildAccountantBaseline(template, input);
   expect(generate).not.toHaveBeenCalled();
   expect(request).toEqual({
-    model: "googleai/gemini-2.5-flash",
+    model: "googleai/gemini-4-carbon",
     prompt: [
       { text: template.replace("{{PDF_FILENAME}}", "1040.pdf\n- w2.pdf")
         .replace("{{REMAINING_DATA_JSON}}", () => input.remainingDataJson) },
@@ -54,6 +56,7 @@ it("keeps a benchmark flag out of authenticated preparation requests", async () 
   expect(caller).not.toHaveProperty("baseline");
   await runAccountantAgent({} as Firestore, caller);
   expect(generate).toHaveBeenCalledWith(expect.objectContaining({
+    model: "googleai/gemini-4-carbon",
     context: { auth: { uid: "u" } },
     system: "live-accountant",
     prompt: expect.stringContaining("Filing status: joint"),
@@ -74,4 +77,22 @@ it("only forwards generation time, model version and token counters with the ans
     usage: { inputTokens: 20, outputTokens: 4, thoughtsTokens: 3, cachedContentTokens: null, totalTokens: 27 },
   });
   expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+});
+
+it("runs the authenticated Auditor with Carbon and its existing tools", async () => {
+  const db = {
+    collection: () => ({
+      where: () => ({ get: async () => ({ docs: [] }) }),
+      doc: () => ({ get: async () => ({ data: () => undefined }) }),
+    }),
+  } as unknown as Firestore;
+  const input = readAgentInput({ userId: "u", model: "untrusted" }, "auditor");
+  await runAuditorAgent(db, input);
+  expect(generate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    model: "googleai/gemini-4-carbon",
+    context: { auth: { uid: "u" } },
+    system: "live-auditor",
+    tools: expect.arrayContaining([expect.any(Function)]),
+    maxTurns: 5,
+  }));
 });
