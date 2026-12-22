@@ -29,7 +29,7 @@ class PairedTest(unittest.TestCase):
         self.invoke = self.enterContext(patch.object(paired, "invoke"))
 
     def run_trial(self, repeats=1):
-        report = paired.run(self.inputs, self.expected, True, repeats)
+        report = paired.run(self.inputs, self.expected, True, repeats, optional_tools=True)
         self.assertNotIn("sensitive notes", json.dumps(report))
         return report
 
@@ -37,6 +37,8 @@ class PairedTest(unittest.TestCase):
         self.invoke.side_effect = [generated(v) for v in (1, 2, 0, 3, 4, 5, 0)]
         report = self.run_trial()
         self.assertTrue(report["complete"])
+        self.assertEqual(report["calculatorProtocol"], "optional-v1")
+        self.assertEqual(report["verification"]["attempted"], 0)
         calls = self.invoke.call_args_list
         self.assertEqual([c.args[1] for c in calls],
                          ["draft", "self", "manager", "independent", "manager", "assisted", "manager"])
@@ -106,3 +108,55 @@ class PairedTest(unittest.TestCase):
         self.assertEqual(effects["draftToReview"]["fixedReturns"], 1)
         self.assertEqual(effects["reviewToManager"]["pairs"], 0)
         self.assertEqual(report["paired"]["AB"]["pairs"], 0)
+
+    def test_required_checks_reach_only_d_manager_and_keep_amounts_out_of_reports(self):
+        questionnaire = {"input": {"return_data": {"irs1040": {"filing_status": {"value": "married_jointly"}}}}}
+        for codex in (True, False):
+            with self.subTest(codex=codex), patch("verification.calculate", return_value=(31499, 9101)) as calc:
+                self.invoke.reset_mock()
+                source = {"remainingDataJson": json.dumps(questionnaire)}
+                self.inputs["demo"] = {"source": source, "documents": []} if codex else source
+                self.invoke.side_effect = lambda *_args, **_kwargs: generated(0)
+                report = paired.run(self.inputs, self.expected, True, 1)
+                self.assertTrue(report["complete"])
+                self.assertEqual(report["calculatorProtocol"], "required-v2")
+                self.assertEqual(report["verification"]["completed"], 1)
+                self.assertEqual(report["verification"]["ordinaryDifferences"], 1)
+                self.assertEqual(report["experimentUsage"]["toolCalls"], {})
+                self.assertEqual(report["experimentUsage"]["observedModelTurns"], 7)
+                calc.assert_called_once_with("married_filing_jointly", 0)
+                calls = self.invoke.call_args_list
+                self.assertEqual([i for i, c in enumerate(calls) if "verification" in c.kwargs], [6])
+                evidence = calls[6].kwargs["verification"]
+                self.assertEqual(evidence["baseDeduction"], 31499)
+                self.assertEqual(evidence["ordinaryTax"], 9101)
+                self.assertFalse(evidence["baseMatches"])
+                self.assertNotIn("baseDeduction", json.dumps(report))
+                self.assertNotIn("ordinaryTax", json.dumps(report))
+                self.assertNotIn("sensitive notes", json.dumps(report))
+
+    def test_failed_verification_blocks_only_d_and_retains_raw_review_score(self):
+        self.invoke.side_effect = lambda *_args, **_kwargs: generated(0)
+        self.inputs["demo"]["remainingDataJson"] = json.dumps({
+            "input": {"return_data": {"irs1040": {"filing_status": {"value": "single"}}}}})
+        with patch("verification.calculate", side_effect=OSError("sensitive details")):
+            report = paired.run(self.inputs, self.expected, True, 1)
+        trial = report["trials"][0]
+        self.assertFalse(report["complete"])
+        self.assertEqual(trial["unavailable"], ["D"])
+        self.assertTrue(trial["reviews"]["D"]["strict"])
+        self.assertEqual(trial["stages"]["D"]["failure"], "verification_calculator_error")
+        self.assertNotIn("D-manager", trial["stages"])
+        self.assertEqual(self.invoke.call_count, 6)
+        self.assertEqual(report["paired"]["CD"]["pairs"], 0)
+        self.assertEqual(report["verification"]["completed"], 0)
+        self.assertNotIn("sensitive", json.dumps(report))
+
+    def test_unrecognized_status_does_not_discard_later_arms(self):
+        self.invoke.side_effect = lambda *_args, **_kwargs: generated(0)
+        with patch("verification.calculate") as calc:
+            stages, answers = paired.generate_trial(self.inputs["demo"], True, "DBC")
+        calc.assert_not_called()
+        self.assertEqual(stages["D"]["verification"]["status"], "invalid_input")
+        self.assertNotIn("D-manager", stages)
+        self.assertEqual(set(answers).intersection("ABCD"), set("ABC"))

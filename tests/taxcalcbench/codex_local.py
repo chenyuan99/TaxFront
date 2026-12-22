@@ -159,7 +159,8 @@ def evaluate(inputs, expected, args, version):
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     path = bench.ROOT / "results" / f"paired-{mode}-{stamp}.json"
     path.parent.mkdir(exist_ok=True)
-    metadata = {"mode": mode, "requestedModel": args.model, "cliVersion": version,
+    metadata = {"calculatorProtocol": paired.calculator_protocol(args.optional_tools),
+                "mode": mode, "requestedModel": args.model, "cliVersion": version,
                 "inputFormat": "pdftotext-layout", "usdPerMillionTokensByModel": {},
                 "evaluation_only": (bench.ROOT / "prompts/CANARY.txt").read_text()}
 
@@ -167,7 +168,7 @@ def evaluate(inputs, expected, args, version):
         paired.save(path, {**metadata, "complete": False, "trials": list(completed.values())})
 
     stage = partial(invoke, backend=args.backend, model=args.model)
-    report = paired.run(inputs, expected, True, args.repeats, checkpoint, stage)
+    report = paired.run(inputs, expected, True, args.repeats, checkpoint, stage, optional_tools=args.optional_tools)
     report.update(metadata)
     for name in ("codex_local.py", "tax-mcp.cjs"):
         report["harnessSha256"][name] = sha256((bench.ROOT / name).read_bytes()).hexdigest()
@@ -181,6 +182,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("ollama", "chatgpt"), required=True)
     parser.add_argument("--model", help="Exact installed Ollama tag or optional Codex model")
+    parser.add_argument("--optional-tools", action="store_true", help="Replay the access-only D protocol")
     parser.add_argument("--run", action="store_true", help="Generate answers. ChatGPT sends data to OpenAI.")
     parser.add_argument("--fetch", action="store_true", help="Download pinned public fixtures")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=1)

@@ -139,7 +139,7 @@ unchanged as the control. Fork these conditions before revealing any grades.
 | A. Standalone | None | How accurate is one attempt? |
 | B. Self-review | Recompute with access to the draft, then reconcile | Does extra inference help? |
 | C. Independent review | Compute a second return from the original inputs in isolation, then reconcile | Does independence help beyond self-review? |
-| D. Calculation tools | Repeat C with year-specific deterministic tools available to the verifier | What do the tools add? |
+| D. Checked review | Repeat C with tool access and supply two mandatory local checks to the Manager | Does calculator evidence improve the final return? |
 
 Use the same reconciliation procedure in B through D and equal model-call
 and token limits for B and C. Report actual consumption including the shared
@@ -153,6 +153,36 @@ the paired corrections and regressions, within-$5 results, exact line matches,
 fallback-zero matches, latency and estimated cost. Report missing trials and
 unsupported tool coverage. Treat the ten cases as the independent units.
 
+### Required checks in strategy D
+
+Both runners default to `required-v2`. After D produces its independent
+proposal, the harness runs the TY25 Rust/WASM calculators locally, even if
+the reviewer chose no tools. It reads filing status from the pinned
+questionnaire. It compares the base standard deduction with line 12e and
+ordinary rate-schedule tax on line 15 with line 16. It rounds the estimates
+to whole dollars and sends them with agreement flags only to D's Manager.
+Neither the shared draft nor the reference XML enters these calculations.
+
+A difference calls for review. Itemization, eligibility, age, blindness,
+the IRS Tax Table and special rates can all explain differences. No amount
+is overwritten. Self-employment remains optional because the proposal
+does not reliably identify each person's covered wages and net profit.
+
+The three lines must each contain one explicit nonnegative whole-dollar
+amount. Ambiguity, missing inputs, unknown status or failed calculations
+skip D's Manager and mark the experiment incomplete. The grader keeps the
+review score and all other arms. The grader's zero fallback never supplies
+a calculator input.
+
+Read `calculatorProtocol` before comparing runs. Use `verification.completed`
+for proposals checked by both calculators and `verification.outcomes` for
+failure counts. The per-trial D stage records agreement and elapsed time
+without dollar values. Verification time is included in D's latency.
+`toolCalls` counts calls initiated by the model separately. Adding
+`--optional-tools` to either runner reproduces the access-only protocol
+(`optional-v1`). Historical reports without this field used optional tools.
+Keep those experiments separate.
+
 ### Protocol and reporting
 
 - In each trial a fresh Node process handles each stage. B and C share
@@ -161,14 +191,16 @@ unsupported tool coverage. Treat the ten cases as the independent units.
   token consumption may differ. D receives the C prompt plus TY25 base
   standard deduction, ordinary rate-schedule and ordinary self-employment
   tools. These are scoped estimates. No tool supplies a complete return.
-  D allows two extra tool rounds. CD measures the effect of access including
-  that extra budget. Report actual tool use even when it is zero.
+  Genkit allows D two extra tool rounds. CD includes tool access, any
+  extra tool turns and, in required mode, the calculator evidence in
+  reconciliation. Report actual tool use even when it is zero.
 - The Manager gets the evidence and two unlabeled-by-strategy proposals.
-  It resolves disagreements using the same instructions in each condition.
+  All arms use the same reconciliation instructions. Only required D adds
+  the comparison results and their limits.
   Review order rotates across cases and repetitions. Each group is frozen
   before grading. Keep report artifacts private and evaluation-only.
 - In `results/paired-live-*.json`, BC is the primary contrast (C minus B).
-  Use AB for extra review, AC for the full change and CD for tool access.
+  Use AB for extra review, AC for the full change and CD for the calculator intervention.
   `strictDeltaPerPlanned` averages within each case, then across cases.
   Missing outputs are unsuccessful for this measure. Corrections and
   regressions use only completed pairs. Line, fallback and attribution

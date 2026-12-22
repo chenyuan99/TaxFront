@@ -57,3 +57,19 @@ test("distinguish exhausted tokens from empty responses without leaking provider
   assert.equal(empty.failure, "empty_response");
   assert.equal(globalThis.fetch.mock.callCount(), 2);
 });
+
+test("the mandatory comparison runs both TY25 calculators and reaches only reconciliation", async () => {
+  const { calculateChecks } = require("./paired.cjs");
+  const input = { filingStatus: "single", taxableIncome: 100000 };
+  const verification = await calculateChecks(input);
+  assert.deepEqual(verification, { taxYear: 2025, base: 15750, estimate: 16914 });
+  await assert.rejects(calculateChecks({ ...input, taxableIncome: -1 }));
+  await assert.rejects(calculateChecks({ ...input, filingStatus: "unknown" }));
+  for (const stage of ["draft", "self", "independent", "assisted"]) {
+    assert.deepEqual(buildStage({ source, stage, draft, review, verification }), request(stage));
+  }
+  const manager = buildStage({ source, stage: "manager", draft, review, verification });
+  assert.deepEqual(manager.prompt.slice(0, -2), request("manager").prompt);
+  assert.match(manager.prompt.at(-2).text, /Never substitute/);
+  assert.deepEqual(JSON.parse(manager.prompt.at(-1).text), verification);
+});
