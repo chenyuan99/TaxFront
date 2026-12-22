@@ -17,3 +17,9 @@ an independent check of the tool loop used by the dashboard.
 
 Only benchmark code and its workflow change. Keep dashboard deployment
 separate until the tool integration has been verified.
+
+## Recovery after an interrupted run
+
+Support an explicit first case for running an unscored suffix. Keep all
+successful trials if a provider request fails, identify unscored trials
+without provider payloads and signal incomplete results to CI.

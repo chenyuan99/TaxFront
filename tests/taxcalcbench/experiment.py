@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 from statistics import median
+import subprocess
 from tempfile import TemporaryDirectory
 
 import inspect_ai
@@ -70,7 +71,16 @@ def generate(case, payload, args):
     return bench.run(case, payload, args.live)
 
 
-def control_task(inputs, expected, args, completed):
+def failure_category(error):
+    if isinstance(error, subprocess.TimeoutExpired):
+        return "timeout"
+    if isinstance(error, subprocess.CalledProcessError):
+        return {20: "empty_response", 21: "rate_limit", 22: "provider_error",
+                23: "request_rejected"}.get(error.returncode, "runner_error")
+    return "generation_error"
+
+
+def control_task(inputs, expected, args, completed, failures):
     # Only case/repetition identifiers enter Inspect state. Raw responses stay
     # in memory between solver and scorer, never in logs or sample metadata.
     pending = {}
@@ -82,7 +92,13 @@ def control_task(inputs, expected, args, completed):
     def accountant_control():
         async def solve(state, _generate):
             case = state.input
-            run = await asyncio.to_thread(generate, case, inputs[case], args)
+            try:
+                run = await asyncio.to_thread(generate, case, inputs[case], args)
+            except Exception as error:
+                category = failure_category(error)
+                failures[(case, state.metadata["repeat"])] = category
+                print(f"{state.sample_id} failed ({category})", flush=True)
+                raise RuntimeError(category) from None
             run["repeat"] = state.metadata["repeat"]
             if scored:
                 pending[state.sample_id] = run
@@ -108,7 +124,13 @@ def control_task(inputs, expected, args, completed):
                            scorer=strict_return() if scored else None)
 
 
-def write_report(args, completed, planned, success):
+def write_report(args, completed, cases, failures, success):
+    planned = len(cases) * args.repeats
+    scored = {(run["case"], run["repeat"]) for run in completed}
+    missing = [{"case": case, "repeat": repeat,
+                "reason": failures.get((case, repeat), "unscored")}
+               for repeat in range(1, args.repeats + 1) for case in cases
+               if (case, repeat) not in scored]
     mode = "live" if args.live else "replay"
     summary = bench.summarize(completed)
     report = {
@@ -117,12 +139,12 @@ def write_report(args, completed, planned, success):
         "inspectVersion": inspect_ai.__version__, "attribution_version": 1,
         "baseline": "ty25-us", "mode": mode, "arm": "standalone" if args.live else "external",
         "maxConcurrentCases": args.concurrency,
-        "plannedTrials": planned, "complete": success, "repeats": args.repeats,
+        "unscoredTrials": missing, "plannedTrials": planned, "complete": success, "repeats": args.repeats,
         "summary": summary, "runs": completed,
     }
     if args.live:
         report["usdPerMillionTokensByModel"] = PRICES
-        summary["measurements"] = measures(completed)
+        summary["measurements"] = measures(completed) if completed else None
     folder = bench.ROOT / "results"
     folder.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -134,31 +156,36 @@ def write_report(args, completed, planned, success):
 
 def execute(args):
     cases = [args.case] if args.case else bench.CASES
+    if args.from_case:
+        cases = bench.CASES[bench.CASES.index(args.from_case):]
     payloads, expected = bench.preflight(cases, args.fetch)
     completed = []
+    failures = {}
     planned = len(cases) * args.repeats
-    task = control_task(dict(zip(cases, payloads, strict=True)), expected, args, completed)
+    task = control_task(dict(zip(cases, payloads, strict=True)), expected, args, completed, failures)
     success = False
     try:
         # Genkit owns inference. Disable Inspect's model, retries and sample logs.
         with TemporaryDirectory() as logs:
             result, = inspect_ai.eval(task, model="none/none", max_samples=args.concurrency, display="none",
-                                      fail_on_error=True, retry_on_error=0, log_dir=logs,
+                                      fail_on_error=not args.live, retry_on_error=0, log_dir=logs,
                                       log_samples=False, log_model_api=False, log_images=False)
         success = result.status == "success" and len(completed) == planned
         if not success:
             raise RuntimeError("Experiment incomplete. Check inputs and provider access.")
     finally:
-        if completed and (args.live or args.replay):
+        if args.live or (completed and args.replay):
             completed.sort(key=lambda r: (r["repeat"], r["case"]))
-            write_report(args, completed, planned, success)
+            write_report(args, completed, cases, failures, success)
     if not args.live and not args.replay:
         print(f"Dry run | {completed[0]['model']} | {planned} requests | {sum(r['pdfs'] for r in completed)} PDFs | no scores")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", choices=bench.CASES, help="Default is all ten cases")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--from-case", choices=bench.CASES, help="Run this case and every subsequent case")
+    selection.add_argument("--case", choices=bench.CASES, help="Default is all ten cases")
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--concurrency", type=int, choices=(1, 2, 3), default=1,

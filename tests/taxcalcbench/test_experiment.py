@@ -1,6 +1,7 @@
 import argparse
 from importlib.util import find_spec
 import json
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -27,7 +28,7 @@ class ExperimentTest(unittest.TestCase):
         (self.root / "prompts/CANARY.txt").write_text("evaluation only")
         self.enterContext(patch.object(bench, "ROOT", self.root))
         self.case = bench.CASES[0]
-        self.args = argparse.Namespace(case=self.case, fetch=False, live=True, concurrency=1, repeats=2, replay=None)
+        self.args = argparse.Namespace(case=self.case, from_case=None, fetch=False, live=True, concurrency=1, repeats=2, replay=None)
         self.text = "\n".join(f"{label} | sensitive notes | 0" for label in bench.FIELDS)
         data = ([{"pdfs": []}], {self.case: dict.fromkeys(bench.FIELDS, 0)})
         self.preflight = self.enterContext(patch.object(bench, "preflight", return_value=data))
@@ -79,6 +80,39 @@ class ExperimentTest(unittest.TestCase):
         self.assertFalse(report["complete"])
         self.assertEqual((report["plannedTrials"], report["summary"]["returns"]), (2, 1))
         self.assertEqual(self.run.call_count, 2)
+
+    def test_resume_suffix_continues_past_a_failed_request(self):
+        self.args.case = None
+        self.args.from_case = "ty25-us-003"
+        self.args.repeats = 1
+        cases = bench.CASES[2:]
+        self.preflight.return_value = ([{} for _ in cases],
+                                       {case: dict.fromkeys(bench.FIELDS, 0) for case in cases})
+
+        def attempt(case, _payload, _live):
+            if case == cases[1]:
+                raise subprocess.CalledProcessError(20, "sensitive notes")
+            return {**measured(), "case": case, "text": self.text}
+
+        self.run.side_effect = attempt
+        with self.assertRaisesRegex(RuntimeError, "incomplete"):
+            experiment.execute(self.args)
+        self.preflight.assert_called_once_with(cases, False)
+        self.assertCountEqual([call.args[0] for call in self.run.call_args_list], cases)
+        report = self.report()
+        self.assertFalse(report["complete"])
+        self.assertEqual(report["unscoredTrials"], [
+            {"case": cases[1], "repeat": 1, "reason": "empty_response"}])
+        self.assertEqual((report["plannedTrials"], report["summary"]["returns"]), (8, 7))
+
+    def test_all_failed_trials_have_no_accuracy_or_cost_measurements(self):
+        self.run.side_effect = subprocess.TimeoutExpired("sensitive notes", 1)
+        with self.assertRaisesRegex(RuntimeError, "incomplete"):
+            experiment.execute(self.args)
+        report = self.report()
+        self.assertEqual(report["runs"], [])
+        self.assertIsNone(report["summary"]["measurements"])
+        self.assertEqual([t["reason"] for t in report["unscoredTrials"]], ["timeout"] * 2)
 
     def test_preflight_failure_stops_before_generation(self):
         self.preflight.side_effect = ValueError("Checksum mismatch")
