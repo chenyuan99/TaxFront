@@ -46,8 +46,9 @@ class PracticeTest(unittest.TestCase):
         (see.CACHE / "part-3.html").write_text(page().replace("Alpha", "Other"))
         with self.assertRaisesRegex(ValueError, "changed"):
             see.prepare(see.PARTS)
+        malformed = page().replace("A. Alpha", "")
         with self.assertRaisesRegex(ValueError, "Malformed"):
-            see.parse(page().replace("A. Alpha", ""))
+            see.parse(malformed)
         self.generate.assert_not_called()
 
     def test_selection_and_live_telemetry_exclude_private_fields(self):
