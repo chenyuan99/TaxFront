@@ -43,11 +43,12 @@ def invoke(source, stage, live, **proposals):
         return {"failure": failure_category(error), "turns": [], "calls": []}
 
 
-def generate_trial(source, live, order):
+def generate_trial(source, live, order, invoke_stage=None):
+    stage_call = invoke_stage or invoke
     stages, answers = {}, {}
 
     def request(slot, stage, **proposals):
-        result = invoke(source, stage, live, **proposals)
+        result = stage_call(source, stage, live, **proposals)
         text = result.pop("text", None)
         stages[slot] = result
         if not text or not text.strip():
@@ -64,6 +65,7 @@ def generate_trial(source, live, order):
             context = {"draft": draft} if arm == "B" else {}
             review = request(arm, REVIEWS[arm], **context)
             if review:
+                answers[arm + "-review"] = review
                 final = request(arm + "-manager", "manager", draft=draft, review=review)
                 if final:
                     answers[arm] = final
@@ -73,29 +75,30 @@ def generate_trial(source, live, order):
 def score_trial(case, repeat, stages, answers, expected):
     # Called only after every proposed answer is frozen. No amounts or
     # proposals are returned by the scorer.
-    scores = {}
+    scores, reviews = {}, {}
     for arm, answer in answers.items():
         scored = bench.analyze(answer, expected)
         scored["strict"] = all(row["exact"] for row in scored["lines"])
-        scores[arm] = scored
-    return {"case": case, "repeat": repeat, "stages": stages, "scores": scores,
+        if arm.endswith("-review"):
+            reviews[arm.removesuffix("-review")] = scored
+        else:
+            scores[arm] = scored
+    return {"case": case, "repeat": repeat, "stages": stages, "scores": scores, "reviews": reviews,
             "unavailable": [arm for arm in ARMS if arm not in scores]}
 
 
-def comparison(trials, pair):
+def comparison(trials, pair, sources=("scores", "scores")):
     before, after = pair
     changes = Counter()
     case_deltas = {}
     for trial in trials:
-        scores = trial["scores"]
-        a = int(scores.get(before, {}).get("strict", False))
-        b = int(scores.get(after, {}).get("strict", False))
+        left = trial[sources[0]].get(before)
+        right = trial[sources[1]].get(after)
+        a = int(bool(left and left["strict"]))
+        b = int(bool(right and right["strict"]))
         case_deltas.setdefault(trial["case"], []).append(b - a)
-    for trial in trials:
-        scores = trial["scores"]
-        if before not in scores or after not in scores:
+        if left is None or right is None:
             continue
-        left, right = scores[before], scores[after]
         changes["pairs"] += 1
         changes["fixedReturns"] += int(not left["strict"] and right["strict"])
         changes["brokenReturns"] += int(left["strict"] and not right["strict"])
@@ -162,11 +165,15 @@ def make_report(trials, live, repeats):
         "experimentUsage": usage([s for t in trials for s in t["stages"].values()], live),
         "byArm": {a: arm_summary(trials, a, live) for a in ARMS},
         "paired": {pair: comparison(trials, pair) for pair in COMPARISONS},
+        "reviewEffects": {arm: {
+            "draftToReview": comparison(trials, ("A", arm), ("scores", "reviews")),
+            "reviewToManager": comparison(trials, (arm, arm), ("reviews", "scores")),
+        } for arm in REVIEWS},
         "trials": trials,
     }
 
 
-def paired_task(inputs, expected, live, repeats, completed, checkpoint):
+def paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_stage):
     pending = {}
     samples = [Sample(id=f"{case}/{r}", input=case, metadata={"repeat": r})
                for r in range(1, repeats + 1) for case in inputs]
@@ -178,7 +185,7 @@ def paired_task(inputs, expected, live, repeats, completed, checkpoint):
             offset = (list(inputs).index(state.input) + state.metadata["repeat"] - 1) % len(REVIEWS)
             order = list(REVIEWS)
             pending[state.sample_id] = await asyncio.to_thread(
-                generate_trial, inputs[state.input], live, order[offset:] + order[:offset])
+                generate_trial, inputs[state.input], live, order[offset:] + order[:offset], invoke_stage)
             return state
         return solve
 
@@ -190,16 +197,16 @@ def paired_task(inputs, expected, live, repeats, completed, checkpoint):
             completed[state.sample_id] = trial
             if checkpoint:
                 checkpoint(completed)
-                print(f"{state.sample_id} frozen, {len(answers)}/4 answers", flush=True)
+                print(f"{state.sample_id} frozen, {len(trial["scores"])}/4 answers", flush=True)
             return Score(value={arm: int(trial["scores"].get(arm, {}).get("strict", False)) for arm in ARMS})
         return score
 
     return inspect_ai.Task(name="paired-ty25", dataset=samples, solver=solve_case(), scorer=grade_case())
 
 
-def run(inputs, expected, live, repeats, checkpoint=None):
+def run(inputs, expected, live, repeats, checkpoint=None, invoke_stage=None):
     completed = {}
-    task = paired_task(inputs, expected, live, repeats, completed, checkpoint)
+    task = paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_stage)
     with TemporaryDirectory() as logs:
         result, = inspect_ai.eval(task, model="none/none", display="none", max_samples=1,
                                   log_dir=logs, log_samples=False, log_model_api=False,

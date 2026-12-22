@@ -87,3 +87,22 @@ class PairedTest(unittest.TestCase):
         self.assertEqual(report["paired"]["BC"]["pairs"], 3)
         self.assertEqual(report["uniqueCases"], 1)
         self.assertEqual([t["repeat"] for t in report["trials"]], [1, 2, 3])
+
+    def test_review_and_manager_can_undo_each_other(self):
+        self.invoke.side_effect = [generated(v) for v in (0, 1, 0, 0, 1, 0, 0)]
+        report = self.run_trial()
+        effects = report["reviewEffects"]
+        self.assertEqual(effects["B"]["draftToReview"]["brokenReturns"], 1)
+        self.assertEqual(effects["B"]["reviewToManager"]["fixedReturns"], 1)
+        self.assertEqual(effects["C"]["reviewToManager"]["brokenReturns"], 1)
+        self.assertEqual(report["paired"]["AB"]["brokenReturns"], 0)
+        self.assertEqual(self.invoke.call_count, 7)
+
+    def test_manager_failure_preserves_the_review(self):
+        failure = {"failure": "empty_response", "turns": [], "calls": []}
+        self.invoke.side_effect = [generated(1), generated(0), failure] + [generated(0) for _ in range(4)]
+        report = self.run_trial()
+        effects = report["reviewEffects"]["B"]
+        self.assertEqual(effects["draftToReview"]["fixedReturns"], 1)
+        self.assertEqual(effects["reviewToManager"]["pairs"], 0)
+        self.assertEqual(report["paired"]["AB"]["pairs"], 0)

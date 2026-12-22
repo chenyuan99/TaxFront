@@ -43,7 +43,7 @@ function taxTools(ai, calls) {
     name, description, inputSchema: z.object(fields).strict(), outputSchema: z.unknown(),
   }, async input => {
     const call = { name, ok: false };
-    calls.push(call);
+    calls?.push(call);
     try {
       const result = calculate(await getTaxCore(), input);
       call.ok = true;
@@ -125,6 +125,11 @@ async function runStage(input) {
 async function main() {
   const mode = process.argv[2];
   const input = JSON.parse(readFileSync(0, "utf8"));
+  if (mode === "--render-text") {
+    const { prompt } = buildStage(input);
+    process.stdout.write(JSON.stringify(prompt.filter(p => p.text).map(p => p.text)));
+    return;
+  }
   if (mode === "--demo") {
     require("./paired-demo.cjs").install(input.stage);
   } else if (mode === "--live") {

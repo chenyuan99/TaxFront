@@ -185,3 +185,20 @@ unsupported tool coverage. Treat the ten cases as the independent units.
   performs no automatic retries and exits unsuccessfully for incomplete runs.
   A checkpoint left by interruption lacks the final aggregates. Inspect its
   IDs before authorizing any additional generation.
+
+### Does self-review itself help?
+
+B includes both review and reconciliation. To isolate review, use
+`reviewEffects.B.draftToReview`. Compare the number of wrong returns fixed
+with the number of correct returns broken. Also check line changes and
+fallback-zero matches. A revision can repair a line without fixing the return.
+Use `reviewEffects.B.reviewToManager` to attribute any further changes.
+These diagnostics use the same generations and the same deferred grading.
+If the Manager fails, the review remains scorable. Check completed pairs
+before interpreting differences. C and D have the same diagnostics.
+
+B is a fresh session using the same model with the draft visible. C hides
+the draft. Both can repeat the same reasoning errors. A positive BC result
+would support hiding the draft under this protocol. Ten cases are a pilot.
+
+For user-run Codex with local tools, see [Codex setup](CODEX.md).
