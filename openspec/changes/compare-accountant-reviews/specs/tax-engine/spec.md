@@ -40,3 +40,18 @@ independent review and independent review with year-specific calculation tools.
 - **WHEN** a reviewer generates a proposal
 - **THEN** after freezing the group, compare the proposal to the draft and to its own Manager output separately, even if reconciliation failed
 - **AND** keep raw proposals in memory only and require no extra inference
+
+#### Scenario: Verify the assisted proposal before reconciliation
+- **WHEN** strategy D produces a proposal in the default paired experiment
+- **THEN** the harness SHALL use the questionnaire filing status and the proposal's numeric lines 12e, 15 and 16 to compare the TY25 base standard deduction and ordinary rate schedule with the proposal
+- **AND** supply the estimates and their limits only to D's Manager, leaving both proposals intact and using no answers from the grader
+- **AND** log completion, elapsed time and agreement separately from voluntary calls without writing amounts or model text
+
+#### Scenario: Reject a missing check
+- **WHEN** required inputs are ambiguous or either local calculation fails
+- **THEN** skip D's Manager, mark D unavailable and preserve all other results and the pre-reconciliation proposal score
+- **AND** never substitute zero, silently downgrade to optional tools or retry inference
+
+#### Scenario: Reproduce the access-only control
+- **WHEN** the operator explicitly selects optional tools
+- **THEN** preserve the previous prompts and label this protocol separately in reports and checkpoints

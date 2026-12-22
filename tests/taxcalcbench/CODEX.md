@@ -33,6 +33,12 @@ registration is necessary. Shell tools and web search are disabled. A model
 can make multiple calls within one CLI turn. Use --all instead of --case
 for ten returns and --repeats 3 for three trials per case.
 
+D also requires [two local calculator checks](EXPERIMENT.md#required-checks-in-strategy-d)
+before its Manager runs. Only D's Manager receives these checks, which are
+independent of voluntary MCP calls. The ChatGPT backend sends this evidence
+to OpenAI. Use `--optional-tools` to reproduce the earlier access-only
+experiment. Check `calculatorProtocol` and `verification` in the report.
+
 Inspect the ignored results/paired-codex-*.json reports. Counts represent CLI
 turns, latency includes startup and API prices are unknown. The model name
 is the requested selection. The CLI may choose its default if omitted.

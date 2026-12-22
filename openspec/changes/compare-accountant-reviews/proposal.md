@@ -26,3 +26,10 @@ to the assisted reviewer only during the controlled comparison. The CLI uses
 layout-preserving PDF text. Record it as a separate experiment.
 
 Grade reviewer proposals separately so Manager changes cannot be mistaken for self-corrections. Reuse the same generations.
+
+## Mandatory calculator checks
+
+The first Codex comparison recorded no voluntary calculator calls. Require
+the harness to check D's second proposal locally before reconciliation.
+Keep the earlier access-only protocol available for replication. Distinguish
+the evidence supplied by the harness from voluntary model tool use.

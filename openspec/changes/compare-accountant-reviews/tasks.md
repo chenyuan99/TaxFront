@@ -5,3 +5,8 @@
 - [x] 1.4 Document reproduction and validate OpenSpec.
 - [x] 1.5 Exercise the Codex CLI and local MCP calculators without a billable provider.
 - [x] 1.6 Separate reviewer corrections from Manager corrections and regressions.
+
+## 2. Required calculator evidence
+- [x] 2.1 Run two local TY25 comparisons before D reconciliation and fail closed.
+- [x] 2.2 Separate automated checks from voluntary calls in redacted results and retain optional mode.
+- [x] 2.3 Exercise success, malformed input, failed calculation and control isolation offline. Document the protocol.

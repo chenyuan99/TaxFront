@@ -17,6 +17,7 @@ from inspect_ai.scorer import Score, mean, scorer
 from inspect_ai.solver import solver
 
 import accountant as bench
+from verification import verify
 from experiment import PRICES, estimate_usd, failure_category
 
 REVIEWS = {"B": "self", "C": "independent", "D": "assisted"}
@@ -43,7 +44,7 @@ def invoke(source, stage, live, **proposals):
         return {"failure": failure_category(error), "turns": [], "calls": []}
 
 
-def generate_trial(source, live, order, invoke_stage=None):
+def generate_trial(source, live, order, invoke_stage=None, *, optional_tools=False):
     stage_call = invoke_stage or invoke
     stages, answers = {}, {}
 
@@ -64,11 +65,18 @@ def generate_trial(source, live, order, invoke_stage=None):
             # Never supply a draft, another review or scores to C or D.
             context = {"draft": draft} if arm == "B" else {}
             review = request(arm, REVIEWS[arm], **context)
-            if review:
-                answers[arm + "-review"] = review
-                final = request(arm + "-manager", "manager", draft=draft, review=review)
-                if final:
-                    answers[arm] = final
+            if not review:
+                continue
+            answers[arm + "-review"] = review
+            proposals = {"draft": draft, "review": review}
+            if arm == "D" and not optional_tools:
+                evidence = verify(source, review, stages[arm])
+                if evidence is None:
+                    continue
+                proposals["verification"] = evidence
+            final = request(arm + "-manager", "manager", **proposals)
+            if final:
+                answers[arm] = final
     return stages, answers
 
 
@@ -151,14 +159,31 @@ def arm_summary(trials, arm, live):
     return summary
 
 
-def make_report(trials, live, repeats):
+def calculator_protocol(optional_tools):
+    return "optional-v1" if optional_tools else "required-v2"
+
+
+def verification_summary(trials):
+    checks = [t["stages"]["D"]["verification"] for t in trials
+              if "verification" in t["stages"].get("D", {})]
+    completed = [c for c in checks if c["status"] == "completed"]
+    return {"attempted": len(checks), "completed": len(completed),
+            "outcomes": Counter(c["status"] for c in checks),
+            "baseDifferences": sum(not c["baseMatches"] for c in completed),
+            "ordinaryDifferences": sum(not c["ordinaryMatches"] for c in completed),
+            "latencyMs": sum(c["latencyMs"] for c in checks)}
+
+
+def make_report(trials, live, repeats, *, optional_tools=False):
     return {
         "evaluation_only": (bench.ROOT / "prompts/CANARY.txt").read_text(),
         "mode": "live" if live else "scripted-demo", "inspectVersion": inspect_ai.__version__,
         "harnessSha256": {name: sha256((bench.ROOT / name).read_bytes()).hexdigest()
-                          for name in ("paired.py", "paired.cjs", "accountant.py", "attribution.py")},
+                          for name in ("paired.py", "paired.cjs", "accountant.py", "attribution.py", "verification.py")},
         "revision": bench.REVISION, "adapter_revision": bench.LOCK["revision"],
         "attribution_version": 1, "repeats": repeats, "arms": ARMS,
+        "calculatorProtocol": calculator_protocol(optional_tools),
+        "verification": verification_summary(trials),
         "uniqueCases": len({t["case"] for t in trials}),
         "complete": all(not t["unavailable"] for t in trials),
         "usdPerMillionTokensByModel": PRICES if live else {},
@@ -173,7 +198,7 @@ def make_report(trials, live, repeats):
     }
 
 
-def paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_stage):
+def paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_stage, optional_tools):
     pending = {}
     samples = [Sample(id=f"{case}/{r}", input=case, metadata={"repeat": r})
                for r in range(1, repeats + 1) for case in inputs]
@@ -185,7 +210,8 @@ def paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_s
             offset = (list(inputs).index(state.input) + state.metadata["repeat"] - 1) % len(REVIEWS)
             order = list(REVIEWS)
             pending[state.sample_id] = await asyncio.to_thread(
-                generate_trial, inputs[state.input], live, order[offset:] + order[:offset], invoke_stage)
+                generate_trial, inputs[state.input], live, order[offset:] + order[:offset], invoke_stage,
+                optional_tools=optional_tools)
             return state
         return solve
 
@@ -204,9 +230,9 @@ def paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_s
     return inspect_ai.Task(name="paired-ty25", dataset=samples, solver=solve_case(), scorer=grade_case())
 
 
-def run(inputs, expected, live, repeats, checkpoint=None, invoke_stage=None):
+def run(inputs, expected, live, repeats, checkpoint=None, invoke_stage=None, *, optional_tools=False):
     completed = {}
-    task = paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_stage)
+    task = paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_stage, optional_tools)
     with TemporaryDirectory() as logs:
         result, = inspect_ai.eval(task, model="none/none", display="none", max_samples=1,
                                   log_dir=logs, log_samples=False, log_model_api=False,
@@ -219,7 +245,7 @@ def run(inputs, expected, live, repeats, checkpoint=None, invoke_stage=None):
                 trial = score_trial(case, r, {"draft": {"failure": "unscored", "turns": [], "calls": []}},
                                     {}, expected[case])
             trials.append(trial)
-    report = make_report(trials, live, repeats)
+    report = make_report(trials, live, repeats, optional_tools=optional_tools)
     report["complete"] &= result.status == "success"
     return report
 
@@ -236,6 +262,7 @@ def main():
     selection.add_argument("--case", choices=bench.CASES)
     selection.add_argument("--all", action="store_true", help="Select all ten federal cases")
     parser.add_argument("--fetch", action="store_true", help="Fetch missing pinned fixtures")
+    parser.add_argument("--optional-tools", action="store_true", help="Replay the access-only D protocol")
     parser.add_argument("--live", action="store_true", help="Billable, up to nine model turns per trial")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=1)
     args = parser.parse_args()
@@ -253,7 +280,8 @@ def main():
             print(f"Verified {len(inputs)} inputs. No generations or scores.")
             return
     else:
-        inputs = {"demo": {"remainingDataJson": "{}", "pdfs": [{"name": "demo.pdf", "base64": "QQ=="}]}}
+        demo = {"input": {"return_data": {"irs1040": {"filing_status": {"value": "single"}}}}}
+        inputs = {"demo": {"remainingDataJson": json.dumps(demo), "pdfs": [{"name": "demo.pdf", "base64": "QQ=="}]}}
         expected = {"demo": dict.fromkeys(bench.FIELDS | bench.SUPPORT, 0)}
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     mode = "live" if args.live else "scripted-demo"
@@ -262,10 +290,12 @@ def main():
 
     def checkpoint(completed):
         save(path, {"evaluation_only": (bench.ROOT / "prompts/CANARY.txt").read_text(),
+                    "calculatorProtocol": calculator_protocol(args.optional_tools),
                     "mode": mode, "complete": False, "revision": bench.REVISION,
                     "planned": len(inputs) * args.repeats, "trials": list(completed.values())})
 
-    report = run(inputs, expected, args.live, args.repeats, checkpoint if args.live else None)
+    report = run(inputs, expected, args.live, args.repeats, checkpoint if args.live else None,
+                 optional_tools=args.optional_tools)
     save(path, report)
     print(report["mode"], path)
     for arm, stats in report["byArm"].items():
