@@ -28,6 +28,7 @@ on:
       - 'openspec/changes/attribute-accountant-errors/**'
       - 'openspec/changes/run-accountant-experiments/**'
       - 'openspec/changes/upgrade-accountant-control/**'
+      - 'openspec/changes/add-accountant-see/**'
 
 permissions:
   contents: read
@@ -51,7 +52,7 @@ jobs:
           OPENSPEC_TELEMETRY: '0'
         run: |
           npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
-          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors run-accountant-experiments upgrade-accountant-control; do
+          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors run-accountant-experiments upgrade-accountant-control add-accountant-see; do
             if [ -f "openspec/changes/$change/proposal.md" ]; then
               "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate "$change" --strict
             fi

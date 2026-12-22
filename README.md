@@ -139,6 +139,8 @@ The Accountant and Auditor request `googleai/gemini-4-carbon` through Genkit. Do
 
 The [Accountant evaluation baseline](tests/taxcalcbench/prompts/README.md) uses TaxCalcBench’s TY2025 federal prompt and synthetic PDFs. It runs separately from authenticated preparation.
 
+The [Enrolled Agent practice benchmark](tests/taxcalcbench/SEE.md) tests Accountant knowledge on 60 public IRS questions across all three SEE parts.
+
 ### Semantic Layer (`functions/src/semantic/`)
 
 `taxFields.ts` is the single source of truth for document classification, extracted-field aliases, and income aggregation. Both the accountant and auditor tool sets read from it so their figures cannot drift apart. Add field lookups and income totals there rather than in individual tools.
