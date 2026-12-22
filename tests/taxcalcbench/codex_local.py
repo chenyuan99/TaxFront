@@ -182,7 +182,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("ollama", "chatgpt"), required=True)
     parser.add_argument("--model", help="Exact installed Ollama tag or optional Codex model")
-    parser.add_argument("--optional-tools", action="store_true", help="Replay the access-only D protocol")
+    protocols = parser.add_mutually_exclusive_group()
+    protocols.add_argument("--manager-study", action="store_true",
+                           help="Compare two Manager policies and both proposal orders in six sessions")
+    protocols.add_argument("--optional-tools", action="store_true", help="Replay the access-only D protocol")
     parser.add_argument("--run", action="store_true", help="Generate answers. ChatGPT sends data to OpenAI.")
     parser.add_argument("--fetch", action="store_true", help="Download pinned public fixtures")
     parser.add_argument("--repeats", type=int, choices=(1, 2, 3), default=1)
@@ -205,7 +208,11 @@ def main():
         version = subprocess.check_output(["codex", "--version"], text=True, timeout=10).strip()
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, http.client.HTTPException):
         parser.error("Check Codex installation, ChatGPT sign-in or exact installed local Ollama tag.")
-    evaluate(inputs, expected, args, version)
+    if args.manager_study:
+        from manager_study import evaluate_managers
+        evaluate_managers(inputs, expected, args, version, partial(invoke, backend=args.backend, model=args.model))
+    else:
+        evaluate(inputs, expected, args, version)
 
 
 if __name__ == "__main__":

@@ -55,3 +55,15 @@ independent review and independent review with year-specific calculation tools.
 #### Scenario: Reproduce the access-only control
 - **WHEN** the operator explicitly selects optional tools
 - **THEN** preserve the previous prompts and label this protocol separately in reports and checkpoints
+
+#### Scenario: Compare Managers on identical proposals
+- **WHEN** a Codex Manager study trial is explicitly run
+- **THEN** generate one standalone proposal and one blinded independent proposal and reuse the same two responses in four isolated sessions
+- **AND** cross the original Manager and an evidence-focused Manager with both proposal orders, rotating execution order across cases and repeats
+- **AND** exclude calculator access, reference answers and prior Manager outputs from generation
+
+#### Scenario: Distinguish lost opportunities and order changes
+- **WHEN** the Manager study finishes generation for a trial
+- **THEN** report exact proposals lost, recoveries when neither was exact, and paired changes in line and return correctness by policy and order
+- **AND** retain redacted score flags, hashes and actual usage only, counting each generation once
+- **AND** report failed sessions as unavailable without retrying, skipping dependent Managers if a proposal is missing and preserving unrelated results

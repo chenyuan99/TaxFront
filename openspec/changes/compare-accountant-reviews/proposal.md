@@ -33,3 +33,10 @@ The first Codex comparison recorded no voluntary calculator calls. Require
 the harness to check D's second proposal locally before reconciliation.
 Keep the earlier access-only protocol available for replication. Distinguish
 the evidence supplied by the harness from voluntary model tool use.
+
+## Isolate Manager decisions
+
+A correct independent proposal can be lost during reconciliation. Add a
+separate opt-in Codex experiment that holds the two proposals fixed while
+varying Manager instructions and presentation order. Keep the four original
+strategies, live dashboard and calculator protocols unchanged.
