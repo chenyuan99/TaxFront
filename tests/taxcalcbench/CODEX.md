@@ -59,3 +59,49 @@ detectors such as [Presidio](https://github.com/data-privacy-stack/presidio)
 can flag residual identifiers. Exact financial amounts can still identify
 people. Block unexpected fields and let the user inspect the outbound
 payload. These production safeguards are outside the benchmark.
+
+## Manager comparison
+
+Use `--manager-study` for a separate six-session experiment on the same
+pinned federal inputs. This flag is incompatible with `--optional-tools`.
+Start with a preflight. Add `--run` only when ready to consume plan usage.
+
+```sh
+python tests/taxcalcbench/codex_local.py --backend chatgpt --manager-study --case ty25-us-003 --fetch
+python tests/taxcalcbench/codex_local.py --backend chatgpt --manager-study --case ty25-us-003 --run
+```
+
+Each case and repeat generates a standalone draft and a blinded independent
+review once. Four fresh Managers receive the same two proposals and original
+case documents. No session can call the calculators. The default prompt
+matches C reconciliation. The evidence variant adds an instruction to
+resolve disputed inputs from source documents and rules before recalculating
+dependent lines. It requests brief citations in the existing explanation
+column. The grader measures amounts only. It does not assess citation quality.
+
+| Report slot | Manager instructions | First proposal | Second proposal |
+| --- | --- | --- | --- |
+| controlDraftFirst | Original | Draft | Review |
+| evidenceDraftFirst | Evidence | Draft | Review |
+| controlReviewFirst | Original | Review | Draft |
+| evidenceReviewFirst | Evidence | Review | Draft |
+
+Manager execution order rotates by case index and repeat. Each trial keeps
+the two proposals in memory only, grades after generation, and checkpoints
+redacted results in `results/manager-*.json`. A missing proposal skips all
+four Managers. A failed Manager leaves the other cells available. Neither
+failure triggers a retry. Check `complete`, `unavailable` and the matched
+pair count before interpreting differences.
+
+- In `decisions`, `lostExact` counts failures when at least one input
+  proposal was exact. `recovered` counts successes when neither was exact.
+  Each statistic has its own denominator, `availableExact` or `neitherExact`.
+- In `contrasts`, policy comparisons go from control to evidence at fixed
+  order. Order comparisons go from draft first to review first at fixed
+  policy. Only scored pairs count. A change in correctness does not establish
+  which numbers were copied or prove that presentation order caused it.
+- `experimentUsage` counts each actual session once. A ten-case pass uses
+  up to 60 sessions. The four Manager results per trial share inputs and
+  are correlated. Report unique returns and repeats separately. Targeted
+  cases selected from earlier failures are diagnostic, not a test set for
+  estimating population accuracy.

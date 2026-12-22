@@ -73,3 +73,15 @@ test("the mandatory comparison runs both TY25 calculators and reaches only recon
   assert.match(manager.prompt.at(-2).text, /Never substitute/);
   assert.deepEqual(JSON.parse(manager.prompt.at(-1).text), verification);
 });
+
+test("Manager study only adds the evidence instruction to the existing Manager", () => {
+  const base = request("manager").prompt;
+  const study = buildStage({ source, stage: "manager", draft, review, evidenceFirst: true }).prompt;
+  assert.match(study.at(-3).text, /earliest differing input/);
+  assert.deepEqual([...study.slice(0, -3), ...study.slice(-2)], base);
+  for (const stage of ["draft", "independent", "assisted", "self"]) {
+    assert.throws(() => buildStage({ source, stage, draft, review, evidenceFirst: true }));
+  }
+  assert.throws(() => buildStage({ source, stage: "manager", draft, review,
+    evidenceFirst: true, verification: {} }));
+});
