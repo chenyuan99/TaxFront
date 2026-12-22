@@ -39,3 +39,16 @@ The auditor SHALL validate structured findings input before scoring and SHALL la
 #### Scenario: Valid findings
 - **WHEN** the input contains valid findings or explicit empty findings
 - **THEN** the existing weighted score and tier are returned with a disclaimer that no compliance or audit determination is made
+
+### Requirement: Audit guide context
+
+The Auditor SHALL use IRS Audit Techniques Guides only as evidence-review
+references within the supported federal year.
+
+#### Scenario: Evidence suggests a guide
+- **WHEN** a matching document supports a guide-specific question
+- **THEN** the Auditor context directs the reviewer to identify the document, dated source and record to verify without changing the tool score
+
+#### Scenario: Unsupported inference
+- **WHEN** records do not establish the guide's relevance
+- **THEN** the context directs the reviewer to omit the guide and avoid any inference about audit selection or noncompliance

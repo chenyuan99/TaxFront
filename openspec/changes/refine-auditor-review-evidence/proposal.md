@@ -14,3 +14,9 @@ False-positive filing findings and ambiguous review scores undermine document re
 ## Impact
 
 Affected capability: tax-filing. Functions auditor tool, prompt, regression tests and non-deploying Functions CI. No Rust core, npm release, new runtime dependency, data migration or deployment.
+
+## IRS review references
+
+Add dated Audit Techniques Guide references to the Auditor system context.
+Use them to suggest evidence checks only, with no changes to scores, tools,
+filing years or the Accountant. A merge of the prompt triggers Functions deployment.

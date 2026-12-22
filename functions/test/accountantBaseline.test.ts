@@ -13,7 +13,9 @@ vi.mock("../src/ai", async (importOriginal) => ({
   ...await importOriginal<typeof import("../src/ai")>(),
   getAI: () => ({ generate, defineTool: (_config: unknown, handler: unknown) => handler }),
 }));
-vi.mock("../src/prompts", () => ({ loadPrompt: (name: string) => "live-" + name }));
+vi.mock("../src/prompts", () => ({
+  loadPrompt: (name: string) => readFileSync(resolve(__dirname, "../prompts", name + ".md"), "utf8"),
+}));
 
 const template = readFileSync(resolve(__dirname, "../../tests/taxcalcbench/prompts/benchmark/ty25-us.txt"), "utf8");
 const input = {
@@ -58,11 +60,12 @@ it("keeps a benchmark flag out of authenticated preparation requests", async () 
   expect(generate).toHaveBeenCalledWith(expect.objectContaining({
     model: "googleai/gemini-4-carbon",
     context: { auth: { uid: "u" } },
-    system: "live-accountant",
+    system: expect.stringContaining("TaxFront Accountant"),
     prompt: expect.stringContaining("Filing status: joint"),
     tools: expect.any(Array),
     maxTurns: 5,
   }));
+  expect(generate.mock.calls[0][0].system).not.toContain("audit-techniques-guides-atgs");
 });
 
 it("only forwards generation time, model version and token counters with the answer", async () => {
@@ -91,8 +94,16 @@ it("runs the authenticated Auditor with Carbon and its existing tools", async ()
   expect(generate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     model: "googleai/gemini-4-carbon",
     context: { auth: { uid: "u" } },
-    system: "live-auditor",
+    system: expect.stringContaining("TaxFront Auditor"),
     tools: expect.arrayContaining([expect.any(Function)]),
     maxTurns: 5,
   }));
+  const { system } = generate.mock.calls[0][0];
+  expect(system).toContain("https://www.irs.gov/businesses/small-businesses-self-employed/audit-techniques-guides-atgs");
+  for (const publication of [5992, 5495, 5558, 5550]) {
+    expect(system).toContain(`https://www.irs.gov/pub/irs-pdf/p${publication}.pdf`);
+  }
+  expect(system).toContain("only when a specific 2024 document establishes relevance");
+  expect(system).toContain("Otherwise omit the guide");
+  expect(system).toContain("Never add a trigger or change the tool score or tier");
 });
