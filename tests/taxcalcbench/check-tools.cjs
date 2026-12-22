@@ -1,7 +1,6 @@
 // Separate from the scored Accountant requests. No Firestore or tax fixtures.
-const { getAI } = require("../../functions/lib/ai.js");
+const { getAI, TAX_AGENT_MODEL: model } = require("../../functions/lib/ai.js");
 const { getTaxCalcTools } = require("../../functions/lib/tools/taxCalc.js");
-const model = require("./benchmarkModel.cjs");
 
 async function checkTools() {
   const response = await getAI().generate({
