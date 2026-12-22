@@ -29,6 +29,7 @@ on:
       - 'openspec/changes/run-accountant-experiments/**'
       - 'openspec/changes/upgrade-accountant-control/**'
       - 'openspec/changes/add-accountant-see/**'
+      - 'openspec/changes/compare-accountant-reviews/**'
 
 permissions:
   contents: read
@@ -52,7 +53,7 @@ jobs:
           OPENSPEC_TELEMETRY: '0'
         run: |
           npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
-          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors run-accountant-experiments upgrade-accountant-control add-accountant-see; do
+          for change in benchmark-taxcalcbench add-accountant-baseline attribute-accountant-errors run-accountant-experiments upgrade-accountant-control add-accountant-see compare-accountant-reviews; do
             if [ -f "openspec/changes/$change/proposal.md" ]; then
               "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate "$change" --strict
             fi
@@ -86,8 +87,11 @@ jobs:
           python -m pip install --only-binary :all: --require-hashes -r tests/taxcalcbench/requirements-inspect-ci.txt
       - name: Verify the experiment offline and preflight all requests
         run: |
-          node --test tests/taxcalcbench/check-tools.test.cjs tests/taxcalcbench/see.test.cjs
+          node --test tests/taxcalcbench/check-tools.test.cjs tests/taxcalcbench/see.test.cjs tests/taxcalcbench/paired.test.cjs tests/taxcalcbench/tax-mcp.test.cjs
           python -m unittest discover -s tests/taxcalcbench -p test_experiment.py
+          python -m unittest discover -s tests/taxcalcbench -p test_paired.py
+          python -m unittest discover -s tests/taxcalcbench -p test_codex_local.py
+          python tests/taxcalcbench/paired.py
           python tests/taxcalcbench/experiment.py --fetch
       - name: Run standalone Accountant once per case
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
