@@ -43,7 +43,9 @@ class ExperimentTest(unittest.TestCase):
     def test_pricing_requires_known_model_and_consistent_tokens(self):
         run = measured()
         self.assertEqual(experiment.estimate_usd(run), 0.000523)
-        for version in (None, "gemini-3.5-flash", "other"):
+        for version in ("gemini-4-carbon", "gemini-4-carbon-001"):
+            self.assertEqual(experiment.estimate_usd({**run, "servedModel": version}), 0.00562)
+        for version in (None, "gemini-3.5-flash", "gemini-4-carbon-preview", "other"):
             self.assertIsNone(experiment.estimate_usd({**run, "servedModel": version}))
         for field, value in (("totalTokens", 1000), ("cachedContentTokens", 1500), ("inputTokens", None)):
             self.assertIsNone(experiment.estimate_usd({**run, "usage": {**run["usage"], field: value}}))
@@ -81,7 +83,7 @@ class ExperimentTest(unittest.TestCase):
     def test_dry_run_produces_no_scores(self):
         self.args.live = False
         self.args.repeats = 1
-        self.run.return_value = {"case": self.case, "pdfs": 1}
+        self.run.return_value = {"case": self.case, "pdfs": 1, "model": "googleai/gemini-4-carbon"}
         experiment.execute(self.args)
         self.run.assert_called_once_with(self.case, {"pdfs": []}, False)
         self.assertFalse((self.root / "results").exists())

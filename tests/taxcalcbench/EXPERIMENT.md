@@ -1,6 +1,6 @@
 # TY25 standalone Accountant experiment
 
-This is the single-pass control for a future paired comparison. Each trial
+This is the Gemini 4 Carbon single-pass control for a future paired comparison. Each trial
 uses the same [federal Accountant prompt](prompts/README.md), questionnaire,
 PDFs, Genkit model and 19-line grader. Inspect AI schedules trials and computes
 the mean strict pass rate. The redacted report preserves all line scores and
@@ -41,6 +41,11 @@ dispatch supplies the repository's `GOOGLE_GENAI_API_KEY` to the generation step
 PRs and reruns use offline checks. The redacted artifact expires after seven days.
 Use a new dispatch only when you intend to pay for another run.
 
+The separate `check_agent_tools` option verifies a Genkit round trip with
+the local standard deduction tool on a synthetic 2024 input. It runs after
+the report is saved and has its own provider charges outside the score and
+cost totals. It can also run alone. Leave both options off for offline checks.
+
 To reproduce the scorer on previously saved synthetic responses, use
 `python tests/taxcalcbench/experiment.py --fetch --replay /path/to/answers`.
 Provide one `<case>.md` per case. Replay never calls a model. It cannot measure
@@ -51,7 +56,10 @@ external observations with live trials.
 
 - Inspect `tests/taxcalcbench/results/experiment-*.json`. Each row pairs by
   `case` and `repeat`. Verify the corpus revision, template, request digests
-  and served version before comparing runs. Report the number of unique cases
+  and served version before comparing runs. For a model-only comparison use
+  `promptSha256` for the rendered text and PDFs. The full `requestSha256`
+  changes with the model. Run 50930382775 predates the prompt digest and used
+  a 2.5 Flash alias that returned 3.5 Flash-Lite. Report the number of unique cases
   separately from repeated trials. Repetitions are correlated.
 - Use complete reports only. The harness stops on a failed trial without an
   Inspect retry. A partial report includes only completed trials and excludes
@@ -62,8 +70,8 @@ external observations with live trials.
 - `latencyMs` measures the Genkit generation including provider wait time.
   It excludes Node startup, fixture loading and grading. `servedModel` is
   provider-reported. The [requested alias can be redirected](https://ai.google.dev/gemini-api/docs/deprecations).
-- `estimatedUsd` uses the dated [standard Gemini API rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite)
-  embedded in the report. Subtract cached input before applying full input
+- `estimatedUsd` uses the dated [standard Gemini API rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon)
+  under `usdPerMillionTokensByModel` in the report. Subtract cached input before applying full input
   rates and bill output plus thinking at the output rate. Omitted cache and
   thinking counters contribute zero when the total reconciles. Unknown model
   versions or missing or inconsistent totals leave the estimate null. A total
