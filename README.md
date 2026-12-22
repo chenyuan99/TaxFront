@@ -139,6 +139,8 @@ The Accountant and Auditor request `googleai/gemini-4-carbon` through Genkit. Do
 
 The [Accountant evaluation baseline](tests/taxcalcbench/prompts/README.md) uses TaxCalcBench’s TY2025 federal prompt and synthetic PDFs. It runs separately from authenticated preparation.
 
+The [paired review experiment](tests/taxcalcbench/EXPERIMENT.md#paired-review-experiment) compares a shared draft, self-review, independent verification and verification with TY25 Rust tools. Its offline demo requires no API key.
+
 The [Enrolled Agent practice benchmark](tests/taxcalcbench/SEE.md) tests Accountant knowledge on 60 public IRS questions across all three SEE parts.
 
 ### Semantic Layer (`functions/src/semantic/`)
