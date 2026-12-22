@@ -19,6 +19,11 @@ async function main() {
     pdfs: request.prompt.length - 1,
   };
   if (process.argv[2] === "--live") {
+    // Long reasoning can exceed Node's default five-minute header timeout.
+    // Scope the transport change to this isolated, single-request process.
+    const { Agent, setGlobalDispatcher } = require("undici");
+    const timeout = 30 * 60 * 1000;
+    setGlobalDispatcher(new Agent({ headersTimeout: timeout, bodyTimeout: timeout }));
     Object.assign(result, await runAccountantBaseline(request));
   }
   process.stdout.write(JSON.stringify(result));

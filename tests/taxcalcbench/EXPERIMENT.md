@@ -14,6 +14,7 @@ Use Node 22 and Python 3.12 from the repository root.
 ```sh
 npm ci --prefix functions --ignore-scripts
 npm run build --prefix functions
+npm ci --prefix tests/taxcalcbench --ignore-scripts
 python -m venv venv
 . venv/bin/activate
 python -m pip install -r tests/taxcalcbench/requirements-inspect.txt
@@ -29,6 +30,11 @@ returns. Omit `--fetch` once the required inputs are cached.
 
 Set `GEMINI_API_KEY` in the local environment. Each live trial can incur charges.
 One trial per case is the default. The local runner supports one to three repeats.
+The workflow uses `--concurrency 3` for longer Carbon requests. Local runs
+default to one at a time. The benchmark allows 30 minutes for the HTTP response.
+Compare each trial by case and repeat, independent of completion order.
+The model uses the provider default reasoning level. Label the transport
+and reasoning setting when comparing against external results.
 
 ```sh
 python tests/taxcalcbench/experiment.py --fetch --live --case ty25-us-001

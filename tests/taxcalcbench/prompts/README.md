@@ -14,6 +14,7 @@ and prepare all ten requests without calling a model.
 ```sh
 npm ci --prefix functions --ignore-scripts
 npm run build --prefix functions
+npm ci --prefix tests/taxcalcbench --ignore-scripts
 python tests/taxcalcbench/accountant.py --fetch
 ```
 

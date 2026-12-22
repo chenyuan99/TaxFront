@@ -14,7 +14,7 @@ async function checkTools() {
   const result = parts.find(part => part.toolResponse?.name === "get_standard_deduction");
   const output = result?.toolResponse.output;
   const version = response.custom?.modelVersion;
-  if (!/^gemini-4-carbon(?:-[0-9]{3})?$/.test(version) ||
+  if (!/^gemini-4-carbon(?:-\d{3})?$/.test(version) ||
       output?.status !== "ok" || output.baseStandardDeduction !== 14600 ||
       response.text.replace(/[$,]/g, "").trim() !== String(output.baseStandardDeduction)) {
     throw new Error("Incomplete tool exchange");

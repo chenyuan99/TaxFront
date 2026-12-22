@@ -27,7 +27,7 @@ class ExperimentTest(unittest.TestCase):
         (self.root / "prompts/CANARY.txt").write_text("evaluation only")
         self.enterContext(patch.object(bench, "ROOT", self.root))
         self.case = bench.CASES[0]
-        self.args = argparse.Namespace(case=self.case, fetch=False, live=True, repeats=2, replay=None)
+        self.args = argparse.Namespace(case=self.case, fetch=False, live=True, concurrency=1, repeats=2, replay=None)
         self.text = "\n".join(f"{label} | sensitive notes | 0" for label in bench.FIELDS)
         data = ([{"pdfs": []}], {self.case: dict.fromkeys(bench.FIELDS, 0)})
         self.preflight = self.enterContext(patch.object(bench, "preflight", return_value=data))
@@ -64,6 +64,12 @@ class ExperimentTest(unittest.TestCase):
         self.assertIsNone(measurements["estimatedUsd"])
         self.assertEqual(self.run.call_count, 2)
         self.run.assert_called_with(self.case, {"pdfs": []}, True)
+
+    def test_concurrent_trials_stay_paired(self):
+        self.args.concurrency = 2
+        self.run.side_effect = lambda *_: {**measured(), "text": self.text}
+        experiment.execute(self.args)
+        self.assertEqual([r["repeat"] for r in self.report()["runs"]], [1, 2])
 
     def test_interrupted_run_is_partial_without_retry(self):
         self.run.side_effect = [{**measured(), "text": self.text}, RuntimeError("unavailable")]
