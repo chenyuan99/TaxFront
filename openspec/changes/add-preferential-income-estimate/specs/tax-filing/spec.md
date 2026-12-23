@@ -14,6 +14,17 @@ TaxFront SHALL apply year-specific preferential federal rates only to separately
 - **WHEN** the user cannot confirm that the entered amounts qualify for the limited worksheet
 - **THEN** TaxFront directs the user to an independently prepared calculation and does not classify collectibles, section 1202/1250, Schedule D Tax Worksheet, foreign-earned-income, or child-tax amounts automatically
 
+#### Scenario: Edit a confirmed amount
+
+- **WHEN** the user changes either qualified dividends or eligible net capital gain after confirming the entries
+- **THEN** the worksheet clears the confirmation and blocks progress for any remaining positive amount until the user confirms again
+- **AND** a confirmation made before entering either amount cannot authorize a later entry
+
+#### Scenario: Preserve confirmation for unrelated edits
+
+- **WHEN** the user revisits income and changes only wages
+- **THEN** the existing confirmation remains valid for the unchanged preferential amounts
+
 #### Scenario: Existing ordinary estimate
 
 - **WHEN** both preferential-income inputs are blank or zero

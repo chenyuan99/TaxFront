@@ -7,6 +7,7 @@ The browser worksheet currently rejects qualified dividends and capital gains, s
 ## What changes
 
 - Add separate qualified-dividend and eligible net-capital-gain inputs to the browser-local worksheet.
+- Require confirmation for the current pair of amounts. Editing either entry clears the previous confirmation, including one given before entering any income.
 - Apply the year- and filing-status-specific 0%, 15%, and 20% bands to otherwise supported resident estimates, and retain the regular-tax comparison required by the IRS worksheet.
 - Include the new inputs and calculation breakdown in review, scenario comparison, local worksheet files, and draft exports.
 - Preserve the immutable published `@taxfront/core` 0.3.0 package; orchestration uses its ordinary-rate function without changing the package or WASM artifact.

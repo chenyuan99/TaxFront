@@ -10,6 +10,8 @@ Year-specific thresholds come from IRS Rev. Proc. 2023-34 section 3.03 (2024), R
 
 ## Compatibility and persistence
 
+The [2025 Form 1040 instructions, page 38](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=38) use separate dividend and gain entries on worksheet lines 2 and 3. TaxFront ties its scope confirmation to both entries, even when their sum stays constant. Clear the checkbox in the same draft update as a change to either formatted input. Preserve it across navigation and unrelated edits such as wages. The existing income validator gates positive amounts. This confirmation is a TaxFront safeguard and does not establish tax eligibility.
+
 The file reader validates each saved amount using the fields allowed by that version. Only net business profit can be negative. The income step checks confirmation again after import, including when only one preferential amount is positive. A zero amount does not require confirmation.
 
 Worksheet-file version 2 adds the two monetary inputs. The reader keeps strict exact-key validation and continues accepting version 1 by supplying blank preferential inputs. Version 2 exports contain inputs only; calculations, progress, and eligibility assertions remain excluded. Existing draft PDF and text report composition consumes the shared review rows. PDF Oxide remains pinned to 0.3.77 for draft reports only; official AcroForm mapping remains blocked by #102.

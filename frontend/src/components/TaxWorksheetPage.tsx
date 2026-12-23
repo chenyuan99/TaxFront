@@ -113,7 +113,13 @@ function Worksheet() {
     }, [attempt]);
 
     function update<K extends keyof TaxWorksheet>(key: K, value: TaxWorksheet[K]) {
-        setDraft(previous => ({ ...previous, [key]: value }));
+        setDraft(previous => {
+            const next = { ...previous, [key]: value };
+            if ((key === 'qualifiedDividends' || key === 'eligibleNetCapitalGain') && previous[key] !== value) {
+                next.preferentialConfirmed = false;
+            }
+            return next;
+        });
         setError('');
         setResult(null);
     }

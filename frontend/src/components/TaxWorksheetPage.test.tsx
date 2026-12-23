@@ -139,8 +139,7 @@ it('guides a local worksheet from start through review without Firebase or sendi
     }
 }, 15_000);
 
-it('requires confirmation and renders a preferential-income estimate through the real WASM route', async () => {
-    const { container, waitForRender, cleanup } = await mountWasmRoute('/start');
+function worksheetControls(container: HTMLElement) {
     const click = async (label: string) => act(async () => {
         Array.from(container.querySelectorAll<HTMLButtonElement>('main button')).find(button => button.textContent?.trim() === label)!.click();
     });
@@ -148,6 +147,36 @@ it('requires confirmation and renders a preferential-income estimate through the
         const input = container.querySelector<HTMLInputElement>(selector)!;
         await act(async () => { input.value = value; Simulate.change(input); });
     };
+    const confirmation = () => container.querySelector<HTMLInputElement>('main input[type=checkbox]')!;
+    return { click, change, confirmation };
+}
+
+it.each(['qualifiedDividends', 'eligibleNetCapitalGain'])('requires fresh confirmation after editing %s', async field => {
+    const { container, waitForRender, cleanup } = await mountWasmRoute('/start');
+    const { click, change, confirmation } = worksheetControls(container);
+    try {
+        await waitForRender(() => expect(container.querySelector('main output')?.textContent).toContain('Active'));
+        await click('Start in browser');
+        await click('Continue');
+        await act(async () => confirmation().click());
+        await change('#' + field, '100');
+        expect(confirmation().checked).toBe(false);
+        await act(async () => confirmation().click());
+        await change('#' + field, '101');
+        await click('Continue');
+        expect(container.querySelector('main [role=alert]')?.textContent).toContain('Confirm that');
+        expect(confirmation().checked).toBe(false);
+        await change('#' + field, '0');
+        await click('Continue');
+        expect(document.activeElement?.textContent).toBe('Deductions');
+    } finally {
+        cleanup();
+    }
+}, 15_000);
+
+it('requires confirmation and renders a preferential-income estimate through the real WASM route', async () => {
+    const { container, waitForRender, cleanup } = await mountWasmRoute('/start');
+    const { click, change, confirmation } = worksheetControls(container);
     try {
         await waitForRender(() => expect(container.querySelector('main output')?.textContent).toContain('Active'));
         await click('Start in browser');
@@ -169,6 +198,19 @@ it('requires confirmation and renders a preferential-income estimate through the
         expect(container.textContent).toContain('$9,450.00');
         expect(container.textContent).toContain('Federal income tax after preferential rates');
         expect(container.textContent).toContain('No forms have been generated or filed.');
+        await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Edit Income"]')!.click());
+        await change('#wages', '41000');
+        expect(confirmation().checked).toBe(true);
+        await change('#qualifiedDividends', '4000');
+        await change('#eligibleNetCapitalGain', '16000');
+        await click('Continue');
+        expect(container.querySelector('main [role=alert]')?.textContent).toContain('Confirm that');
+        expect(container.querySelector('[data-testid=worksheet-total]')).toBeNull();
+        await act(async () => confirmation().click());
+        await click('Continue');
+        await click('Continue');
+        await click('Calculate estimate');
+        expect(container.querySelector('[data-testid=worksheet-total]')?.textContent).toBe('$6,404.50');
     } finally {
         cleanup();
     }

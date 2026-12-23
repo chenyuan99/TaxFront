@@ -7,3 +7,5 @@
 - [x] Update user documentation and run frontend lint, tests with coverage, and production build.
 - [x] Run strict OpenSpec validation.
 - [x] Isolate income and saved-amount validation and test fresh confirmation, zero amounts, negative inputs, and version-specific field rejection.
+- [x] Reproduce and fix stale confirmation after either preferential input changes, including edits from review and initial entry after an early check.
+- [x] Verify unrelated edits preserve confirmation and zero amounts remain optional. Run strict OpenSpec, frontend and browser WASM checks.
