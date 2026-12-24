@@ -30,6 +30,22 @@ TaxFront SHALL apply year-specific preferential federal rates only to separately
 - **WHEN** both preferential-income inputs are blank or zero
 - **THEN** the existing ordinary federal, payment, New Jersey, review, and export results remain unchanged
 
+### Requirement: Federal income tax across rate methods
+
+The worksheet SHALL compare federal income tax as a single component when a user adds or removes preferential income in a pinned scenario.
+
+#### Scenario: Add qualified dividends to an ordinary estimate
+
+- **WHEN** a user pins an ordinary estimate and recalculates with confirmed qualified dividends
+- **THEN** the comparison shows one Federal income tax row with both estimates and the exact current amount minus the baseline
+- **AND** a band present only in the current estimate has no baseline or difference
+
+#### Scenario: Remove preferential income and change state coverage
+
+- **WHEN** a user pins a preferential estimate and recalculates without preferential income and with different NJ coverage
+- **THEN** the federal income tax difference remains available while the combined difference is unavailable
+- **AND** the original calculation labels remain available for same-method comparisons and draft reports
+
 ### Requirement: Versioned preferential-income draft fields
 
 TaxFront SHALL save preferential-income amounts only through an explicit local worksheet download and SHALL restore prior version 1 worksheet files without inventing amounts.

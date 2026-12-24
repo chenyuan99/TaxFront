@@ -5,12 +5,55 @@ import { mountWasmRoute } from '../test/mountWasmRoute';
 import { newWorksheet } from '../services/taxWorksheet';
 import { encodeWorksheetFile } from '../services/worksheetFile';
 
-it('pins and edits a baseline, replaces or removes it and clears it on file restore and reset', async () => {
-    const { container, fetchAsset, waitForRender, cleanup } = await mountWasmRoute('/start');
+function comparisonControls(container: HTMLElement) {
     const button = (name: string) => Array.from(container.querySelectorAll<HTMLButtonElement>('main button'))
         .find(node => node.textContent?.trim() === name);
     const click = async (name: string) => act(async () => button(name)!.click());
     const comparison = () => container.querySelector('[aria-label="Scenario comparison"]');
+    return { button, click, comparison };
+}
+
+it('compares federal tax to the cent after adding qualified dividends to an ordinary baseline', async () => {
+    const { container, waitForRender, cleanup } = await mountWasmRoute('/start');
+    const { button, click, comparison } = comparisonControls(container);
+    const enter = async (selector: string, value: string) => {
+        const input = container.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
+        await act(async () => { input.value = value; Simulate.change(input); });
+    };
+    try {
+        await waitForRender(() => expect(button('Start in browser')?.disabled).toBe(false));
+        await click('Start in browser');
+        await enter('#worksheet-year', '2026');
+        await click('Continue');
+        await enter('#wages', '50000');
+        await click('Continue');
+        await act(async () => container.querySelectorAll<HTMLInputElement>('main input[type=radio]')[1].click());
+        await enter('#enteredDeduction', '0');
+        await click('Continue');
+        await click('Calculate estimate');
+        await click('Pin as baseline');
+        await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Edit Income"]')!.click());
+        await enter('#qualifiedDividends', '1000.07');
+        await act(async () => container.querySelector<HTMLInputElement>('main input[type=checkbox]')!.click());
+        await click('Continue');
+        await click('Continue');
+        await click('Calculate estimate');
+
+        const rows = Array.from(comparison()!.querySelectorAll<HTMLTableRowElement>('tbody tr'), row =>
+            Array.from(row.cells, cell => cell.textContent));
+        expect(rows.filter(([label]) => /federal income tax/i.test(label ?? ''))).toEqual([
+            ['Federal income tax', '$5,752.00', '$5,902.01', '+$150.01'],
+        ]);
+        expect(rows).toContainEqual(['Preferential income in 15% band', 'Not included', '$1,000.07', 'Not comparable']);
+        expect(container.textContent).toContain('Federal income tax after preferential rates');
+    } finally {
+        cleanup();
+    }
+}, 20_000);
+
+it('pins and edits a baseline, replaces or removes it and clears it on file restore and reset', async () => {
+    const { container, fetchAsset, waitForRender, cleanup } = await mountWasmRoute('/start');
+    const { button, click, comparison } = comparisonControls(container);
     const openFile = async () => {
         const input = container.querySelector<HTMLInputElement>('#worksheet-file')!;
         const worksheet = { ...newWorksheet(), wages: '50000', deductionMode: 'entered' as const, enteredDeduction: '0' };

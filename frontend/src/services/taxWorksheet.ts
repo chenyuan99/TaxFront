@@ -148,6 +148,11 @@ export function paymentRows(payments: WorksheetPaymentComparison): [string, bigi
 
 export const worksheetLimitations = 'This is not total return liability. Preferential rates cover only confirmed qualified dividends and eligible 0%/15%/20% net capital gain; Schedule D special categories, credits, additional taxes, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.';
 
+export const federalTaxLabels = {
+    ordinary: 'Ordinary federal income tax',
+    preferential: 'Federal income tax after preferential rates',
+} as const;
+
 export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
     const rows: [string, bigint][] = [
         ['Ordinary income', result.ordinaryIncome],
@@ -165,10 +170,10 @@ export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
             ['Preferential income in 0% band', result.preferential.zeroRateCents],
             ['Preferential income in 15% band', result.preferential.fifteenRateCents],
             ['Preferential income in 20% band', result.preferential.twentyRateCents],
-            ['Federal income tax after preferential rates', result.federal],
+            [federalTaxLabels.preferential, result.federal],
         );
     } else {
-        rows.push(['Ordinary federal income tax', result.federal]);
+        rows.push([federalTaxLabels.ordinary, result.federal]);
     }
     rows.push(['Ordinary self-employment tax', result.se.taxCents]);
     if (result.nj !== null) rows.push(['NJ ordinary income tax', result.nj]);

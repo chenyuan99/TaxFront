@@ -9,3 +9,5 @@
 - [x] Isolate income and saved-amount validation and test fresh confirmation, zero amounts, negative inputs, and version-specific field rejection.
 - [x] Reproduce and fix stale confirmation after either preferential input changes, including edits from review and initial entry after an early check.
 - [x] Verify unrelated edits preserve confirmation and zero amounts remain optional. Run strict OpenSpec, frontend and browser WASM checks.
+- [x] Reproduce missing federal differences across rate methods and pair the existing amounts for comparison.
+- [x] Test both directions, omitted bands, NJ scope changes and baseline reuse. Update the guide and validate OpenSpec, frontend and WASM.

@@ -8,6 +8,12 @@ The eligible gain input is limited to the amount that can use the Qualified Divi
 
 Year-specific thresholds come from IRS Rev. Proc. 2023-34 section 3.03 (2024), Rev. Proc. 2024-40 section 2.03 (2025), Rev. Proc. 2025-32 section 4.03 (2026), and Rev. Proc. 2026-35 section 3.03 (2027). The worksheet order and regular-tax cap follow the 2025 Instructions for Form 1040, Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25.
 
+## Comparing estimates across rate methods
+
+The [2025 Form 1040 instructions, page 38](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=38) carry the result of the Qualified Dividends and Capital Gain Tax Worksheet to line 16 for the supported cases. Both methods produce the same federal income tax component. The review labels describe how each amount was calculated, so matching only on those labels loses the difference when the method changes.
+
+Pair those amounts under **Federal income tax** for a mixed comparison. Use the existing integer cents and preserve the original labels for two calculations using the same method. Keep the pinned snapshot and summary rows intact for reuse and export. A missing rate band stays absent. A difference in NJ coverage suppresses only the combined difference among shared results.
+
 ## Compatibility and persistence
 
 The [2025 Form 1040 instructions, page 38](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=38) use separate dividend and gain entries on worksheet lines 2 and 3. TaxFront ties its scope confirmation to both entries, even when their sum stays constant. Clear the checkbox in the same draft update as a change to either formatted input. Preserve it across navigation and unrelated edits such as wages. The existing income validator gates positive amounts. This confirmation is a TaxFront safeguard and does not establish tax eligibility.
