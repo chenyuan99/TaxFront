@@ -4,7 +4,7 @@ import { Calculator, ClipboardCheck, FileText, HardDrive, History, X } from 'luc
 import type { PrivateRequest } from '../privacy/request';
 
 type Review = PrivateRequest['review'];
-export function ReviewWorkspace({ children }: { children: ReactNode }) {
+export function ReviewWorkspace({ children }: Readonly<{ children: ReactNode }>) {
     const details = [
         { icon: FileText, title: 'Documents', text: 'Only the file you choose here is read. Saved documents stay separate.' },
         { icon: HardDrive, title: 'Analysis', text: 'Gemini Nano prepares a question in Chrome using aliases for names it finds. You review it before sending to cloud Gemini.' },
@@ -45,7 +45,7 @@ type FieldsProps = {
     setFile: (file: File | null) => void;
 };
 
-export function ReviewFields({ review, setReview, question, setQuestion, file, setFile }: FieldsProps) {
+export function ReviewFields({ review, setReview, question, setQuestion, file, setFile }: Readonly<FieldsProps>) {
     return <>
         <fieldset>
             <legend className="text-lg font-semibold text-dark">Choose a review</legend>
@@ -62,7 +62,7 @@ export function ReviewFields({ review, setReview, question, setQuestion, file, s
                 })}
             </div>
         </fieldset>
-        <label className="block text-sm font-semibold text-dark">Your question
+        <label className="block text-sm font-semibold text-dark"><span>Your question</span>
             <textarea rows={3} value={question} maxLength={2000} autoComplete="off" spellCheck={false}
                 onChange={e => setQuestion(e.target.value)}
                 className="mt-2 block w-full rounded-lg border border-gray-300 p-3 text-base font-normal text-gray-900"
@@ -74,7 +74,7 @@ export function ReviewFields({ review, setReview, question, setQuestion, file, s
         </div> : <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:bg-slate-50 focus-within:ring-2">
             <FileText size={22} className="shrink-0 text-teal-700" />
             <span><strong className="block text-dark">Choose local file</strong>
-                PDF (up to 3 pages), PNG or JPEG · 10 MB max
+                <span>PDF (up to 3 pages), PNG or JPEG · 10 MB max</span>
             </span>
             <input className="sr-only" type="file" accept="application/pdf,image/jpeg,image/png"
                 onChange={e => setFile(e.target.files?.[0] ?? null)} />

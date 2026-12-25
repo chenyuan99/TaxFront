@@ -1,5 +1,3 @@
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-
 export class DocumentError extends Error {}
 
 // Render from bytes in a bundled worker. Never pass a file URL or filename to a model.
@@ -12,31 +10,22 @@ export async function localPages(file: File, signal: AbortSignal): Promise<Langu
     }
     if (file.type !== 'application/pdf') throw new DocumentError('Choose a PDF, PNG or JPEG.');
 
-    const pdf = await import('pdfjs-dist');
-    pdf.GlobalWorkerOptions.workerSrc = workerUrl;
     const data = await file.arrayBuffer();
     signal.throwIfAborted();
-    const task = pdf.getDocument({ data, useWorkerFetch: false, stopAtErrors: true });
-    const cancel = () => { void task.destroy(); };
-    signal.addEventListener('abort', cancel, { once: true });
+    const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
     try {
-        const document = await task.promise;
-        if (document.numPages > 3) throw new DocumentError('Choose a PDF with up to 3 pages.');
-        const pages: LanguageModelMessageContent[] = [];
-        for (let i = 1; i <= document.numPages; i++) {
-            signal.throwIfAborted();
-            const page = await document.getPage(i);
-            const { width, height } = page.getViewport({ scale: 1 });
-            const viewport = page.getViewport({ scale: 1600 / Math.max(width, height) });
-            const canvas = window.document.createElement('canvas');
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            await page.render({ canvas, viewport }).promise;
-            pages.push({ type: 'image', value: canvas });
-        }
-        return pages;
+        return await new Promise<LanguageModelMessageContent[]>((resolve, reject) => {
+            const unreadable = () => reject(new DocumentError('Could not render this PDF. Try a clear image.'));
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+            worker.onerror = unreadable;
+            worker.onmessage = ({ data: pages }: MessageEvent<Blob[] | null>) => {
+                if (!pages) return unreadable();
+                if (!pages.length) return reject(new DocumentError('Choose a PDF with up to 3 pages.'));
+                resolve(pages.map(value => ({ type: 'image', value })));
+            };
+            worker.postMessage(data, [data]);
+        });
     } finally {
-        signal.removeEventListener('abort', cancel);
-        if (!signal.aborted) await task.destroy();
+        worker.terminate();
     }
 }

@@ -10,12 +10,12 @@ import { getCloudAnswer } from '../privacy/cloud';
 
 const primary = 'rounded-lg bg-teal-800 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50';
 const secondary = 'rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50';
-function Readings({ title, rows }: { title: string; rows: Reading[] }) {
+function Readings({ title, rows }: Readonly<{ title: string; rows: Reading[] }>) {
     return <div>
         <h3 className="text-sm font-semibold text-dark">{title}</h3>
         <dl className="mt-1 divide-y divide-slate-200">
-            {rows.map(({ label, cents }, index) =>
-                <div key={index} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 text-sm">
+            {rows.map(({ label, cents }) =>
+                <div key={label + cents} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 text-sm">
                     <dt className="min-w-0 break-words text-slate-700">{label}</dt>
                     <dd className="font-semibold tabular-nums text-dark">{formatMoney(cents)}</dd>
                 </div>)}
@@ -23,7 +23,7 @@ function Readings({ title, rows }: { title: string; rows: Reading[] }) {
     </div>;
 }
 
-function EvidencePanel({ evidence }: { evidence: Evidence }) {
+function EvidencePanel({ evidence }: Readonly<{ evidence: Evidence }>) {
     const { document, question, difference } = evidence;
     if (!document && !question.length) return null;
     return <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -40,17 +40,17 @@ function EvidencePanel({ evidence }: { evidence: Evidence }) {
     </div>;
 }
 
-function Checks({ items }: { items: string[] }) {
+function Checks({ items }: Readonly<{ items: string[] }>) {
     return <ol className="mt-3 space-y-3">{items.map((text, index) =>
-        <li className="flex items-start gap-3" key={index}>
+        <li className="flex items-start gap-3" key={text}>
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-50 text-xs font-semibold text-teal-900">{index + 1}</span>
             <span className="min-w-0 break-words leading-relaxed text-slate-700">{text}</span>
         </li>)}</ol>;
 }
 
 export function PrivateReview() {
-    const [version, reset] = useState(0);
-    const clear = useCallback(() => reset(v => v + 1), []);
+    const [version, setVersion] = useState(0);
+    const clear = useCallback(() => setVersion(v => v + 1), []);
     useEffect(() => {
         // A full-page navigation may retain the React tree in the back/forward cache.
         window.addEventListener('pagehide', clear);
@@ -63,12 +63,29 @@ export function PrivateReview() {
     );
 }
 
-function ReviewSession({ clear }: { clear: () => void }) {
+type DeviceStatus = Availability | 'checking' | 'timeout';
+
+function deviceMessage(support: DeviceStatus, hasFile: boolean) {
+    if (support === 'checking') return 'Checking this device…';
+    if (support === 'timeout') return 'Chrome hasn’t confirmed model availability. Nothing was sent.';
+    if (support === 'unavailable') return hasFile
+        ? 'Image input is unavailable. Remove the file to try a text question.'
+        : 'Gemini Nano is unavailable. Use a supported desktop Chrome device over HTTPS. Cloud fallback is off.';
+    if (support === 'available') return 'Gemini Nano is ready. No document upload or cloud chat.';
+    return 'Chrome needs to download Gemini Nano first. This may use several GB. Start when ready.';
+}
+
+function answerSource(cloudAnswer: boolean, sent: boolean) {
+    if (cloudAnswer) return 'Answered by cloud Gemini';
+    return sent ? 'Answered on device after a cloud request' : 'Answered entirely on device';
+}
+
+function ReviewSession({ clear }: Readonly<{ clear: () => void }>) {
     const [question, setQuestion] = useState('');
     const [file, setFile] = useState<File | null>(null);
     const [review, setReview] = useState<PrivateRequest['review']>('Accountant');
-    const [support, setSupport] = useState<Availability | 'checking' | 'timeout'>('checking');
-    const [attempt, retry] = useState(0);
+    const [support, setSupport] = useState<DeviceStatus>('checking');
+    const [attempt, setAttempt] = useState(0);
     const [busy, setBusy] = useState('');
     const [error, setError] = useState('');
     const [preview, setPreview] = useState<Draft | null>(null);
@@ -88,7 +105,7 @@ function ReviewSession({ clear }: { clear: () => void }) {
         const timer = window.setTimeout(() => {
             if (active) setSupport('timeout');
         }, 15000);
-        availability(hasFile).then(result => {
+        void availability(hasFile).then(result => {
             window.clearTimeout(timer);
             if (active) setSupport(result);
         });
@@ -182,17 +199,11 @@ function ReviewSession({ clear }: { clear: () => void }) {
     return (
         <>
             {!preview && !busy && <>
-                <div className="flex gap-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-900" role="status">
+                <div className="flex gap-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-900" aria-live="polite">
                     <Laptop className="shrink-0" size={20} />
-                    {support === 'checking' ? 'Checking this device…' :
-                        support === 'timeout' ? 'Chrome hasn’t confirmed model availability. Nothing was sent.' :
-                        support === 'unavailable' ? (hasFile
-                            ? 'Image input is unavailable. Remove the file to try a text question.'
-                            : 'Gemini Nano is unavailable. Use a supported desktop Chrome device over HTTPS. Cloud fallback is off.') :
-                        needsDownload ? 'Chrome needs to download Gemini Nano first. This may use several GB. Start when ready.' :
-                        'Gemini Nano is ready. No document upload or cloud chat.'}
+                    {deviceMessage(support, hasFile)}
                     {(support === 'timeout' || support === 'unavailable') &&
-                        <button className="ml-auto shrink-0 font-semibold underline" onClick={() => retry(v => v + 1)}>Retry</button>}
+                        <button className="ml-auto shrink-0 font-semibold underline" onClick={() => setAttempt(v => v + 1)}>Retry</button>}
                 </div>
                 <ReviewFields {...{ review, setReview, question, setQuestion, file, setFile }} />
                 <button className={primary} onClick={analyze}
@@ -201,41 +212,12 @@ function ReviewSession({ clear }: { clear: () => void }) {
                 </button>
             </>}
             {preview && !answer && !busy && <>
-                <h2 className="text-xl font-semibold text-dark">{sent ? 'Submitted question' : 'Review what you share'}</h2>
-                <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50 p-4">
-                    <p className="break-words leading-relaxed text-dark">{preview.question}</p>
-                    <ul className="flex flex-wrap gap-2">
-                        {Object.entries(preview.categories).map(([key, value]) =>
-                            <li key={key} className="rounded-md bg-white px-2 py-1 text-sm font-medium text-teal-900">
-                                {value === 'Unspecified' ? key + ' unspecified' : value}
-                            </li>)}
-                    </ul>
-                </div>
-                {preview.aliases.length > 0 && <details className="text-sm text-slate-700">
-                    <summary className="cursor-pointer font-semibold">Alias key · Only on this device</summary>
-                    <dl className="mt-2 divide-y">
-                        {preview.aliases.map(({ name, role, alias }) =>
-                            <div key={alias} className="flex flex-wrap justify-between gap-2 py-2">
-                                <dt className="font-medium">{alias} ({role})</dt>
-                                <dd className="break-words">{name}</dd>
-                            </div>)}
-                    </dl>
-                </details>}
-                {!sent && <p className="text-sm leading-relaxed text-gray-600">
-                    Check for personal details and accuracy. Only the question and categories above go to cloud Gemini.
-                    Firebase also receives sign-in and connection information.
-                </p>}
-                <div className="flex flex-wrap items-center gap-3">
-                    {!sent && <button className={primary} onClick={() => finish(true)}>Send to cloud Gemini</button>}
-                    <button className={secondary} onClick={() => finish(false)}>Answer on device</button>
-                    {!sent && <button className="text-sm font-medium text-dark underline" onClick={back}>Back to question</button>}
-                </div>
+                <Preview preview={preview} sent={sent} back={back} finish={finish} />
             </>}
-            {busy && <p className="text-sm font-medium text-teal-800" role="status">{busy}</p>}
-            {answer && preview && <div role="status" className="space-y-5">
+            {busy && <p className="text-sm font-medium text-teal-800" aria-live="polite">{busy}</p>}
+            {answer && preview && <div aria-live="polite" className="space-y-5">
                 <div>
-                    <p className="text-sm font-medium text-teal-800">{cloudAnswer ? 'Answered by cloud Gemini'
-                        : sent ? 'Answered on device after a cloud request' : 'Answered entirely on device'}</p>
+                    <p className="text-sm font-medium text-teal-800">{answerSource(cloudAnswer, sent)}</p>
                     <h2 className="mt-2 text-xl font-semibold text-dark">
                         {[preview.categories.year, preview.categories.form, review + ' review'].filter(part => part !== 'Unspecified').join(' · ')}
                     </h2>
@@ -258,4 +240,40 @@ function ReviewSession({ clear }: { clear: () => void }) {
             </div>
         </>
     );
+}
+
+function Preview({ preview, sent, back, finish }: Readonly<{
+    preview: Draft; sent: boolean; back: () => void; finish: (useCloud: boolean) => Promise<void>;
+}>) {
+    return <>
+        <h2 className="text-xl font-semibold text-dark">{sent ? 'Submitted question' : 'Review what you share'}</h2>
+        <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50 p-4">
+            <p className="break-words leading-relaxed text-dark">{preview.question}</p>
+            <ul className="flex flex-wrap gap-2">
+                {Object.entries(preview.categories).map(([key, value]) =>
+                    <li key={key} className="rounded-md bg-white px-2 py-1 text-sm font-medium text-teal-900">
+                        {value === 'Unspecified' ? key + ' unspecified' : value}
+                    </li>)}
+            </ul>
+        </div>
+        {preview.aliases.length > 0 && <details className="text-sm text-slate-700">
+            <summary className="cursor-pointer font-semibold">Alias key · Only on this device</summary>
+            <dl className="mt-2 divide-y">
+                {preview.aliases.map(({ name, role, alias }) =>
+                    <div key={alias} className="flex flex-wrap justify-between gap-2 py-2">
+                        <dt className="font-medium">{alias} ({role})</dt>
+                        <dd className="break-words">{name}</dd>
+                    </div>)}
+            </dl>
+        </details>}
+        {!sent && <p className="text-sm leading-relaxed text-gray-600">
+            Check for personal details and accuracy. Only the question and categories above go to cloud Gemini.
+            Firebase also receives sign-in and connection information.
+        </p>}
+        <div className="flex flex-wrap items-center gap-3">
+            {!sent && <button className={primary} onClick={() => finish(true)}>Send to cloud Gemini</button>}
+            <button className={secondary} onClick={() => finish(false)}>Answer on device</button>
+            {!sent && <button className="text-sm font-medium text-dark underline" onClick={back}>Back to question</button>}
+        </div>
+    </>;
 }

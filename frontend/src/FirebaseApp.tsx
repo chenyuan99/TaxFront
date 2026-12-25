@@ -67,7 +67,7 @@ export default function FirebaseApp() {
                     <Route path="jobs" element={user ? <Jobs /> : <Auth />} />
                     <Route path="link-extension" element={user ? <LinkExtension key={user.uid} user={user} /> : <Auth />} />
                     <Route path="private" element={user ?
-                        <Suspense fallback={<p role="status">Loading Private Mode…</p>}>
+                        <Suspense fallback={<output>Loading Private Mode…</output>}>
                             <PrivateReview key={user.uid} />
                         </Suspense> : <Auth />} />
                     <Route path="profile" element={user ? <Profile /> : <Auth />} />

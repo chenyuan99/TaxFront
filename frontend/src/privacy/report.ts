@@ -54,7 +54,10 @@ function parseMoney(raw: string): number | null {
     return match[1] ? -cents : cents;
 }
 
-const unsupported = /\b(?:blank|empty|missing|absent|unreported|unreadable|illegible|omitted|lacks?|unknown|not (?:shown|visible|present|provided|included|listed|reported|filled|supplied))\b/i;
+function isUnsupported(text: string) {
+    return /\b(?:blank|empty|missing|absent|unreported|unreadable|illegible|omitted|lacks?|unknown)\b/i.test(text) ||
+        /\bnot (?:shown|visible|present|provided|included|listed|reported|filled|supplied)\b/i.test(text);
+}
 
 export function readDocument(raw: string): Reading[] {
     const value: unknown = JSON.parse(raw);
@@ -69,7 +72,7 @@ export function readDocument(raw: string): Reading[] {
         const cents = parseMoney(field.amount);
         if (cents === null || !/^[A-Za-z0-9][A-Za-z0-9 .,&()/-]{1,64}$/.test(label) ||
             !/[a-z]{3}/i.test(label) || /\d{5}|account number|taxpayer|SSN|EIN|TIN\b/i.test(label) ||
-            unsupported.test(label)) continue;
+            isUnsupported(label)) continue;
         rows.push({ label, cents });
     }
     // Never arbitrarily choose between conflicting readings of the same field.
@@ -87,8 +90,8 @@ export function questionEvidence(text: string): Evidence {
         const cents = parseMoney(match[0].replace(/,$/, ''));
         if (cents === null || /^(?:[\dA-Za-z%]|\.\d)/.test(text.slice(start)) || /\(\s*$/.test(before)) continue;
         const source = before.match(/\b(?:W-?2|pay\s*stub|pay\s*slip)\b/gi)?.pop();
-        const label = !source ? 'Amount ' + (question.length + 1) :
-            /^w/i.test(source) ? 'W-2' : 'Pay stub';
+        let label = 'Amount ' + (question.length + 1);
+        if (source) label = /^w/i.test(source) ? 'W-2' : 'Pay stub';
         question.push({ label, cents });
     }
     const comparable = question.length === 2 && question.some(row => row.label === 'W-2') &&
@@ -106,7 +109,7 @@ function plain(value: unknown): string {
     if (typeof value !== 'string') throw new Error('Expected a sentence');
     const text = value.trim();
     const withoutForms = text.replace(/\b(?:W-?2|1099(?:-INT|-NEC|-DIV)?|1098|1040)\b/gi, '');
-    if (!text || text.length > 200 || unsupported.test(text) ||
+    if (!text || text.length > 200 || isUnsupported(text) ||
         /[\d$%#*_\x60<>{}[\]\r\n|@]|^[-+•]|\bbox(?:es)?\s+[a-z]\b|\b(?:ssn|social security number|taxpayer id|tin|ein)\b/i.test(withoutForms)) {
         throw new Error('Unsupported wording');
     }

@@ -5,7 +5,7 @@ export const animals = ['Panda', 'Bear', 'Otter', 'Robin', 'Fox', 'Koala', 'Badg
     'Crane', 'Turtle', 'Lynx', 'Falcon', 'Dolphin', 'Penguin', 'Sparrow', 'Owl', 'Tiger'];
 
 export function aliasPattern() {
-    return new RegExp('\\b(?:' + adjectives.join('|') + ') (?:' + animals.join('|') + ')\\b', 'g');
+    return new RegExp(String.raw`\b(?:${adjectives.join('|')}) (?:${animals.join('|')})\b`, 'g');
 }
 
 // Positive vocabulary: an omitted name, address or arbitrary OCR string must not automatically
@@ -52,15 +52,15 @@ export function questionProblem(question: string, allowed?: readonly string[]): 
     if (/[^\x20-\x7e’]/.test(question) || /(?:\b(?:ssn|ein|itin|tin|phone|email|address|routing|password|passport)\b|social security number|account number)/i.test(question))
         return 'Remove contact details, addresses and identifiers.';
     if (/\d[-., ]+\d/.test(question)) return 'Remove number sequences.';
-    const aliases = question.match(aliasPattern()) ?? [];
+    const aliases = Array.from(question.matchAll(aliasPattern()), match => match[0]);
     if (allowed && aliases.some(alias => !allowed.includes(alias))) return 'Use only aliases assigned to this review.';
     const words = question.replace(aliasPattern(), ' taxpayer ')
         .replace(/\b(?:W-2|1099-(?:NEC|INT|DIV)|1098|1040|20(?:23|24|25|26))\b/g, ' ')
         .replace(/['’]s\b/g, '').replace(/s['’](?=\s)/g, 's');
-    if (/[^A-Za-z ,.?-]|[.][a-z]|\.\.|--/i.test(words)) return 'Remove exact amounts, numbers and special characters.';
+    if (/[^a-z ,.?-]|\.[a-z]|\.\.|--/i.test(words)) return 'Remove exact amounts, numbers and special characters.';
     const tokens = words.match(/[a-z]+/gi) ?? [];
     if (tokens.length < 3) return 'Include the tax question you want answered.';
-    const unknown = tokens.find(token => !terms.has(token.toLowerCase()));
+    const unknown = tokens.some(token => !terms.has(token.toLowerCase()));
     if (unknown) return 'Unsupported tax wording.';
     return null;
 }

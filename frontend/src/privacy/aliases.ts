@@ -40,7 +40,7 @@ function assignAliases(entities: unknown, original: string, question: string, ha
         if (!entity || Object.keys(entity).length !== 2 || !roles.includes(entity.role) ||
             typeof entity.name !== 'string') throw new Error('Invalid local entity');
         const name = entity.name.normalize('NFKC').trim().replace(/\s+/g, ' ');
-        if (!/^[\p{L}][\p{L}\p{M} .&’'-]{0,79}$/u.test(name) ||
+        if (!/^\p{L}[\p{L}\p{M} .&’'-]{0,79}$/u.test(name) ||
             (!hasFile && !mentionPattern(key(name)).test(normalized))) throw new Error('Unresolved name');
         const existing = result.find(item => key(item.name) === key(name));
         if (existing) {
@@ -69,10 +69,12 @@ function resolveRoles(original: string, aliases: Alias[]) {
     const source = replaceNames(original, aliases, false);
     for (const item of aliases) {
         const name = item.alias;
-        const employee = new RegExp('(?:\\b(?:employee|taxpayer)\\s*(?:is|:|,)\\s*' + name +
-            '|' + name + ' (?:works|worked) for\\b)', 'i').test(source);
-        const employer = new RegExp('\\b(?:(?:works|worked) for |employer\\s*(?:is|:|,)\\s*)' +
-            '(?:' + aliasPattern().source + ' and )?' + name, 'i').test(source);
+        const employee = new RegExp(
+            String.raw`(?:\b(?:employee|taxpayer)\s*(?:is|:|,)\s*${name}|${name} (?:works|worked) for\b)`, 'i',
+        ).test(source);
+        const employer = new RegExp(
+            String.raw`\b(?:(?:works|worked) for |employer\s*(?:is|:|,)\s*)(?:${aliasPattern().source} and )?${name}`, 'i',
+        ).test(source);
         if (employee && employer) throw new AmbiguousNames();
         if (employee) item.role = 'person';
         if (employer) item.role = 'employer';
@@ -80,8 +82,8 @@ function resolveRoles(original: string, aliases: Alias[]) {
 }
 
 function mentionPattern(text: string) {
-    const escaped = text.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
-    return new RegExp('(?<![\\p{L}\\p{N}])' + escaped + '(?![\\p{L}\\p{N}])', 'giu');
+    const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+    return new RegExp(String.raw`(?<![\p{L}\p{N}])${escaped}(?![\p{L}\p{N}])`, 'giu');
 }
 
 function mentions(aliases: Alias[], shortNames = true) {
@@ -126,8 +128,9 @@ function preserveContext(original: string, aliases: Alias[]) {
     if (!comparison && !employment) return;
     let text = replaceNames(original, aliases);
     if (comparison) {
-        const relation = question[1].cents === question[0].cents ? 'the same amount' :
-            question[1].cents > question[0].cents ? 'a higher amount' : 'a lower amount';
+        const delta = question[1].cents - question[0].cents;
+        let relation = 'the same amount';
+        if (delta !== 0) relation = delta > 0 ? 'a higher amount' : 'a lower amount';
         const labels = ['an amount', relation];
         text = text.replace(/-?\$\s*\d[\d,]*(?:\.\d{1,2})?/g, () => labels.shift()!);
         if (labels.length) return;
