@@ -151,6 +151,7 @@ export const worksheetLimitations = 'This is not total return liability. Prefere
 export const federalTaxLabels = {
     ordinary: 'Ordinary federal income tax',
     preferential: 'Federal income tax after preferential rates',
+    capped: 'Federal income tax (regular tax was lower)',
 } as const;
 
 export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
@@ -170,7 +171,7 @@ export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
             ['Preferential income in 0% band', result.preferential.zeroRateCents],
             ['Preferential income in 15% band', result.preferential.fifteenRateCents],
             ['Preferential income in 20% band', result.preferential.twentyRateCents],
-            [federalTaxLabels.preferential, result.federal],
+            [result.preferential.regularTaxIsLower ? federalTaxLabels.capped : federalTaxLabels.preferential, result.federal],
         );
     } else {
         rows.push([federalTaxLabels.ordinary, result.federal]);

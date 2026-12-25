@@ -13,7 +13,10 @@ function comparisonControls(container: HTMLElement) {
     return { button, click, comparison };
 }
 
-it('compares federal tax to the cent after adding qualified dividends to an ordinary baseline', async () => {
+it.each([
+    ['1000.07', '$1,000.07', '$5,902.01', '+$150.01', 'Federal income tax after preferential rates'],
+    ['100', '$100.00', '$5,764.00', '+$12.00', 'Federal income tax (regular tax was lower)'],
+])('compares federal tax after adding %s in qualified dividends to an ordinary baseline', async (inputAmount, band, tax, delta, method) => {
     const { container, waitForRender, cleanup } = await mountWasmRoute('/start');
     const { button, click, comparison } = comparisonControls(container);
     const enter = async (selector: string, value: string) => {
@@ -33,7 +36,7 @@ it('compares federal tax to the cent after adding qualified dividends to an ordi
         await click('Calculate estimate');
         await click('Pin as baseline');
         await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Edit Income"]')!.click());
-        await enter('#qualifiedDividends', '1000.07');
+        await enter('#qualifiedDividends', inputAmount);
         await act(async () => container.querySelector<HTMLInputElement>('main input[type=checkbox]')!.click());
         await click('Continue');
         await click('Continue');
@@ -42,10 +45,10 @@ it('compares federal tax to the cent after adding qualified dividends to an ordi
         const rows = Array.from(comparison()!.querySelectorAll<HTMLTableRowElement>('tbody tr'), row =>
             Array.from(row.cells, cell => cell.textContent));
         expect(rows.filter(([label]) => /federal income tax/i.test(label ?? ''))).toEqual([
-            ['Federal income tax', '$5,752.00', '$5,902.01', '+$150.01'],
+            ['Federal income tax', '$5,752.00', tax, delta],
         ]);
-        expect(rows).toContainEqual(['Preferential income in 15% band', 'Not included', '$1,000.07', 'Not comparable']);
-        expect(container.textContent).toContain('Federal income tax after preferential rates');
+        expect(rows).toContainEqual(['Preferential income in 15% band', 'Not included', band, 'Not comparable']);
+        expect(container.textContent).toContain(method);
     } finally {
         cleanup();
     }

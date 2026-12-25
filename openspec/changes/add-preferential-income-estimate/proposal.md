@@ -10,6 +10,7 @@ The browser worksheet currently rejects qualified dividends and capital gains, s
 - Require confirmation for the current pair of amounts. Editing either entry clears the previous confirmation, including one given before entering any income.
 - Apply the year- and filing-status-specific 0%, 15%, and 20% bands to otherwise supported resident estimates, and retain the regular-tax comparison required by the IRS worksheet.
 - Include the new inputs and calculation breakdown in review, scenario comparison, local worksheet files, and draft exports.
+- Identify when regular tax is strictly lower in review and draft reports, keeping one comparable federal amount.
 - Compare federal income tax in a single row when only one of two estimates uses preferential rates.
 - Preserve the immutable published `@taxfront/core` 0.3.0 package; orchestration uses its ordinary-rate function without changing the package or WASM artifact.
 

@@ -26,10 +26,10 @@ function pairedRows<T>(baseline: ReadonlyMap<string, T>, current: ReadonlyMap<st
 }
 
 function comparisonOutcomes({ outcomes }: ScenarioSnapshot, other: ScenarioSnapshot) {
-    const taxLabel = outcomes.has(federalTaxLabels.preferential) ? federalTaxLabels.preferential : federalTaxLabels.ordinary;
-    if (other.outcomes.has(taxLabel)) return outcomes;
+    const taxLabel = Object.values(federalTaxLabels).find(label => outcomes.has(label));
+    if (!taxLabel || other.outcomes.has(taxLabel)) return outcomes;
 
-    // Both methods produce the same tax component. Preserve the pinned labels for later comparisons.
+    // All methods produce the same tax component. Preserve the pinned labels for later comparisons.
     return new Map(Array.from(outcomes, ([label, cents]) => [
         label === taxLabel ? 'Federal income tax' : label, cents,
     ] as const));

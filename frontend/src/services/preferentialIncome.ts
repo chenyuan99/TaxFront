@@ -56,6 +56,7 @@ export type PreferentialIncomeEstimate = Readonly<{
     fifteenRateCents: bigint;
     twentyRateCents: bigint;
     regularTaxCents: bigint;
+    regularTaxIsLower: boolean;
     taxCents: bigint;
 }>;
 
@@ -96,6 +97,7 @@ export function estimatePreferentialIncomeTax(
         fifteenRateCents: fifteenRate,
         twentyRateCents: twentyRate,
         regularTaxCents: regularTax,
+        regularTaxIsLower: regularTax < preferentialTax,
         taxCents: min(preferentialTax, regularTax),
     };
 }

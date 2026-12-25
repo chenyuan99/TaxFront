@@ -65,6 +65,26 @@ describe('browser PDF Oxide WASM', () => {
         }
     });
 
+    it('identifies the lower regular tax in both drafts and compares payments with that amount', async () => {
+        const core = await loadTaxCore();
+        const summary = worksheetSummary(estimateWorksheet(core, {
+            ...newWorksheet(), year: 2026, wages: '50000', qualifiedDividends: '100', preferentialConfirmed: true,
+            deductionMode: 'entered', enteredDeduction: '0', comparePayments: true, federalWithholding: '5764.01',
+        }));
+        const data = { year: 2026, statusLabel: 'Single', summary };
+        const doc = new WasmPdfDocument(buildWorksheetPdf(WasmDocumentBuilder, data));
+        try {
+            for (const report of [worksheetTextReport(data), doc.extractText(0, undefined).replace(/\s+/g, ' ')]) {
+                expect(report).toContain('Preferential income in 15% band: $100.00');
+                expect(report).toContain('Federal income tax (regular tax was lower): $5,764.00');
+                expect(report).not.toContain('Federal income tax after preferential rates');
+                expect(report).toContain('Payments exceed included tax: $0.01');
+            }
+        } finally {
+            doc.free();
+        }
+    });
+
     it('paginates all reviewed inputs and keeps each page identifiable', () => {
         const rows: [string, string][] = Array.from({ length: 66 }, (_, i) => [`Input ${i + 1}`, `amount-${i + 1}.`]);
         const report = { year: 2026, statusLabel: 'Single', summary: { rows: [], total: 0n, payments: null } };

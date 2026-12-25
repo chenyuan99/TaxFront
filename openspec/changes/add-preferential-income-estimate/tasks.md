@@ -11,3 +11,5 @@
 - [x] Verify unrelated edits preserve confirmation and zero amounts remain optional. Run strict OpenSpec, frontend and browser WASM checks.
 - [x] Reproduce missing federal differences across rate methods and pair the existing amounts for comparison.
 - [x] Test both directions, omitted bands, NJ scope changes and baseline reuse. Update the guide and validate OpenSpec, frontend and WASM.
+- [x] Identify a strictly lower regular tax in review and both draft formats. Check ties, payments and comparisons across methods.
+- [x] Exercise both IRS boundaries for all 20 year/status combinations with the published SDK. Update the guide and validate the change.

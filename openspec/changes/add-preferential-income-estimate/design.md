@@ -8,6 +8,14 @@ The eligible gain input is limited to the amount that can use the Qualified Divi
 
 Year-specific thresholds come from IRS Rev. Proc. 2023-34 section 3.03 (2024), Rev. Proc. 2024-40 section 2.03 (2025), Rev. Proc. 2025-32 section 4.03 (2026), and Rev. Proc. 2026-35 section 3.03 (2027). The worksheet order and regular-tax cap follow the 2025 Instructions for Form 1040, Qualified Dividends and Capital Gain Tax Worksheet, lines 1–25.
 
+## Identifying the lower tax
+
+Keep the strict comparison of line 24 with line 23 beside the existing minimum calculation. Carry its outcome to the shared review and draft report rows. If regular tax is strictly lower, identify that choice alongside the final federal amount. Preserve the existing label for a tie. Band rows describe income allocation and never add tax to the selected amount.
+
+For a synthetic 2026 single filer with $50,000 in wages, $100 in qualified dividends and a zero entered deduction, the [ordinary schedule and capital gain thresholds](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=11) give $5,752 plus $12 at ordinary rates versus $5,752 plus $15 using the bands. The estimate selects $5,764. Use the same federal component for comparisons across all three labels and for payments.
+
+Check both cutoffs for every supported year and filing status against independent IRS table values through the published WASM worksheet. Use a deduction that absorbs part of the eligible income and leave five cents above the upper threshold.
+
 ## Comparing estimates across rate methods
 
 The [2025 Form 1040 instructions, page 38](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=38) carry the result of the Qualified Dividends and Capital Gain Tax Worksheet to line 16 for the supported cases. Both methods produce the same federal income tax component. The review labels describe how each amount was calculated, so matching only on those labels loses the difference when the method changes.

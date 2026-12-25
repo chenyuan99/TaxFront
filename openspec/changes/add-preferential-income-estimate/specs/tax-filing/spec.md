@@ -9,6 +9,18 @@ TaxFront SHALL apply year-specific preferential federal rates only to separately
 - **WHEN** a user enters qualified dividends or eligible net capital gain and completes an otherwise supported resident worksheet
 - **THEN** TaxFront stacks the eligible amount above ordinary taxable income across the applicable 0%, 15%, and 20% bands and uses the smaller result versus regular tax on all taxable income
 
+#### Scenario: Regular tax is lower than the preferential calculation
+
+- **WHEN** the regular tax estimate on all taxable income is strictly lower than the amount calculated using the preferential bands
+- **THEN** review and the draft PDF and text reports identify regular tax as the lower amount and retain the band allocations
+- **AND** the payment comparison and pinned scenario use the selected federal amount exactly once
+- **AND** a tie does not claim that regular tax was lower
+
+#### Scenario: Deduction reduces taxable preferential income
+
+- **WHEN** a deduction consumes part of the confirmed income and taxable income crosses both thresholds
+- **THEN** only taxable income is allocated across the three bands using the selected year and filing status
+
 #### Scenario: Unsupported gain category
 
 - **WHEN** the user cannot confirm that the entered amounts qualify for the limited worksheet
