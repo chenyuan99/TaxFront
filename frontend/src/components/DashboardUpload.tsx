@@ -115,7 +115,7 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
             <h2 className="text-lg font-medium">Upload Documents</h2>
             {busy && <div className="flex items-center text-sm text-gray-500">
                 <span aria-hidden="true" className="motion-safe:animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2" />
-                Uploading...
+                <span>Uploading...</span>
             </div>}
         </div>
         <DocumentDropArea busy={busy} onFiles={select} />
