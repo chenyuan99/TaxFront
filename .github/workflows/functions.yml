@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - 'tests/taxcalcbench/**'
+      - 'harness/**'
       - 'functions/**'
       - '.github/workflows/functions.yml'
 

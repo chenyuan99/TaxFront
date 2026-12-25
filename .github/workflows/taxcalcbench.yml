@@ -20,6 +20,7 @@ on:
   pull_request:
     paths:
       - 'tests/taxcalcbench/**'
+      - 'harness/**'
       - 'frontend/package.json'
       - 'frontend/package-lock.json'
       - '.github/workflows/taxcalcbench.yml'
@@ -60,10 +61,11 @@ jobs:
           done
       - run: npm ci --prefix frontend --ignore-scripts --omit=dev --no-audit --no-fund
       - name: Verify adapter and evaluation fixtures
-        run: python tests/taxcalcbench/fixtures.py
+        run: python harness/taxcalcbench/fixtures.py
       - name: Test and reproduce the baseline
         run: |
           python -m unittest discover -s tests/taxcalcbench
+          python harness/taxcalcbench/run.py --check
           python tests/taxcalcbench/run.py --check
 
   accountant:
@@ -91,14 +93,15 @@ jobs:
           python -m unittest discover -s tests/taxcalcbench -p test_experiment.py
           python -m unittest discover -s tests/taxcalcbench -p test_paired.py
           python -m unittest discover -s tests/taxcalcbench -p test_codex_local.py
-          python tests/taxcalcbench/paired.py
-          python tests/taxcalcbench/experiment.py --fetch
+          python -m unittest discover -s tests/taxcalcbench -p test_harness_paths.py
+          python harness/taxcalcbench/paired.py
+          python harness/taxcalcbench/experiment.py --fetch
       - name: Run standalone Accountant once per case
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
         env:
           GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
           FIRST_CASE: ${{ inputs.first_case }}
-        run: python tests/taxcalcbench/experiment.py --live --concurrency 3 --from-case "$FIRST_CASE"
+        run: python harness/taxcalcbench/experiment.py --live --concurrency 3 --from-case "$FIRST_CASE"
       - name: Save only the redacted live report
         if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live_accountant && github.run_attempt == 1
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -112,4 +115,4 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.check_agent_tools && github.run_attempt == 1
         env:
           GOOGLE_GENAI_API_KEY: ${{ secrets.GOOGLE_GENAI_API_KEY }}
-        run: node tests/taxcalcbench/check-tools.cjs --live
+        run: node harness/taxcalcbench/check-tools.cjs --live

@@ -1,5 +1,7 @@
 # TaxCalcBench federal baseline
 
+The [evaluation harness](../../harness/README.md) contains the runner code. Commands below remain supported and share the same inputs and results.
+
 For the Inspect AI control, token counts, latency and estimated costs, see the [experiment guide](EXPERIMENT.md).
 
 For the single-agent PDF evaluation, see the [TY2025 Accountant baseline and prompt collection](prompts/README.md).
