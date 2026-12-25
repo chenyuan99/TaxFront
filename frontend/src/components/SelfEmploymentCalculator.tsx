@@ -4,11 +4,12 @@ import type { SelfEmploymentTax, TaxCore } from '../services/taxCore';
 import { formatTaxInput, formatTaxMoney, parseTaxMoney } from '../services/taxMoney';
 
 interface Props {
+    dashboard?: boolean;
     engine: TaxCore | null;
     loadError: string;
 }
 
-export function SelfEmploymentCalculator({ engine, loadError }: Readonly<Props>) {
+export function SelfEmploymentCalculator({ engine, loadError, dashboard }: Readonly<Props>) {
     const [year, setYear] = useState(2026);
     const [profit, setProfit] = useState('');
     const [wages, setWages] = useState('');
@@ -43,10 +44,10 @@ export function SelfEmploymentCalculator({ engine, loadError }: Readonly<Props>)
     return (
         <section id="self-employment-tax" aria-labelledby="se-heading" className="max-w-3xl mx-auto scroll-mt-6">
             <div className="flex items-start gap-4 mb-8">
-                <BriefcaseBusiness aria-hidden="true" className="h-12 w-12 p-3 rounded-xl text-white bg-primary shrink-0" />
+                {!dashboard && <BriefcaseBusiness aria-hidden="true" className="h-12 w-12 p-3 rounded-xl text-white bg-primary shrink-0" />}
                 <div>
-                    <h2 id="se-heading" className="text-2xl sm:text-3xl font-bold text-dark">Self-employment tax</h2>
-                    <p className="text-base text-gray-600 mt-1">Estimate ordinary federal Schedule SE tax for an individual, separately from income tax.</p>
+                    <h2 id="se-heading" className={dashboard ? 'text-lg font-medium' : 'text-2xl sm:text-3xl font-bold text-dark'}>Self-employment tax</h2>
+                    <p className={dashboard ? 'text-sm text-gray-600 mt-1' : 'text-base text-gray-600 mt-1'}>Estimate ordinary federal Schedule SE tax for an individual, separately from income tax.</p>
                 </div>
             </div>
             <form onSubmit={calculate} className="space-y-5" noValidate>

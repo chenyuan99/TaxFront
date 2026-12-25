@@ -9,7 +9,7 @@ const stateNames: Record<StateCode, string> = {
     NJ: 'New Jersey',
 };
 
-export function TaxCalculator() {
+export function TaxCalculator({ dashboard = false }: Readonly<{ dashboard?: boolean }>) {
     const [income, setIncome] = useState<string>('');
     const [filingStatus, setFilingStatus] = useState<FilingStatus>('single');
     const [taxYear, setTaxYear] = useState(2026);
@@ -75,50 +75,71 @@ export function TaxCalculator() {
 
     const waitingStatus = loadError ? 'Unavailable' : 'Loading';
     const waitingButton = loadError ? 'Unavailable' : 'Loading calculator…';
+    const links = (
+        <nav aria-label="Calculator sections" className={dashboard
+            ? 'flex flex-wrap gap-3 lg:hidden'
+            : 'mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:justify-center lg:justify-start'}>
+            <a href="#income-tax" className="public-primary">Income tax <ArrowRight aria-hidden="true" className="w-5 h-5" /></a>
+            <a href="#self-employment-tax" className="public-secondary">Self-employment tax</a>
+        </nav>
+    );
+    const status = <>
+        <div className={dashboard ? 'text-sm text-dark sm:text-center lg:text-left' : 'mt-8 text-sm text-dark'}>
+            <p className="flex items-center gap-2 sm:justify-center lg:justify-start">
+                <ShieldCheck aria-hidden="true" className="h-5 w-5 text-primary" />
+                <strong>Calculated on this device.</strong>
+            </p>
+            <p className="mt-1 text-gray-600">Entered tax amounts are not sent to a calculation server.</p>
+            <output className="mt-2 flex flex-wrap items-center gap-2 text-xs sm:justify-center lg:justify-start">
+                <a href="https://github.com/chenyuan99/TaxFront/tree/main/crates/tax-core"
+                    target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                    Powered by Rust + WebAssembly
+                </a>
+                <span className={engine ? 'rounded-full bg-green-100 text-green-800 px-2 py-0.5 font-medium' : 'rounded-full bg-gray-100 text-gray-700 px-2 py-0.5 font-medium'}>
+                    {engine ? 'Active' : waitingStatus}
+                </span>
+            </output>
+        </div>
+        {loadError && (
+            <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-white p-4 text-sm text-red-700">
+                <p>{loadError}</p>
+                <button type="button" className="mt-2 font-semibold text-dark underline"
+                    onClick={() => { setLoadError(''); setLoadAttempt(attempt => attempt + 1); }}>
+                    Retry loading calculator
+                </button>
+            </div>
+        )}
+    </>;
     return (
-        <main>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-start">
-                <div className="sm:text-center lg:text-left lg:pt-10">
-                    <HeroTitle title="Tax calculators" accent="in your browser" />
-                    <p className="mt-5 text-base text-gray-600 sm:text-xl">
-                        Estimate federal and New Jersey income tax or calculate self-employment tax separately. Choose a tax year from 2024 to 2027.
-                    </p>
-                    <nav aria-label="Calculator sections" className="mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:justify-center lg:justify-start">
-                        <a href="#income-tax" className="public-primary">Income tax <ArrowRight aria-hidden="true" className="w-5 h-5" /></a>
-                        <a href="#self-employment-tax" className="public-secondary">Self-employment tax</a>
-                    </nav>
-                    <div className="mt-8 text-sm text-dark">
-                        <p className="flex items-center gap-2 sm:justify-center lg:justify-start">
-                            <ShieldCheck aria-hidden="true" className="h-5 w-5 text-primary" />
-                            <strong>Calculated on this device.</strong>
-                        </p>
-                        <p className="mt-1 text-gray-600">Entered tax amounts are not sent to a calculation server.</p>
-                        <output className="mt-2 flex flex-wrap items-center gap-2 text-xs sm:justify-center lg:justify-start">
-                            <a href="https://github.com/chenyuan99/TaxFront/tree/main/crates/tax-core"
-                                target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
-                                Powered by Rust + WebAssembly
-                            </a>
-                            <span className={engine ? 'rounded-full bg-green-100 text-green-800 px-2 py-0.5 font-medium' : 'rounded-full bg-gray-100 text-gray-700 px-2 py-0.5 font-medium'}>
-                                {engine ? 'Active' : waitingStatus}
-                            </span>
-                        </output>
+        <main className={dashboard ? 'dashboard-tool-page grid grid-cols-1 lg:grid-cols-2 gap-8 items-start' : undefined}>
+            <div className={dashboard ? 'contents' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-start'}>
+                {dashboard ? (
+                    <div className="lg:col-span-2 flex flex-col gap-4 lg:flex-row lg:justify-between lg:items-center">
+                        <div>
+                            <h1 className="text-3xl font-bold text-gray-900">Tax Calculators</h1>
+                            <p className="mt-2 text-sm text-gray-600">Choose a tax year from 2024 to 2027 for each estimate.</p>
+                        </div>
+                        {status}
+                        {links}
                     </div>
-                    {loadError && (
-                        <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-white p-4 text-sm text-red-700">
-                            <p>{loadError}</p>
-                            <button type="button" className="mt-2 font-semibold text-dark underline"
-                                onClick={() => { setLoadError(''); setLoadAttempt(attempt => attempt + 1); }}>
-                                Retry loading calculator
-                            </button>
-                        </div>
-                    )}
-                </div>
-                <section id="income-tax" aria-labelledby="income-heading" className="min-w-0 bg-white rounded-xl shadow-xl p-5 sm:p-8 scroll-mt-6">
+                ) : (
+                    <div className="sm:text-center lg:text-left lg:pt-10">
+                        <HeroTitle title="Tax calculators" accent="in your browser" />
+                        <p className="mt-5 text-base text-gray-600 sm:text-xl">
+                            Estimate federal and New Jersey income tax or calculate self-employment tax separately. Choose a tax year from 2024 to 2027.
+                        </p>
+                        {links}
+                        {status}
+                    </div>
+                )}
+                <section id="income-tax" aria-labelledby="income-heading" className={dashboard
+                    ? 'dashboard-tool-panel scroll-mt-6'
+                    : 'min-w-0 bg-white rounded-xl shadow-xl p-5 sm:p-8 scroll-mt-6'}>
                     <div className="flex items-center gap-3 mb-6">
-                        <div className="bg-primary rounded-xl p-3">
+                        {!dashboard && <div className="bg-primary rounded-xl p-3">
                             <Calculator aria-hidden="true" className="h-6 w-6 text-white" />
-                        </div>
-                        <h2 id="income-heading" className="text-2xl font-bold text-dark">Federal &amp; NJ Income Tax</h2>
+                        </div>}
+                        <h2 id="income-heading" className={dashboard ? 'text-lg font-medium' : 'text-2xl font-bold text-dark'}>Federal &amp; NJ Income Tax</h2>
                     </div>
 
                     <form className="space-y-6" onSubmit={calculateTax} noValidate>
@@ -307,8 +328,8 @@ export function TaxCalculator() {
                     </form>
                 </section>
             </div>
-            <div className="bg-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
-                <SelfEmploymentCalculator engine={engine} loadError={loadError} />
+            <div className={dashboard ? 'dashboard-tool-panel' : 'bg-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8'}>
+                <SelfEmploymentCalculator dashboard={dashboard} engine={engine} loadError={loadError} />
             </div>
         </main>
     );

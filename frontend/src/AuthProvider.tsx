@@ -3,13 +3,19 @@ import type { User } from 'firebase/auth';
 import { auth } from './firebase';
 import { AuthUserContext } from './useAuthUser';
 
-export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
+export function AuthProvider({ children, onSignedInChange }: Readonly<{
+    children: ReactNode;
+    onSignedInChange?: (signedIn: boolean) => void;
+}>) {
     const [session, setSession] = useState<{ user: User | null } | { error: true }>();
 
     useEffect(() => auth.onAuthStateChanged(
-        user => setSession({ user }),
+        user => {
+            setSession({ user });
+            onSignedInChange?.(Boolean(user));
+        },
         () => setSession({ error: true }),
-    ), []);
+    ), [onSignedInChange]);
 
     if (!session) {
         return (
