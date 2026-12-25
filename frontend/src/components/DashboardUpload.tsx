@@ -1,8 +1,49 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { Upload } from 'lucide-react';
 import { auth } from '../firebase';
 import { SubmissionError, submitDocument, validateUpload, type Submission } from '../services/documentUpload';
 
 type Outcome = { id: string; name: string; message: string; retry?: Submission };
+
+function DocumentDropArea({ busy, onFiles }: Readonly<{ busy: boolean; onFiles: (files: File[]) => void }>) {
+    const [dragging, setDragging] = useState(false);
+
+    function dragOver(event: DragEvent<HTMLLabelElement>) {
+        event.preventDefault();
+        const canDrop = !busy && event.dataTransfer.types.includes('Files');
+        event.dataTransfer.dropEffect = canDrop ? 'copy' : 'none';
+        setDragging(canDrop);
+    }
+
+    function drop(event: DragEvent<HTMLLabelElement>) {
+        event.preventDefault();
+        setDragging(false);
+        if (!busy && event.dataTransfer.files.length) onFiles(Array.from(event.dataTransfer.files));
+    }
+
+    const active = dragging && !busy;
+    const prompt = active ? 'Drop to upload' : 'Select a document to upload';
+
+    return <div className="flex items-center justify-center w-full">
+        <input id="document-upload" className="peer sr-only" type="file" multiple accept=".pdf,.png,.jpg,.jpeg"
+            aria-describedby="upload-help" disabled={busy} onChange={event => {
+                const files = Array.from(event.currentTarget.files ?? []);
+                event.currentTarget.value = '';
+                setDragging(false);
+                onFiles(files);
+            }} />
+        <label htmlFor="document-upload" onDragOver={dragOver} onDragLeave={() => setDragging(false)} onDrop={drop}
+            className={`w-full flex flex-col items-center px-4 py-6 rounded-lg shadow-lg tracking-wide border cursor-pointer transition-colors
+                peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-4 peer-disabled:cursor-wait
+                ${active ? 'border-blue-500 bg-blue-50' : 'border-blue-200 bg-white hover:bg-blue-50'}`}>
+            <Upload aria-hidden="true" className="pointer-events-none w-8 h-8 text-blue-500" />
+            <span className="pointer-events-none mt-2 text-base leading-normal">
+                {busy ? 'Uploading...' : prompt}
+            </span>
+        </label>
+        <span id="upload-help" className="sr-only">Choose or drop one or more PDF, PNG or JPEG files up to 10 MiB each. Uploads start immediately.</span>
+    </div>;
+}
 
 export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => Promise<void> }>) {
     const [outcomes, setOutcomes] = useState<Outcome[]>([]);
@@ -53,9 +94,7 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
         }
     }
 
-    function select(event: ChangeEvent<HTMLInputElement>) {
-        const files = Array.from(event.currentTarget.files ?? []);
-        event.currentTarget.value = '';
+    function select(files: File[]) {
         if (locked.current || !files.length) return;
         const owner = auth.currentUser?.uid;
         if (!owner) { setError('Sign in to upload documents.'); return; }
@@ -72,19 +111,23 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
     }
 
     return <section aria-label="Document upload">
-        <h2 className="text-lg font-medium">Upload Documents</h2>
-        <label className="mt-3 block" htmlFor="document-upload">Select documents to upload</label>
-        <input id="document-upload" className="mt-2 block" type="file" multiple accept=".pdf,.png,.jpg,.jpeg"
-            onChange={select} aria-describedby="upload-help" disabled={busy} />
-        <p id="upload-help" className="mt-1 text-sm">PDF, PNG or JPEG. Maximum 10 MiB per file.</p>
-        {error && <p role="alert">{error}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="text-lg font-medium">Upload Documents</h2>
+            {busy && <div className="flex items-center text-sm text-gray-500">
+                <span aria-hidden="true" className="motion-safe:animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2" />
+                <span>Uploading...</span>
+            </div>}
+        </div>
+        <DocumentDropArea busy={busy} onFiles={select} />
+        {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
         <div aria-live="polite" aria-relevant="additions text">
-            {outcomes.length > 0 && <ul className="mt-3 space-y-1">{outcomes.map(row => <li key={row.id}>
-                <strong>{row.name}</strong> — {row.message}
-                {row.retry && <button type="button" disabled={busy} className="ml-2 text-indigo-700 underline"
+            {outcomes.length > 0 && <ul className="mt-4 divide-y divide-gray-100 text-sm">{outcomes.map(row => <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <strong className="min-w-0 break-words font-medium text-gray-900">{row.name}</strong>
+                <span className="text-gray-600">{row.message}</span>
+                {row.retry && <button type="button" disabled={busy} className="break-all font-medium text-blue-700 underline disabled:opacity-50"
                     onClick={() => row.retry && void send([row.retry])}>Retry {row.name}</button>}
             </li>)}</ul>}
         </div>
-        {outcomes.length > 0 && <a className="mt-2 inline-block text-indigo-700 underline" href="/jobs">View extraction jobs</a>}
+        {outcomes.length > 0 && <a className="mt-2 inline-block text-sm font-medium text-blue-700 hover:underline" href="/jobs">View extraction jobs</a>}
     </section>;
 }

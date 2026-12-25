@@ -8,3 +8,6 @@ The dashboard leaves the file picker disabled after the first attempt, does not 
 
 ## Impact
 Affected specs: tax-filing. Affected code: signed-in dashboard file picker, Storage upload and Firestore record creation. Existing processing triggers and record readers continue to operate.
+
+## Dashboard drop area
+Restore a visible, full-width drop area in the signed-in dashboard. Accept files by drag and drop, keyboard or native picker and retain the existing per-file validation, extraction and retry flow.
