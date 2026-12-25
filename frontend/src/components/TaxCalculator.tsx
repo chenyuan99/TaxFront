@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getTaxCore, type FilingStatus, type StateCode, type TaxCore } from '../services/taxCore';
-import { Calculator, DollarSign, Percent, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Calculator, DollarSign, Percent, RefreshCw, ShieldCheck } from 'lucide-react';
+import { HeroTitle } from './PublicPresentation';
 import { SelfEmploymentCalculator } from './SelfEmploymentCalculator';
 import { formatTaxInput, formatTaxMoney, parseTaxMoney } from '../services/taxMoney';
 
@@ -75,13 +76,24 @@ export function TaxCalculator() {
     const waitingStatus = loadError ? 'Unavailable' : 'Loading';
     const waitingButton = loadError ? 'Unavailable' : 'Loading calculator…';
     return (
-        <div className="min-h-screen bg-gray-50">
-            <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                <div className="flex items-start gap-2 text-sm text-dark bg-white border border-gray-200 p-4 rounded-lg mb-6">
-                    <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
-                    <div>
-                        <p><strong>Calculated on this device.</strong> Entered tax amounts are not sent to a calculation server.</p>
-                        <output className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <main>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-start">
+                <div className="sm:text-center lg:text-left lg:pt-10">
+                    <HeroTitle title="Tax calculators" accent="in your browser" />
+                    <p className="mt-5 text-base text-gray-600 sm:text-xl">
+                        Estimate federal and New Jersey income tax or calculate self-employment tax separately. Choose a tax year from 2024 to 2027.
+                    </p>
+                    <nav aria-label="Calculator sections" className="mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:justify-center lg:justify-start">
+                        <a href="#income-tax" className="public-primary">Income tax <ArrowRight aria-hidden="true" className="w-5 h-5" /></a>
+                        <a href="#self-employment-tax" className="public-secondary">Self-employment tax</a>
+                    </nav>
+                    <div className="mt-8 text-sm text-dark">
+                        <p className="flex items-center gap-2 sm:justify-center lg:justify-start">
+                            <ShieldCheck aria-hidden="true" className="h-5 w-5 text-primary" />
+                            <strong>Calculated on this device.</strong>
+                        </p>
+                        <p className="mt-1 text-gray-600">Entered tax amounts are not sent to a calculation server.</p>
+                        <output className="mt-2 flex flex-wrap items-center gap-2 text-xs sm:justify-center lg:justify-start">
                             <a href="https://github.com/chenyuan99/TaxFront/tree/main/crates/tax-core"
                                 target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
                                 Powered by Rust + WebAssembly
@@ -91,28 +103,26 @@ export function TaxCalculator() {
                             </span>
                         </output>
                     </div>
+                    {loadError && (
+                        <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-white p-4 text-sm text-red-700">
+                            <p>{loadError}</p>
+                            <button type="button" className="mt-2 font-semibold text-dark underline"
+                                onClick={() => { setLoadError(''); setLoadAttempt(attempt => attempt + 1); }}>
+                                Retry loading calculator
+                            </button>
+                        </div>
+                    )}
                 </div>
-                <nav aria-label="Calculator sections" className="flex flex-wrap gap-4 mb-5 text-sm font-medium text-dark">
-                    <a href="#income-tax" className="underline underline-offset-4">Income tax</a>
-                    <a href="#self-employment-tax" className="underline underline-offset-4">Self-employment tax</a>
-                </nav>
-                {loadError && (
-                    <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-white p-4 text-sm text-red-700">
-                        <p>{loadError}</p>
-                        <button type="button" className="mt-2 font-semibold text-dark underline"
-                            onClick={() => { setLoadError(''); setLoadAttempt(attempt => attempt + 1); }}>
-                            Retry loading calculator
-                        </button>
-                    </div>
-                )}
-                <div id="income-tax" className="bg-white rounded-lg shadow-sm p-6 mb-8 scroll-mt-6">
-                    <div className="flex items-center mb-6">
-                        <Calculator className="h-8 w-8 text-primary mr-3" />
-                        <h1 className="text-3xl font-bold text-gray-900">Federal &amp; NJ Income Tax</h1>
+                <section id="income-tax" aria-labelledby="income-heading" className="min-w-0 bg-white rounded-xl shadow-xl p-5 sm:p-8 scroll-mt-6">
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="bg-primary rounded-xl p-3">
+                            <Calculator aria-hidden="true" className="h-6 w-6 text-white" />
+                        </div>
+                        <h2 id="income-heading" className="text-2xl font-bold text-dark">Federal &amp; NJ Income Tax</h2>
                     </div>
 
                     <form className="space-y-6" onSubmit={calculateTax} noValidate>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                             <div>
                                 <label htmlFor="tax-year" className="block text-sm font-medium text-gray-700 mb-2">Tax Year</label>
                                 <select id="tax-year" value={taxYear}
@@ -120,7 +130,7 @@ export function TaxCalculator() {
                                         clearResults();
                                         setTaxYear(Number(e.target.value));
                                     }}
-                                    className="w-full border border-gray-300 rounded-md py-2 px-3">
+                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3">
                                     {[2024, 2025, 2026, 2027].map(year => <option key={year} value={year}>{year}</option>)}
                                 </select>
                             </div>
@@ -132,7 +142,7 @@ export function TaxCalculator() {
                                     id="filing-status"
                                     value={filingStatus}
                                     onChange={(e) => { clearResults(); setFilingStatus(e.target.value as FilingStatus); }}
-                                    className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
+                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500"
                                 >
                                     <option value="single">Single</option>
                                     <option value="married_filing_jointly">Married Filing Jointly</option>
@@ -142,7 +152,7 @@ export function TaxCalculator() {
                                 </select>
                             </div>
 
-                            <div>
+                            <div className="sm:col-span-2">
                                 <label htmlFor="state-of-residence" className="block text-sm font-medium text-gray-700 mb-2">
                                     State of Residence (optional)
                                 </label>
@@ -150,7 +160,7 @@ export function TaxCalculator() {
                                     id="state-of-residence"
                                     value={selectedState}
                                     onChange={(e) => { clearResults(); setStateIncome(''); setSelectedState(e.target.value as StateCode | ''); }}
-                                    className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
+                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500"
                                 >
                                     <option value="">Federal only</option>
                                     {(Object.entries(stateNames) as [StateCode, string][]).map(([code, name]) => {
@@ -177,7 +187,7 @@ export function TaxCalculator() {
                                     value={income}
                                     onChange={handleIncomeChange}
                                     placeholder="0.00"
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                                 />
                             </div>
                         </div>
@@ -189,25 +199,25 @@ export function TaxCalculator() {
                                 </label>
                                 <input id="state-taxable-income" type="text" inputMode="decimal" value={stateIncome}
                                     onChange={e => { clearResults(); setStateIncome(formatTaxInput(e.target.value)); }}
-                                    placeholder="0.00" className="w-full border border-gray-300 rounded-md py-2 px-3" />
+                                    placeholder="0.00" className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3" />
                                 <p className="mt-1 text-sm text-gray-500">Use taxable income under state rules, after applicable state deductions or exemptions. This may differ from federal taxable income.</p>
                             </div>
                         )}
-                        <div className="flex space-x-4">
+                        <div className="flex flex-wrap gap-3">
                             <button
                                 type="submit"
                                 disabled={!engine}
                                 aria-busy={!engine && !loadError}
-                                className="flex-1 bg-dark text-white px-4 py-2 rounded-md hover:bg-dark-hover disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                className="public-primary flex-1 px-4"
                             >
                                 {engine ? "Calculate Tax" : waitingButton}
                             </button>
                             <button
                                 type="button"
                                 onClick={reset}
-                                className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                className="public-secondary px-4"
                             >
-                                <RefreshCw className="h-4 w-4 mr-2" />
+                                <RefreshCw className="h-4 w-4" />
                                 Reset
                             </button>
                         </div>
@@ -291,19 +301,15 @@ export function TaxCalculator() {
                             </div>
                         )}
 
-                        <div className="text-sm text-gray-500 mt-6 p-4 bg-gray-50 rounded-lg">
-                            <p className="font-medium text-gray-900 mb-2">Important Disclaimers:</p>
-                            <ul className="list-disc pl-5 space-y-1">
-                                <li>This calculator provides estimates only and should not be used as tax advice.</li>
-                                <li>For accurate tax calculations, please consult a tax professional.</li>
-                                <li>Tax rates and brackets are subject to change.</li>
-                                <li>Additional taxes and fees may apply based on your specific situation.</li>
-                            </ul>
-                        </div>
+                        <p className="text-sm leading-relaxed text-gray-600">
+                            Estimates only. Rates and brackets may change, and additional taxes or fees may apply. Consult a tax professional for advice.
+                        </p>
                     </form>
-                </div>
+                </section>
+            </div>
+            <div className="bg-white py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
                 <SelfEmploymentCalculator engine={engine} loadError={loadError} />
-            </main>
-        </div>
+            </div>
+        </main>
     );
 }

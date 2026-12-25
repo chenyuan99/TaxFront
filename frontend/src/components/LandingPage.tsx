@@ -1,3 +1,4 @@
+import { HeroTitle, PublicFeature, TaxHeroPhoto } from './PublicPresentation';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, FileText, Cloud, Lock, ChartBar, LayoutDashboard, Briefcase, Bug, Bell } from 'lucide-react';
 
@@ -67,8 +68,8 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
     return (
         <div className="min-h-screen">
             {/* Navigation */}
-            <nav className="bg-white shadow fixed w-full z-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav className="public-header fixed">
+                <div className="public-nav">
                     <div className="flex justify-between h-16">
                         <div className="flex">
                             <div className="flex-shrink-0 flex items-center">
@@ -126,12 +127,7 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
                     <div className="max-w-7xl mx-auto">
                         <div className="lg:grid lg:grid-cols-12 lg:gap-8">
                             <div className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
-                                <h1>
-                                    <span className="mt-1 block text-4xl tracking-tight font-extrabold sm:text-5xl xl:text-6xl">
-                                        <span className="block text-gray-900">Smart Tax Filing</span>
-                                        <span className="block text-blue-600">For Young Professional</span>
-                                    </span>
-                                </h1>
+                                <HeroTitle title="Smart Tax Filing" accent="For Young Professional" />
                                 <p className="mt-3 text-base text-gray-500 sm:mt-5 sm:text-xl lg:text-lg xl:text-xl">
                                     Streamline your tax documentation process with intelligent organization, real-time professional support, and bank-level security.
                                 </p>
@@ -142,14 +138,14 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
                                     <div className="mt-8 flex flex-wrap gap-4">
                                         <Link
                                             to="/register"
-                                            className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                            className="public-primary"
                                         >
                                             Get Started
-                                            <ArrowRight className="ml-2 h-5 w-5" />
+                                            <ArrowRight className="h-5 w-5" />
                                         </Link>
                                         <Link
                                             to="/start"
-                                            className="inline-flex items-center px-6 py-3 border border-dark text-base font-medium rounded-md text-dark bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                            className="public-secondary"
                                         >
                                             Start in browser
                                         </Link>
@@ -157,14 +153,7 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
                                 </div>
                             </div>
                             <div className="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center">
-                                <div className="relative mx-auto w-full rounded-lg shadow-xl lg:max-w-md overflow-hidden group">
-                                    <img
-                                        className="w-full rounded-lg transform transition-transform group-hover:scale-105 duration-300"
-                                        src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=800&h=600"
-                                        alt="Professional tax management"
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-lg"></div>
-                                </div>
+                                <TaxHeroPhoto />
                             </div>
                         </div>
                     </div>
@@ -184,18 +173,7 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
 
                         <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
                             {features.map((feature) => (
-                                <div
-                                    key={feature.title}
-                                    className="relative bg-white p-6 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
-                                >
-                                    <div className="absolute -top-4 -left-4 bg-primary rounded-xl p-3">
-                                        <feature.icon className="h-6 w-6 text-white" />
-                                    </div>
-                                    <h3 className="mt-4 text-xl font-semibold text-dark">
-                                        {feature.title}
-                                    </h3>
-                                    <p className="mt-2 text-gray-600">{feature.description}</p>
-                                </div>
+                                <PublicFeature key={feature.title} {...feature} />
                             ))}
                         </div>
                     </div>

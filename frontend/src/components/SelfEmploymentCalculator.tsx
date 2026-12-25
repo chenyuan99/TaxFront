@@ -41,19 +41,19 @@ export function SelfEmploymentCalculator({ engine, loadError }: Readonly<Props>)
 
     const waitingLabel = loadError ? 'Calculator unavailable' : 'Loading calculator…';
     return (
-        <section id="self-employment-tax" aria-labelledby="se-heading" className="bg-white rounded-lg shadow-sm p-6 mb-8 scroll-mt-6">
-            <div className="flex items-start gap-3 mb-5">
-                <BriefcaseBusiness aria-hidden="true" className="h-7 w-7 text-primary shrink-0 mt-1" />
+        <section id="self-employment-tax" aria-labelledby="se-heading" className="max-w-3xl mx-auto scroll-mt-6">
+            <div className="flex items-start gap-4 mb-8">
+                <BriefcaseBusiness aria-hidden="true" className="h-12 w-12 p-3 rounded-xl text-white bg-primary shrink-0" />
                 <div>
-                    <h2 id="se-heading" className="text-2xl font-bold text-dark">Self-employment tax</h2>
-                    <p className="text-sm text-gray-600 mt-1">Estimate ordinary federal Schedule SE tax for an individual, separately from income tax.</p>
+                    <h2 id="se-heading" className="text-2xl sm:text-3xl font-bold text-dark">Self-employment tax</h2>
+                    <p className="text-base text-gray-600 mt-1">Estimate ordinary federal Schedule SE tax for an individual, separately from income tax.</p>
                 </div>
             </div>
             <form onSubmit={calculate} className="space-y-5" noValidate>
                 <div>
                     <label htmlFor="se-tax-year" className="block text-sm font-medium text-gray-700 mb-2">Tax year</label>
                     <select id="se-tax-year" value={year} onChange={e => { clearResult(); setYear(Number(e.target.value)); }}
-                        className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-primary focus:border-primary">
+                        className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-primary focus:border-primary">
                         {[2024, 2025, 2026, 2027].map(value => <option key={value} value={value}>{value}</option>)}
                     </select>
                 </div>
@@ -63,7 +63,7 @@ export function SelfEmploymentCalculator({ engine, loadError }: Readonly<Props>)
                         <input id="se-net-profit" type="text" inputMode="text" value={profit}
                             onChange={e => { clearResult(); setProfit(formatTaxInput(e.target.value)); }}
                             placeholder="0.00" aria-describedby="se-profit-help" autoComplete="off"
-                            className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-primary focus:border-primary" />
+                            className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-primary focus:border-primary" />
                         <p id="se-profit-help" className="mt-1 text-xs text-gray-600">After business expenses. Enter a negative amount for a net loss.</p>
                     </div>
                     <div>
@@ -71,17 +71,17 @@ export function SelfEmploymentCalculator({ engine, loadError }: Readonly<Props>)
                         <input id="se-covered-wages" type="text" inputMode="decimal" value={wages}
                             onChange={e => { clearResult(); setWages(formatTaxInput(e.target.value)); }}
                             placeholder="0.00" aria-describedby="se-wages-help" autoComplete="off"
-                            className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-primary focus:border-primary" />
+                            className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-primary focus:border-primary" />
                         <p id="se-wages-help" className="mt-1 text-xs text-gray-600">For this individual, not a spouse. Leave blank only if there are no covered wages.</p>
                     </div>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <button type="submit" disabled={!engine} aria-busy={!engine && !loadError}
-                        className="flex-1 bg-dark text-white px-4 py-2 rounded-md hover:bg-dark-hover disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark">
+                        className="public-primary flex-auto px-4">
                         {engine ? 'Calculate self-employment tax' : waitingLabel}
                     </button>
-                    <button type="button" onClick={reset} className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
-                        <RefreshCw aria-hidden="true" className="h-4 w-4 mr-2" /> Reset
+                    <button type="button" onClick={reset} className="public-secondary px-4">
+                        <RefreshCw aria-hidden="true" className="h-4 w-4" /> Reset
                     </button>
                 </div>
                 {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
