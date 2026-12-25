@@ -57,7 +57,7 @@ In production the Flask app is not deployed — its logic is replicated in TypeS
 
 ## Frontend
 
-**Stack:** React 18, TypeScript 5.7, Vite 6.4, TailwindCSS 3.4, React Router v6, react-firebase-hooks.
+**Stack:** React 18, TypeScript 5.7, Vite 6.4, TailwindCSS 3.4, React Router v6, Firebase Auth via React context.
 
 ### Routing (`src/App.tsx`)
 
@@ -80,7 +80,7 @@ The catch-all renders `AccountantDashboard` when the signed-in user's email cont
 
 ### State management
 
-No global store. Auth state comes from `firebase.onAuthStateChanged` in `App.tsx` and propagates through props. Document state lives in Firebase and is fetched per-component via hooks.
+`FirebaseApp` mounts one `AuthProvider` that subscribes to `auth.onAuthStateChanged`. It waits for session restoration before rendering routes. Components call `useAuthUser()` to read the signed-in user or `null` from React context. The public calculator and worksheet load independently of Firebase. Document state lives in Firebase and is fetched per-component via hooks.
 
 ### Firebase integration (`src/firebase.ts`)
 

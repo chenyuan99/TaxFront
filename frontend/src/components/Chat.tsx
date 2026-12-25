@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send, Loader2 } from 'lucide-react';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth, geminiModel } from '../firebase';
+import { useAuthUser } from '../useAuthUser';
+import { geminiModel } from '../firebase';
 
 interface Message {
     id: string;
@@ -17,7 +17,7 @@ const SYSTEM_CONTEXT =
 
 export function Chat() {
     const [isOpen, setIsOpen] = useState(false);
-    const [user] = useAuthState(auth);
+    const user = useAuthUser();
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);

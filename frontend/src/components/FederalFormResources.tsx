@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth, db } from '../firebase';
+import { useAuthUser } from '../useAuthUser';
+import { db } from '../firebase';
 import { archiveUrl, residencyForm, revisionForms, revisionLinks, verifiedYears, type RevisionForm } from '../services/formRevisions';
 
 function RevisionLinks({ form, year }: Readonly<{ form: RevisionForm; year: number }>) {
@@ -53,11 +53,11 @@ function ProfileResources({ uid }: Readonly<{ uid: string }>) {
 }
 
 export function FederalFormResources() {
-    const [user, loading] = useAuthState(auth);
+    const user = useAuthUser();
     const [year, setYear] = useState<string>(String(verifiedYears[0]));
     const [form, setForm] = useState<RevisionForm>('1040');
     return <>
-        {!loading && user && <ProfileResources key={user.uid} uid={user.uid} />}
+        {user && <ProfileResources key={user.uid} uid={user.uid} />}
         <section className="mb-8 space-y-3 rounded-md border p-4" aria-label="IRS revision lookup">
             <h2 className="font-semibold">Find a federal form by tax year</h2>
             <p>Browse IRS publications independently of your saved profile. Check the instructions for the filing deadline that applies to your situation.</p>

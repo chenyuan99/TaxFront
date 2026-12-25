@@ -10,7 +10,7 @@ import { residencyForm, revisionForms, revisionLinks, verifiedYears } from '../s
 const mocks = vi.hoisted(() => ({ getDoc: vi.fn(), authState: vi.fn() }));
 vi.mock('../firebase', () => ({ auth: {}, db: {} }));
 vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: mocks.getDoc }));
-vi.mock('react-firebase-hooks/auth', () => ({ useAuthState: mocks.authState }));
+vi.mock('../useAuthUser', () => ({ useAuthUser: mocks.authState }));
 
 describe('IRS form discovery', () => {
     const container = document.createElement('div');
@@ -19,7 +19,7 @@ describe('IRS form discovery', () => {
 
     beforeEach(() => {
         root = createRoot(container);
-        mocks.authState.mockReturnValue([null, false]);
+        mocks.authState.mockReturnValue(null);
     });
     afterEach(() => {
         act(() => root.unmount());
@@ -52,26 +52,26 @@ describe('IRS form discovery', () => {
     //= type=test
     //# TaxFront SHALL use the confirmed residency status for the saved tax year to display official federal form guidance.
     it('ties profile suggestions to the saved year and replaces stale account state', async () => {
-        mocks.authState.mockReturnValue([{ uid: 'one' }, false]);
+        mocks.authState.mockReturnValue({ uid: 'one' });
         mocks.getDoc.mockResolvedValueOnce({ data: () => ({ residencyTaxYear: 2023, residencyStatus: 'nonresident_alien', claimsExemptPresenceDays: true }) });
         await render();
         const section = () => container.querySelector('[aria-label="Saved filing profile"]')!;
         expect(section().textContent).toContain('your saved residency status is nonresident alien');
         expect(section().querySelector('a[href$="f8843--2023.pdf"]')).not.toBeNull();
-        mocks.authState.mockReturnValue([{ uid: 'two' }, false]);
+        mocks.authState.mockReturnValue({ uid: 'two' });
         mocks.getDoc.mockResolvedValueOnce({ data: () => ({ residencyTaxYear: 2027, residencyStatus: 'resident_alien' }) });
         await render();
         expect(section().textContent).toContain('For Form 1040 in 2027');
         expect(section().querySelector('a[href$=".pdf"]')).toBeNull();
-        mocks.authState.mockReturnValue([{ uid: 'three' }, false]);
+        mocks.authState.mockReturnValue({ uid: 'three' });
         mocks.getDoc.mockRejectedValueOnce(new Error('offline'));
         await render();
         expect(section().textContent).toContain('could not be loaded');
-        mocks.authState.mockReturnValue([{ uid: 'four' }, false]);
+        mocks.authState.mockReturnValue({ uid: 'four' });
         mocks.getDoc.mockResolvedValueOnce({ data: () => undefined });
         await render();
         expect(section().textContent).toContain('Save a tax year');
-        mocks.authState.mockReturnValue([{ uid: 'five' }, false]);
+        mocks.authState.mockReturnValue({ uid: 'five' });
         mocks.getDoc.mockResolvedValueOnce({ data: () => ({ residencyTaxYear: 2025 }) });
         await render();
         expect(section().textContent).toContain('Confirm residency for 2025');

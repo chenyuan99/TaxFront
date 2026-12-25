@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { auth, db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { useAuthState } from 'react-firebase-hooks/auth';
+import { useAuthUser } from '../useAuthUser';
 import { PresenceDayCalculator } from './PresenceDayCalculator';
 
 interface TaxProfile {
@@ -85,9 +85,7 @@ const defaultProfile: TaxProfile = {
 };
 
 export function Profile() {
-    const [user, authLoading, authError] = useAuthState(auth);
-    if (authLoading) return <output>Loading profile…</output>;
-    if (authError) return <p role="alert">Could not check sign-in status.</p>;
+    const user = useAuthUser();
     if (!user) return <p>Please sign in to view your profile.</p>;
     return <UserProfile key={user.uid} uid={user.uid} />;
 }
