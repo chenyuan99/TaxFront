@@ -196,7 +196,7 @@ export interface paths {
         };
         /**
          * Serve sample file (dev only)
-         * @description Returns a static sample file from the backend/sample directory.
+         * @description Returns a static sample file from the repository `sample/` directory. Not currently implemented — this was served by the removed Flask dev server.
          */
         get: operations["getSampleFile"];
         put?: never;
@@ -226,6 +226,23 @@ export interface paths {
          *     - Produces a structured risk report (LOW / MODERATE / ELEVATED / HIGH)
          */
         post: operations["runAuditorAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runPrivateReview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer an approved private question via authenticated Firebase callable */
+        post: operations["runPrivateReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -263,6 +280,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PrivateReviewRequest: {
+            /** @enum {string} */
+            review: "Accountant" | "Auditor";
+            /** @enum {string} */
+            form: "Unspecified" | "W-2" | "1099-NEC" | "1099-INT" | "1099-DIV" | "1098" | "1040" | "Schedule C";
+            /** @enum {string} */
+            year: "Unspecified" | "2023" | "2024" | "2025" | "2026";
+            /** @enum {string} */
+            topic: "General review" | "Reporting income" | "Deductions" | "Credits" | "Withholding" | "Missing information" | "Duplicate forms" | "Inconsistent amounts" | "Record keeping";
+            /** @description Approved pseudonymous tax question using the restricted review vocabulary. */
+            question: string;
+        };
+        PrivateReviewResponse: {
+            output: {
+                answer: string;
+                checks: string[];
+            };
+        };
         UserProfile: {
             /**
              * @description User's full name
@@ -739,6 +774,44 @@ export interface operations {
             500: components["responses"]["InternalServerError"];
             /** @description Firebase not configured */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    runPrivateReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivateReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Plain text answer and checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateReviewResponse"];
+                };
+            };
+            /** @description Invalid or unapproved content */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

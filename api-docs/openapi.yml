@@ -29,6 +29,33 @@ components:
       description: Firebase ID token from Firebase Authentication
 
   schemas:
+    PrivateReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [review, form, year, topic, question]
+      properties:
+        review: { type: string, enum: [Accountant, Auditor] }
+        form: { type: string, enum: [Unspecified, W-2, 1099-NEC, 1099-INT, 1099-DIV, "1098", "1040", Schedule C] }
+        year: { type: string, enum: [Unspecified, "2023", "2024", "2025", "2026"] }
+        topic: { type: string, enum: [General review, Reporting income, Deductions, Credits, Withholding, Missing information, Duplicate forms, Inconsistent amounts, Record keeping] }
+        question:
+          type: string
+          maxLength: 800
+          description: Approved pseudonymous tax question using the restricted review vocabulary.
+    PrivateReviewResponse:
+      type: object
+      required: [output]
+      properties:
+        output:
+          type: object
+          required: [answer, checks]
+          properties:
+            answer: { type: string }
+            checks:
+              type: array
+              items: { type: string }
+              minItems: 1
+              maxItems: 2
     UserProfile:
       type: object
       required: [name, taxId, businessType]
@@ -570,6 +597,29 @@ paths:
           $ref: "#/components/responses/InternalServerError"
         "503":
           description: Firebase not configured
+
+  /runPrivateReview:
+    post:
+      operationId: runPrivateReview
+      summary: Answer an approved private question via authenticated Firebase callable
+      tags: [Agents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrivateReviewRequest"
+      responses:
+        "200":
+          description: Plain text answer and checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateReviewResponse"
+        "400":
+          description: Invalid or unapproved content
+        "401":
+          description: Authentication required
 
   /agents/accountant:
     post:
