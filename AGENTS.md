@@ -5,6 +5,10 @@ These instructions apply throughout this repository. Edit `AGENTS.md` directly.
 
 ## Use OpenSpec for behavior changes
 
+[OpenSpec configuration](openspec/config.yaml) supplies project context for the
+`spec-driven` workflow. Keep implementation guidance and development commands
+here. Record product behavior in OpenSpec requirements and scenarios.
+
 - Before editing, read the relevant accepted requirements in [openspec/specs](openspec/specs/) and check [openspec/changes](openspec/changes/) for work already in progress.
 - For new or changed behavior, create or update the matching change proposal, spec delta, and tasks. Describe the observable outcome with a requirement and concrete WHEN/THEN scenarios. For a bug fix that restores specified behavior, use the existing scenario and add a regression test if coverage is missing.
 - Implement the scenarios through the normal application entry points. Run the relevant tests and `openspec validate <change-id> --strict` for changed proposals or `openspec validate <spec-id> --strict` for changed accepted specs. When archiving a completed change, reconcile its delta with the accepted spec.
@@ -65,6 +69,11 @@ A Python Flask backend (`backend/`) existed previously but was superseded by the
 ## Project Structure
 
 ### Frontend (`/frontend`)
+
+Use PascalCase for React components and camelCase for TypeScript functions and
+variables. Group external imports before local imports and keep frontend tests
+beside the code they exercise.
+
 - **Built with**: React 18, TypeScript, Vite, TailwindCSS
 - `src/App.tsx` routes the public calculator and worksheet. `src/FirebaseApp.tsx` selects the user or accountant dashboard.
 - **Key components**:
