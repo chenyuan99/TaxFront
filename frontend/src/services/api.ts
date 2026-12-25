@@ -96,6 +96,12 @@ export interface FullAnalysisResponse {
 }
 
 export const api = {
+    worksheetDraft: async (data: components['schemas']['WorksheetDraftRequest']) => {
+        if (auth.currentUser?.uid !== data.expectedUid) throw new Error('Account changed.');
+        const callable = httpsCallable<typeof data, components['schemas']['WorksheetDraftResponse']>(
+            functions, 'worksheetDraft');
+        return (await callable(data)).data;
+    },
     runPrivateReview: async (data: components['schemas']['PrivateReviewRequest']) => {
         const callable = httpsCallable<typeof data, components['schemas']['PrivateReviewResponse']>(
             functions, 'runPrivateReview');

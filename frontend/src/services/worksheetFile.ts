@@ -1,5 +1,39 @@
-import { parseTaxMoney } from './taxMoney';
-import { newWorksheet, worksheetYears, type TaxWorksheet } from './taxWorksheet';
+import { dollarCents, type FilingStatus } from './taxCore';
+
+// Shared by the browser, offline tools and the authenticated draft boundary.
+export const worksheetYears = [2024, 2025, 2026, 2027];
+
+export interface TaxWorksheet {
+    year: number;
+    filingStatus: FilingStatus;
+    nj: boolean;
+    wages: string;
+    otherIncome: string;
+    qualifiedDividends: string;
+    eligibleNetCapitalGain: string;
+    preferentialConfirmed: boolean;
+    netProfit: string;
+    coveredWages: string;
+    adjustments: string;
+    deductionMode: 'standard' | 'entered' | '';
+    enteredDeduction: string;
+    standardConfirmed: boolean;
+    njIncome: string;
+    comparePayments: boolean;
+    federalWithholding: string;
+    estimatedPayments: string;
+}
+
+export function newWorksheet(): TaxWorksheet {
+    return {
+        year: 2026, filingStatus: 'single', nj: false,
+        wages: '', otherIncome: '', qualifiedDividends: '', eligibleNetCapitalGain: '', preferentialConfirmed: false,
+        netProfit: '', coveredWages: '',
+        adjustments: '', deductionMode: '', enteredDeduction: '',
+        standardConfirmed: false, njIncome: '',
+        comparePayments: false, federalWithholding: '', estimatedPayments: '',
+    };
+}
 
 export const MAX_WORKSHEET_FILE_BYTES = 16_384;
 const format = 'taxfront-worksheet';
@@ -32,7 +66,8 @@ function readSavedAmount(value: unknown, allowLoss: boolean): string {
     if (typeof value !== 'string' || value.length > 32) throw new Error('Invalid worksheet amount.');
     if (value === '') return value;
     if (!validAmountFormat(value)) throw new Error('Invalid worksheet amount.');
-    parseTaxMoney(value, allowLoss);
+    const amount = value.split(',').join('');
+    dollarCents(allowLoss && amount.startsWith('-') ? amount.slice(1) : amount);
     return value;
 }
 

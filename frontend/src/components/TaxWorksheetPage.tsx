@@ -6,6 +6,7 @@ import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
 import { estimateWorksheet, newWorksheet, worksheetYears, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
 import { StandardDeductionAssistant } from './StandardDeductionAssistant';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
+import { AccountDraftSave, AccountDraftOpen } from './AccountDraft';
 import { WorksheetFileOpen, WorksheetFileSave } from './WorksheetFileControls';
 import { HeroTitle, PublicFeature, TaxHeroPhoto } from './PublicPresentation';
 import { PublicTaxLayout } from './PublicTaxLayout';
@@ -126,7 +127,7 @@ function WorksheetIntro({ dashboard, heading, status, ready, hasDraft, onStart, 
         <aside className="text-sm leading-relaxed text-gray-600">
             <h2 className={dashboard ? 'text-lg font-medium text-gray-900 mb-2' : 'text-xl font-semibold text-dark mb-2'}>Before you start</h2>
             <p>Use this worksheet for resident federal estimates and optional New Jersey estimates. It excludes complex Schedule D categories, credits, special deductions, other states, actual refunds and amounts due. It cannot generate or submit a return.</p>
-            <p className="mt-2">Do not enter SSNs or other identifiers. Entries stay in this tab unless you download a file. There is no autosave. Use Start over to clear your entries.</p>
+            <p className="mt-2">Do not enter SSNs or other identifiers. There is no autosave. Start over clears this tab only. {dashboard ? 'Save to TaxFront stores a separate account copy after confirmation.' : 'To save to an account, download a draft, sign in and reopen it from the dashboard worksheet.'}</p>
         </aside>
     );
     const openFile = (
@@ -142,7 +143,10 @@ function WorksheetIntro({ dashboard, heading, status, ready, hasDraft, onStart, 
                     {status}
                     {actions}
                 </section>
-                {openFile}
+                <div className="space-y-4">
+                    {openFile}
+                    <AccountDraftOpen onRestore={onRestore} />
+                </div>
             </div>
             <section className="dashboard-tool-panel">
                 <h2 className="text-lg font-medium mb-4">What the worksheet covers</h2>
@@ -336,6 +340,7 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
                     </form> : result && <WorksheetReview draft={draft} result={result}
                         onEdit={() => revisit(3)} baseline={baseline} onBaseline={setBaseline} />}
                     <WorksheetFileSave draft={draft} />
+                    {dashboard && <AccountDraftSave draft={draft} />}
                     <WorksheetResetControl key={step} onReset={restart} />
                 </section>
             </div>

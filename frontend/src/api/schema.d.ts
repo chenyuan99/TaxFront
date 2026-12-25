@@ -232,6 +232,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/worksheetDraft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save, open or delete a single account worksheet by year via Firebase callable */
+        post: operations["worksheetDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/runPrivateReview": {
         parameters: {
             query?: never;
@@ -280,6 +297,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        WorksheetDraftRequest: {
+            /** @enum {string} */
+            action: "save" | "open" | "delete";
+            /** @description Must match the signed-in account */
+            expectedUid: string;
+            /** @enum {integer} */
+            year: 2024 | 2025 | 2026 | 2027;
+            /** @description Required only for save. Strict taxfront-worksheet JSON for the requested year, up to 16 KiB. */
+            draft?: string;
+        };
+        WorksheetDraftResponse: {
+            /** @description Input-only JSON for open when a copy exists, otherwise null. */
+            draft: string | null;
+        };
         PrivateReviewRequest: {
             /** @enum {string} */
             review: "Accountant" | "Auditor";
@@ -806,6 +837,51 @@ export interface operations {
             500: components["responses"]["InternalServerError"];
             /** @description Firebase not configured */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    worksheetDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorksheetDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Completed the requested action */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorksheetDraftResponse"];
+                };
+            };
+            /** @description Invalid worksheet or request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign-in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account changed */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

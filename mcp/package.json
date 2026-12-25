@@ -1,0 +1,17 @@
+{
+  "name": "taxfront-local",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node ../frontend/scripts/build-local.mjs",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@taxfront/core": "0.3.0",
+    "zod": "3.25.76"
+  }
+}
