@@ -10,18 +10,20 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 // Node 26 can deny socket access even for third-party libraries.
 const offline = process.allowedNodeEnvironmentFlags.has('--allow-net')
     ? ['--permission', '--allow-fs-read=*'] : [];
+const runtime = process.env.TAXFRONT_RUNTIME_DIR || 'dist';
+
 function fixture(t) {
     const dir = mkdtempSync(join(tmpdir(), 'taxfront-local-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const cli = (...args) => spawnSync(process.execPath, [
-        ...offline, ...(offline.length ? ['--allow-fs-write=' + dir] : []), 'dist/cli.mjs', ...args,
+        ...offline, ...(offline.length ? ['--allow-fs-write=' + dir] : []), join(runtime, 'cli.mjs'), ...args,
     ], { encoding: 'utf8' });
     return { input: join(dir, 'input.json'), out: join(dir, 'out.json'), cli };
 }
 async function connect(t, ...args) {
     const client = new Client({ name: 'offline-test', version: '1' });
     t.after(() => client.close());
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [...offline, 'dist/stdio.mjs', ...args] }));
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [...offline, join(runtime, 'stdio.mjs'), ...args] }));
     return client;
 }
 const base = { taxYear: 2025, filingStatus: 'single' };
