@@ -5,6 +5,7 @@ on:
     paths:
       - 'frontend/Dockerfile'
       - 'frontend/nginx.conf'
+      - 'scripts/check-hosting.mjs'
       - 'docker/frontend/**'
       - 'docker-compose.yml'
       - '.github/workflows/frontend-containers.yml'
@@ -32,7 +33,7 @@ jobs:
           '
           docker build --tag taxfront-standalone:ci frontend
           for image in "$(docker compose images -q frontend)" taxfront-standalone:ci; do
-            docker run --detach --name frontend-smoke --add-host backend:127.0.0.1 "$image"
+            docker run --detach --name frontend-smoke --add-host backend:127.0.0.1 -p 127.0.0.1:8080:80 "$image"
             for attempt in {1..15}; do
               if docker exec frontend-smoke wget -qO /dev/null http://127.0.0.1:80/; then break; fi
               sleep 1
@@ -42,5 +43,8 @@ jobs:
               test ! -w /usr/share/nginx/html/index.html
               wget -qO /dev/null http://127.0.0.1:80/
             '
+            assets=$(mktemp -d)
+            docker cp frontend-smoke:/usr/share/nginx/html/assets/. "$assets"
+            node scripts/check-hosting.mjs http://127.0.0.1:8080 "$assets"
             docker rm --force frontend-smoke
           done

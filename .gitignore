@@ -85,6 +85,7 @@ ui-debug.log
 *.sw?
 
 # Build artifacts
+/firebase.deploy.json
 *.tsbuildinfo
 .next
 out
