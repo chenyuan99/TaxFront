@@ -24,7 +24,6 @@ args = ["/skills/taxfront/scripts/stdio.mjs"]
 const dockerfile = `FROM node:26-bookworm-slim
 COPY taxfront /skills/taxfront
 WORKDIR /work
-COPY input/ /work/
 `;
 
 const rules = `This is a synthetic, local-only task. Use the installed TaxFront skill and its
@@ -45,7 +44,7 @@ for (const [id, { prompt, source, expected }] of Object.entries(cases)) {
   if (source) write('environment/input/source.json', JSON.stringify(source));
   write('task.toml', config);
   write('instruction.md', prompt + '\n\n' + rules + '\n');
-  write('environment/Dockerfile', dockerfile);
+  write('environment/Dockerfile', dockerfile + (source ? 'COPY input/source.json /work/\n' : ''));
   copyFileSync(new URL('oracle.mjs', import.meta.url), resolve(dir, 'solution/oracle.mjs'));
   copyFileSync(new URL('verify.mjs', import.meta.url), resolve(dir, 'tests/verify.mjs'));
   write('solution/solve.sh', `#!/bin/bash
@@ -57,6 +56,6 @@ node /solution/oracle.mjs ${id} /skills/taxfront/scripts
   write('tests/test.sh', `#!/bin/bash
 set -eu
 cd /work
-node /tests/verify.mjs /logs/verifier/reward.txt
+node /tests/verify.mjs > /logs/verifier/reward.txt
 `);
 }

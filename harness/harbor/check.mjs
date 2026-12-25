@@ -6,21 +6,20 @@ import { join, resolve } from 'node:path';
 import { cases } from './cases.mjs';
 
 const [tasks, jobs] = process.argv.slice(2);
-const ids = Object.keys(cases).sort();
+const byName = (a, b) => a.localeCompare(b);
+const ids = Object.keys(cases).toSorted(byName);
 assert.equal(ids.length, 10);
-assert.deepEqual(readdirSync(tasks).sort(), ids);
+assert.deepEqual(readdirSync(tasks).toSorted(byName), ids);
 
 function checkLocal(id) {
   const dir = resolve(tasks, id);
   const { expected, wrong, source } = cases[id];
   const root = mkdtempSync(join(tmpdir(), 'check-harbor-'));
   const cwd = join(root, 'work');
-  const reward = join(root, 'reward.txt');
   const file = join(cwd, 'answer.json');
   function verify(score) {
-    rmSync(reward, { force: true });
-    execFileSync(process.execPath, [join(dir, 'tests/verify.mjs'), reward], { cwd });
-    assert.equal(readFileSync(reward, 'utf8').trim(), score, id);
+    const result = execFileSync(process.execPath, [join(dir, 'tests/verify.mjs')], { cwd, encoding: 'utf8' });
+    assert.equal(result.trim(), score, id);
   }
   try {
     cpSync(join(dir, 'environment/input'), cwd, { recursive: true });
@@ -33,6 +32,9 @@ function checkLocal(id) {
     execFileSync(process.execPath, [join(dir, 'solution/oracle.mjs'), id,
       join(dir, 'environment/taxfront/scripts')], { cwd });
     verify('1');
+    writeFileSync(join(cwd, 'extra.json'), '{}');
+    verify('0');
+    rmSync(join(cwd, 'extra.json'));
     if (source) {
       writeFileSync(join(cwd, 'source.json'), '{}');
       verify('0');
@@ -54,7 +56,7 @@ function checkJob(agent, score) {
     assert.equal(result.verifier_result?.rewards?.reward, score, entry.name);
     seen.push(result.task_name);
   }
-  assert.deepEqual(seen.sort(), ids);
+  assert.deepEqual(seen.toSorted(byName), ids);
   console.log(agent, seen.length, 'unique successful trials with reward', score);
 }
 

@@ -37,14 +37,15 @@ jobs:
           python-version: '3.12'
       - name: Validate proposal and package the offline skill
         run: |
-          npx --yes @fission-ai/openspec@2.4.2 validate benchmark-taxfront-harbor --strict
+          npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
+          "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate benchmark-taxfront-harbor --strict
           for dir in frontend mcp; do
             npm ci --prefix "$dir" --ignore-scripts --no-audit --no-fund
           done
           bash mcp/package.sh
       - name: Install Harbor and check Docker
         run: |
-          python -m pip install --disable-pip-version-check 'harbor==0.31.0'
+          python -m pip install --only-binary=:all: --disable-pip-version-check 'harbor==0.31.0'
           docker compose version
       - name: Check ten tasks and run Oracle and Nop in Docker
         run: bash harness/harbor/validate.sh

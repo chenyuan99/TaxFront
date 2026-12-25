@@ -15,7 +15,7 @@ These ten hand-written synthetic tasks test the packaged local skill. No taxpaye
 Use Node 26, Python 3.12 in a virtual environment, Docker with Compose v2, bash and unzip. From the repository root run
 
 ```sh
-python -m pip install 'harbor==0.31.0'
+python -m pip install --only-binary=:all: 'harbor==0.31.0'
 npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
 npm ci --prefix mcp --ignore-scripts --no-audit --no-fund
 bash mcp/package.sh
@@ -37,6 +37,6 @@ node harness/harbor/check.mjs "$work/tasks"
 
 The environment receives only the packaged skill and optional synthetic input. Harbor registers the skill directory and stdio command for compatible agents. Oracle uses those same CLI or MCP entry points directly. Expected outputs are fixed regression fixtures in cases.mjs, kept out of the Docker build context. Review any changes to amounts or schemas independently before updating them.
 
-Local checks reject missing, malformed and plausible wrong answers per task and modified inputs where applicable. Harbor runs one Oracle and one Nop trial per task. The final check requires the exact task set in each job, no exceptions and rewards of 1 and 0 respectively. The runner removes its temporary directory after validation.
+Local checks reject missing, malformed and plausible wrong answers and extra files per task and modified inputs where applicable. Harbor runs one Oracle and one Nop trial per task. The final check requires the exact task set in each job, no exceptions and rewards of 1 and 0 respectively. The runner removes its temporary directory after validation.
 
 This measures task solvability and verifier behavior. It does not measure model accuracy, independent tax correctness, or native skill discovery. The verifier checks final files only. It cannot establish which steps an agent took or whether it disclosed data in a conversation.

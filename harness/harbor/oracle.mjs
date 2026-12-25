@@ -70,7 +70,7 @@ async function solve(client) {
     case 'missing-wages': {
       const { tools } = await client.listTools();
       const se = tools.find(t => t.name === 'self_employment');
-      const missing = se.inputSchema.required.filter(k => k !== 'taxYear').sort();
+      const missing = se.inputSchema.required.filter(k => k !== 'taxYear').toSorted((a, b) => a.localeCompare(b));
       return { status: 'clarify', missing };
     }
     case 'private-summary': {
