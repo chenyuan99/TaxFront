@@ -1,0 +1,11 @@
+interface:
+  display_name: "TaxFront"
+  short_description: "Estimate taxes and review your TaxFront account"
+  default_prompt: "Use $taxfront to compare two federal tax estimates using my figures."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "taxfront"
+      description: "TaxFront estimate tools. Account access is a separate opt-in connection."
+      transport: "streamable_http"
+      url: "https://taxfront.io/mcp"

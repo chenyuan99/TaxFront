@@ -20,6 +20,7 @@ import { Jobs } from './components/Jobs.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { LinkExtension } from './components/LinkExtension';
 
+const ConnectMcp = lazy(() => import('./components/ConnectMcp'));
 const PrivateReview = lazy(() => import('./components/PrivateReview').then(m => ({ default: m.PrivateReview })));
 
 export default function FirebaseApp({ children, onSignedInChange }: Readonly<{
@@ -30,8 +31,13 @@ export default function FirebaseApp({ children, onSignedInChange }: Readonly<{
 }
 
 function FirebaseRoutes({ tool }: Readonly<{ tool: ReactNode }>) {
+    const connectMcp = useMatch('/connect-mcp');
     const privateMode = useMatch('/private');
     const user = useAuthUser();
+
+    if (connectMcp) return user ? <Suspense fallback={<output>Loading connection…</output>}>
+        <ConnectMcp key={user.uid} user={user} />
+    </Suspense> : <Auth />;
 
     let dashboard = <Auth />;
     if (user) {
