@@ -8,7 +8,7 @@ Keep the file, original text, money and alias key in browser memory. Keep standa
 
 ## Decisions
 
-- Read up to three local PDF pages as images using the existing PDF Oxide WASM engine in a dedicated worker. Never forward an embedded text layer, URL or filename to the model. Limit files to 10 MB.
+- Read up to three local PDF pages as images using a bundled PDFium WASM worker. The existing PDF Oxide exporter rendered standard Helvetica as solid boxes on the synthetic input, so input rendering needs font fallback. Never forward an embedded text layer, URL or filename to the model. Limit files to 10 MB.
 - Ask Nano for structured entities and a question. Assign distinct random aliases locally, reject ambiguous roles and check the proposed question against the same restricted vocabulary on the client and server.
 - Send only on explicit approval. The authenticated callable has no tools. Return plain text and checks. Restore exact aliases only on request and compute differences from locally parsed cents.
 

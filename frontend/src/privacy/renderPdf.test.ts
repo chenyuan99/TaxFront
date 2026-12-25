@@ -1,23 +1,24 @@
+// @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import init, { WasmPdfDocument } from 'pdf-oxide-wasm/web';
+import { PDFiumLibrary } from '@hyzyla/pdfium';
 import { expect, it } from 'vitest';
 import { renderPages } from './renderPdf';
 
-it('renders only local PNGs for the two pages of the blank return', async () => {
-    const entry = require.resolve('pdf-oxide-wasm/web');
-    await init({ module_or_path: readFileSync(entry.replace(/\.js$/, '_bg.wasm')) });
-    const bytes = readFileSync(resolve('src/test/fixtures/irs/f1040-2025.pdf'));
-    const pdf = new WasmPdfDocument(bytes);
+it('renders both blank return pages as bounded pixel buffers without file metadata', async () => {
+    const library = await PDFiumLibrary.init();
+    const pdf = await library.loadDocument(readFileSync(resolve('src/test/fixtures/irs/f1040-2025.pdf')));
     try {
-        const images = renderPages(pdf);
+        const images = await renderPages(pdf);
         expect(images).toHaveLength(2);
         for (const image of images) {
-            expect(image.type).toBe('image/png');
-            expect(image.size).toBeGreaterThan(1000);
+            expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(1600);
+            expect(image.data.length).toBe(image.width * image.height * 4);
+            expect(image.data.some(channel => channel < 100)).toBe(true);
             expect(image).not.toHaveProperty('name');
         }
     } finally {
-        pdf.free();
+        pdf.destroy();
+        library.destroy();
     }
 });

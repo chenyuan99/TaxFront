@@ -211,9 +211,8 @@ function ReviewSession({ clear }: Readonly<{ clear: () => void }>) {
                     {needsDownload ? 'Download Nano and prepare preview' : 'Prepare preview on device'}
                 </button>
             </>}
-            {preview && !answer && !busy && <>
-                <Preview preview={preview} sent={sent} back={back} finish={finish} />
-            </>}
+            {preview && !answer && !busy &&
+                <Preview preview={preview} sent={sent} back={back} finish={finish} />}
             {busy && <p className="text-sm font-medium text-teal-800" aria-live="polite">{busy}</p>}
             {answer && preview && <div aria-live="polite" className="space-y-5">
                 <div>
