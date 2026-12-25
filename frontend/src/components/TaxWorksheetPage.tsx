@@ -3,7 +3,7 @@ import { ArrowRight, ShieldCheck, FileText, Calculator, ListChecks } from 'lucid
 import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
-import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
+import { estimateWorksheet, newWorksheet, worksheetYears, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
 import { StandardDeductionAssistant } from './StandardDeductionAssistant';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { WorksheetFileOpen, WorksheetFileSave } from './WorksheetFileControls';
@@ -130,7 +130,7 @@ function WorksheetIntro({ dashboard, heading, status, ready, hasDraft, onStart, 
         </aside>
     );
     const openFile = (
-        <WorksheetFileOpen dashboard={dashboard} onRestore={onRestore} />
+        <WorksheetFileOpen key={String(hasDraft)} dashboard={dashboard} onRestore={onRestore} />
     );
     if (dashboard) {
         return <main className="dashboard-tool-page">
@@ -282,7 +282,7 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
                             <div>
                                 <label htmlFor="worksheet-year" className="block text-sm font-medium text-gray-700">Tax year</label>
                                 <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); update('preferentialConfirmed', false); update('enteredDeduction', ''); update('comparePayments', false); update('federalWithholding', ''); update('estimatedPayments', ''); }}>
-                                    {[2024, 2025, 2026, 2027].map(year => <option key={year}>{year}</option>)}
+                                    {worksheetYears.map(year => <option key={year}>{year}</option>)}
                                 </select>
                             </div>
                             <div>
