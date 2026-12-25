@@ -167,7 +167,7 @@ Security rules must let a user read their own `jobs` and `notifications` rows, u
   - `taxFields.test.ts` covers the semantic layer; `tools.test.ts` invokes the Genkit tools directly.
   - Tools are testable offline because their implementations are pure — they never reach the model. `vitest.config.mts` supplies a dummy API key so the Genkit `googleAI` plugin can construct.
   - Keep the cross-tool agreement test in `tools.test.ts`: the accountant and auditor must report the same total income for the same documents. That invariant is the reason the semantic layer exists.
-- **Coverage**: `@vitest/coverage-v8`
+- **Frontend coverage**: `@vitest/coverage-istanbul`, configured in `frontend/vite.config.ts`.
 
 ## Architecture Decisions
 
