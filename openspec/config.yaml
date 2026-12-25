@@ -1,0 +1,12 @@
+schema: spec-driven
+
+context: |
+  TaxFront helps individual filers and accountants review tax documents and prepare estimates.
+  The React and TypeScript frontend in frontend/ provides a browser-local worksheet
+  and calculator. The signed-in dashboard uses Firebase Auth, Firestore and Storage.
+  TypeScript Cloud Functions in functions/ handle extraction and the Accountant and
+  Auditor agents. Both runtimes use the Rust tax engine in crates/tax-core/.
+  The evaluation harness in harness/ runs separately from the application.
+  Read AGENTS.md for implementation conventions, file compatibility, testing and
+  Duvet traceability. Check openspec/specs/ for accepted requirements and
+  openspec/changes/ for related work before proposing a change.

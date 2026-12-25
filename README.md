@@ -179,7 +179,9 @@ The [Enrolled Agent practice benchmark](tests/taxcalcbench/SEE.md) tests Account
 
 ### Docs And Design Assets
 
-The [Mintlify documentation workspace](docs/README.md) lives in `docs/` and is the canonical location for published TaxFront guides and API documentation. Project-authored Markdown also lives across the root, `.kiro/steering/`, `docker/`, `frontend/`, and `functions/prompts/`. The large design-system docs in `frontend/` define the current UI palette, component patterns, and implementation conventions.
+Use [OpenSpec](openspec/config.yaml) for behavior changes. Check the [accepted requirements](openspec/specs/) and [change proposals](openspec/changes/) before starting. [AGENTS.md](AGENTS.md) covers development commands, validation and test conventions.
+
+The [Mintlify documentation workspace](docs/README.md) contains published TaxFront guides and API documentation. The design-system docs in `frontend/` define the UI palette, component patterns and implementation conventions.
 
 ## Data Model
 
