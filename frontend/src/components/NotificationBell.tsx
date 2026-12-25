@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, BellOff, CheckCircle, XCircle } from 'lucide-react';
-import { auth } from '../firebase';
+import { useAuthUser } from '../useAuthUser';
 import {
     countUnread,
     notificationService,
@@ -22,8 +22,7 @@ import {
  * session.
  */
 export function NotificationBell() {
-    const [uid, setUid] = useState<string | null>(null);
-    useEffect(() => auth.onAuthStateChanged(user => setUid(user?.uid ?? null)), []);
+    const uid = useAuthUser()?.uid;
     return uid ? <UserNotificationBell key={uid} uid={uid} /> : null;
 }
 

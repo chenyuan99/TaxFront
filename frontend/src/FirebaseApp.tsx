@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { Routes, Route, useMatch } from 'react-router-dom';
 import { Auth } from './components/Auth.tsx';
 import { Register } from './components/Register.tsx';
@@ -11,8 +11,8 @@ import { Profile } from './components/Profile.tsx';
 import { About } from './components/About.tsx';
 import { TaxForms } from './components/TaxForms.tsx';
 import { CookieBanner } from './components/CookieBanner.tsx';
-import { auth } from './firebase.ts';
-import { User } from 'firebase/auth';
+import { AuthProvider } from './AuthProvider';
+import { useAuthUser } from './useAuthUser';
 import { Chat }  from "./components/Chat.tsx";
 import {Footer} from "./components/Footer.tsx";
 import { StorageTest } from "./components/StorageTest.tsx";
@@ -23,32 +23,17 @@ import { LinkExtension } from './components/LinkExtension';
 const PrivateReview = lazy(() => import('./components/PrivateReview').then(m => ({ default: m.PrivateReview })));
 
 export default function FirebaseApp() {
+    return <AuthProvider><FirebaseRoutes /></AuthProvider>;
+}
+
+function FirebaseRoutes() {
     const privateMode = useMatch('/private');
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [isAccountant, setIsAccountant] = useState(false);
-
-    useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged((user) => {
-            setUser(user);
-            setIsAccountant(user?.email?.includes('accountant') || false);
-            setLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
-
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-            </div>
-        );
-    }
+    const user = useAuthUser();
 
     let dashboard = <Auth />;
     if (user) {
-        dashboard = isAccountant ? <AccountantDashboard /> : <Dashboard key={user.uid} />;
+        const isAccountant = user.email?.includes('accountant');
+        dashboard = isAccountant ? <AccountantDashboard key={user.uid} /> : <Dashboard key={user.uid} />;
     }
 
     return (
@@ -74,7 +59,7 @@ export default function FirebaseApp() {
                     <Route path="*" element={dashboard} />
                 </Routes>
             </main>
-            {!privateMode && <Chat />}
+            {!privateMode && <Chat key={user?.uid} />}
             <Footer />
             <CookieBanner />
         </div>

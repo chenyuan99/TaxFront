@@ -4,8 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { Chat } from './Chat';
 
 const stream = vi.hoisted(() => vi.fn());
-vi.mock('../firebase', () => ({ auth: {}, geminiModel: { startChat: () => ({ sendMessageStream: stream }) } }));
-vi.mock('react-firebase-hooks/auth', () => ({ useAuthState: () => [{ uid: 'owner' }] }));
+vi.mock('../firebase', () => ({ geminiModel: { startChat: () => ({ sendMessageStream: stream }) } }));
+vi.mock('../useAuthUser', () => ({ useAuthUser: () => ({ uid: 'owner' }) }));
 
 it('keeps repeated messages and their streamed replies distinct when submitting with Enter', async () => {
     const host = document.createElement('div');

@@ -1,5 +1,6 @@
 import {useState, useEffect} from 'react';
 import {auth} from '../firebase';
+import { useAuthUser } from '../useAuthUser';
 import {Search, CheckCircle, Users, Clock} from 'lucide-react';
 import type {Client} from '../types/users';
 
@@ -12,6 +13,7 @@ const clientStatusColors: Record<Client['status'], string> = {
 };
 
 export function AccountantDashboard() {
+    const user = useAuthUser();
     const [clients, setClients] = useState<Client[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
@@ -72,7 +74,7 @@ export function AccountantDashboard() {
                     <h1 className="text-3xl font-bold text-gray-900">Accountant Dashboard</h1>
                     <div className="flex items-center space-x-4">
             <span className="text-sm text-gray-500">
-              Welcome back, {auth.currentUser?.email}
+              Welcome back, {user?.email}
             </span>
                         <button
                             onClick={() => auth.signOut()}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle, Clock, RefreshCw, XCircle } from 'lucide-react';
-import { auth } from '../firebase';
+import { useAuthUser } from '../useAuthUser';
 import { jobService, type Job } from '../services/jobService';
 
 const statusDisplay = new Map<string, { label: string; icon: typeof Clock; color: string }>([
@@ -99,13 +99,11 @@ function UserJobs({ uid }: Readonly<{ uid: string }>) {
 }
 
 export function Jobs() {
-    const [uid, setUid] = useState<string | null | undefined>(undefined);
-    useEffect(() => auth.onAuthStateChanged(user => setUid(user?.uid ?? null)), []);
+    const uid = useAuthUser()?.uid;
     return <main className="min-h-screen bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <h1 className="mb-6 text-3xl font-bold text-gray-900">Processing Jobs</h1>
-            {uid === undefined && <output className="block">Loading processing jobs…</output>}
-            {uid === null && <p>Sign in to view your processing jobs.</p>}
+            {!uid && <p>Sign in to view your processing jobs.</p>}
             {uid && <UserJobs key={uid} uid={uid} />}
         </div>
     </main>;

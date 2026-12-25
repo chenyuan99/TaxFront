@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { auth } from '../firebase';
+import { useAuthUser } from '../useAuthUser';
 import { User, LogOut, LayoutDashboard, Briefcase, Bug, Menu, X, FileText } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 
@@ -9,7 +10,7 @@ export function Navbar() {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const location = useLocation();
-    const user = auth.currentUser;
+    const user = useAuthUser();
 
     const navigation = [
         { name: 'Dashboard', href: '/', icon: LayoutDashboard },

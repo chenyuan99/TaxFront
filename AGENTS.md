@@ -73,7 +73,7 @@ A Python Flask backend (`backend/`) existed previously but was superseded by the
   - `Profile.tsx` - User profile management
 - **Firebase integration**: `src/firebase.ts` (authentication, storage, analytics)
 - **Testing**: Vitest with jsdom environment
-- **State management**: React hooks with Firebase hooks (`react-firebase-hooks`)
+- **State management**: React hooks with one Firebase Auth listener in `AuthProvider`. Components read the current user through `useAuthUser()`.
 
 ### Shared Rust/WASM tax engine (`crates/tax-core/`)
 - `frontend/src/services/taxCore.ts` loads the shared calculation WASM in the browser; Functions use the pinned `@taxfront/core/node` SDK through `functions/src/taxCore.ts`; candidate WASM is built and tested independently.
