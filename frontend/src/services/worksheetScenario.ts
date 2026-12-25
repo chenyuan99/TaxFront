@@ -1,5 +1,5 @@
 import { worksheetReviewInputs } from './worksheetReviewInputs';
-import type { TaxWorksheet, worksheetSummary } from './taxWorksheet';
+import { federalTaxLabels, type TaxWorksheet, type worksheetSummary } from './taxWorksheet';
 
 type Summary = ReturnType<typeof worksheetSummary>;
 const combinedLabel = 'Combined estimate from included components';
@@ -25,8 +25,20 @@ function pairedRows<T>(baseline: ReadonlyMap<string, T>, current: ReadonlyMap<st
     }));
 }
 
+function comparisonOutcomes({ outcomes }: ScenarioSnapshot, other: ScenarioSnapshot) {
+    const taxLabel = Object.values(federalTaxLabels).find(label => outcomes.has(label));
+    if (!taxLabel || other.outcomes.has(taxLabel)) return outcomes;
+
+    // All methods produce the same tax component. Preserve the pinned labels for later comparisons.
+    return new Map(Array.from(outcomes, ([label, cents]) => [
+        label === taxLabel ? 'Federal income tax' : label, cents,
+    ] as const));
+}
+
 export function compareScenarios(baseline: ScenarioSnapshot, current: ScenarioSnapshot) {
-    const outcomes = pairedRows(baseline.outcomes, current.outcomes).map(row => {
+    const before = comparisonOutcomes(baseline, current);
+    const after = comparisonOutcomes(current, baseline);
+    const outcomes = pairedRows(before, after).map(row => {
         const scopeChanged = row.label === combinedLabel && baseline.nj !== current.nj;
         const delta = row.current === undefined || row.baseline === undefined || scopeChanged
             ? undefined : row.current - row.baseline;
