@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { ArrowRight, ShieldCheck, FileText, Calculator, ListChecks } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
@@ -103,6 +103,88 @@ function WorksheetReview({ draft, result, onEdit, baseline, onBaseline }: Readon
     </>;
 }
 
+function WorksheetIntro({ dashboard, heading, status, ready, hasDraft, onStart, onReset, onRestore }: Readonly<{
+    dashboard: boolean;
+    heading: Ref<HTMLHeadingElement>;
+    status: ReactNode;
+    ready: boolean;
+    hasDraft: boolean;
+    onStart: () => void;
+    onReset: () => void;
+    onRestore: (draft: TaxWorksheet) => void;
+}>) {
+    const actions = <>
+        <div className={dashboard ? 'flex flex-wrap gap-3' : 'flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:justify-center lg:justify-start'}>
+            <button type="button" onClick={onStart} disabled={!ready} className={primaryButton}>
+                Start in browser <ArrowRight aria-hidden="true" className="w-5 h-5" />
+            </button>
+            <Link to="/calculator" className="public-secondary">Quick calculator</Link>
+        </div>
+        {hasDraft && <WorksheetResetControl onReset={onReset} />}
+    </>;
+    const limits = (
+        <aside className="text-sm leading-relaxed text-gray-600">
+            <h2 className={dashboard ? 'text-lg font-medium text-gray-900 mb-2' : 'text-xl font-semibold text-dark mb-2'}>Before you start</h2>
+            <p>Use this worksheet for resident federal estimates and optional New Jersey estimates. It excludes complex Schedule D categories, credits, special deductions, other states, actual refunds and amounts due. It cannot generate or submit a return.</p>
+            <p className="mt-2">Do not enter SSNs or other identifiers. Entries stay in this tab unless you download a file. There is no autosave. Use Start over to clear your entries.</p>
+        </aside>
+    );
+    const openFile = (
+        <WorksheetFileOpen dashboard={dashboard} onRestore={onRestore} />
+    );
+    if (dashboard) {
+        return <main className="dashboard-tool-page">
+            <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold text-gray-900 mb-8">Tax Worksheet</h1>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <section className="dashboard-tool-panel">
+                    <h2 className="text-lg font-medium mb-2">{hasDraft ? 'Continue your worksheet' : 'Start a worksheet'}</h2>
+                    <p className="text-sm text-gray-600 mb-4">Work through income, deductions and payments here. Entries stay separate from your account documents.</p>
+                    {status}
+                    {actions}
+                </section>
+                {openFile}
+            </div>
+            <section className="dashboard-tool-panel">
+                <h2 className="text-lg font-medium mb-4">What the worksheet covers</h2>
+                <div className="grid gap-6 md:grid-cols-3 mb-6">
+                    {features.map(({ title, description }) => <div key={title}>
+                        <h3 className="font-medium text-sm text-gray-900">{title}</h3>
+                        <p className="mt-1 text-sm text-gray-600">{description}</p>
+                    </div>)}
+                </div>
+                <div className="border-t pt-5">{limits}</div>
+            </section>
+        </main>;
+    }
+    return (
+        <main>
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:pt-16 lg:pb-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+                <div className="sm:text-center lg:text-left">
+                    <HeroTitle title="Start your" accent="tax worksheet" headingRef={heading} />
+                    <p className="mt-5 text-base text-gray-600 sm:text-xl">
+                        Work through income, deductions and estimated taxes in your browser. No account or document upload required.
+                    </p>
+                    <div className="mt-7">{status}</div>
+                    {actions}
+                </div>
+                <TaxHeroPhoto />
+            </section>
+            <section className="bg-white py-12 sm:py-16">
+                <div className="max-w-7xl mx-auto px-6 lg:px-8">
+                    <h2 className="text-center text-3xl font-bold text-dark">What the worksheet covers</h2>
+                    <div className="mt-12 grid gap-10 lg:grid-cols-3">
+                        {features.map(feature => <PublicFeature key={feature.title} {...feature} />)}
+                    </div>
+                </div>
+            </section>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
+                {limits}
+                {openFile}
+            </div>
+        </main>
+    );
+}
+
 function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
     const [draft, setDraft] = useState(newWorksheet);
     const [step, setStep] = useState(-1);
@@ -176,82 +258,15 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
         onRetry={() => { setLoadError(false); setAttempt(value => value + 1); }} />;
 
     if (step === -1) {
-        const actions = <>
-            <div className={dashboard ? 'flex flex-wrap gap-3' : 'flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:justify-center lg:justify-start'}>
-                <button type="button" onClick={() => setStep(0)} disabled={!engine} className={primaryButton}>
-                    Start in browser <ArrowRight aria-hidden="true" className="w-5 h-5" />
-                </button>
-                <Link to="/calculator" className="public-secondary">Quick calculator</Link>
-            </div>
-            {hasDraft && <WorksheetResetControl onReset={restart} />}
-        </>;
-        const limits = (
-            <aside className="text-sm leading-relaxed text-gray-600">
-                <h2 className={dashboard ? 'text-lg font-medium text-gray-900 mb-2' : 'text-xl font-semibold text-dark mb-2'}>Before you start</h2>
-                <p>Use this worksheet for resident federal estimates and optional New Jersey estimates. It excludes complex Schedule D categories, credits, special deductions, other states, actual refunds and amounts due. It cannot generate or submit a return.</p>
-                <p className="mt-2">Do not enter SSNs or other identifiers. Entries stay in this tab unless you download a file. There is no autosave. Use Start over to clear your entries.</p>
-            </aside>
-        );
-        const openFile = (
-            <WorksheetFileOpen dashboard={dashboard} onRestore={restored => {
+        return <WorksheetIntro dashboard={dashboard} heading={heading} status={status} ready={engine !== null}
+            hasDraft={hasDraft} onStart={() => setStep(0)} onReset={restart}
+            onRestore={restored => {
                 setDraft(restored);
                 setBaseline(null);
                 setStep(0);
                 setResult(null);
                 setError('');
-            }} />
-        );
-        if (dashboard) {
-            return <main className="dashboard-tool-page">
-                <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold text-gray-900 mb-8">Tax Worksheet</h1>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-                    <section className="dashboard-tool-panel">
-                        <h2 className="text-lg font-medium mb-2">{hasDraft ? 'Continue your worksheet' : 'Start a worksheet'}</h2>
-                        <p className="text-sm text-gray-600 mb-4">Work through income, deductions and payments here. Entries stay separate from your account documents.</p>
-                        {status}
-                        {actions}
-                    </section>
-                    {openFile}
-                </div>
-                <section className="dashboard-tool-panel">
-                    <h2 className="text-lg font-medium mb-4">What the worksheet covers</h2>
-                    <div className="grid gap-6 md:grid-cols-3 mb-6">
-                        {features.map(({ title, description }) => <div key={title}>
-                            <h3 className="font-medium text-sm text-gray-900">{title}</h3>
-                            <p className="mt-1 text-sm text-gray-600">{description}</p>
-                        </div>)}
-                    </div>
-                    <div className="border-t pt-5">{limits}</div>
-                </section>
-            </main>;
-        }
-        return (
-            <main>
-                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:pt-16 lg:pb-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-                    <div className="sm:text-center lg:text-left">
-                        <HeroTitle title="Start your" accent="tax worksheet" headingRef={heading} />
-                        <p className="mt-5 text-base text-gray-600 sm:text-xl">
-                            Work through income, deductions and estimated taxes in your browser. No account or document upload required.
-                        </p>
-                        <div className="mt-7">{status}</div>
-                        {actions}
-                    </div>
-                    <TaxHeroPhoto />
-                </section>
-                <section className="bg-white py-12 sm:py-16">
-                    <div className="max-w-7xl mx-auto px-6 lg:px-8">
-                        <h2 className="text-center text-3xl font-bold text-dark">What the worksheet covers</h2>
-                        <div className="mt-12 grid gap-10 lg:grid-cols-3">
-                            {features.map(feature => <PublicFeature key={feature.title} {...feature} />)}
-                        </div>
-                    </div>
-                </section>
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-                    {limits}
-                    {openFile}
-                </div>
-            </main>
-        );
+            }} />;
     }
 
     return (
