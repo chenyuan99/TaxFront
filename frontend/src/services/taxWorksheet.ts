@@ -2,6 +2,8 @@ import type { FilingStatus, TaxCore } from './taxCore';
 import { parseTaxMoney } from './taxMoney';
 import { estimatePreferentialIncomeTax } from './preferentialIncome';
 
+export const worksheetYears = [2024, 2025, 2026, 2027];
+
 export interface TaxWorksheet {
     year: number;
     filingStatus: FilingStatus;

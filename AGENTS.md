@@ -10,6 +10,13 @@ These instructions apply throughout this repository. Edit `AGENTS.md` directly.
 - Implement the scenarios through the normal application entry points. Run the relevant tests and `openspec validate <change-id> --strict` for changed proposals or `openspec validate <spec-id> --strict` for changed accepted specs. When archiving a completed change, reconcile its delta with the accepted spec.
 - Documentation-only edits and behavior-preserving refactors can use the existing requirements.
 
+## Enforce local tax file schemas
+
+- Treat `frontend/src/services/usTaxesSave.ts` as the executable UsTaxes compatibility schema v1. Validate every year, the active-year reference and all mapped amounts at the file boundary. Only project allowlisted fields from one supported year after confirmation. Preserve the original file for lossless export, including unknown fields. Never relabel a historical year or assume an unknown filing status.
+- Keep the TaxFront draft contract in `frontend/src/services/worksheetFile.ts` strict and separate. Bump the file version for incompatible changes, keep old readers and add migration tests. Never put raw saves, identity or bank fields, computed results or eligibility confirmations in a draft, prompt, log or upload.
+- Keep `sample/ustaxes_save _empty.json` and `sample/ustaxes_save_filled.json` unchanged as regression fixtures. Add synthetic cases for new variants. Never print source records in test output or include samples in production bundles.
+- For changes to file handling, schemas, mapped fields or supported years, run `cd frontend && npm test -- usTaxesSave UsTaxesPreview worksheetFile TaxWorksheetPage`. Cover both original files, round trips, invalid inputs, year isolation, privacy and explicit transfer through the worksheet. Keep the frontend workflow watching the samples.
+
 ## Maintain Duvet traceability
 
 - For an accepted requirement covered by [.duvet/config.toml](.duvet/config.toml), keep citations beside the implementing code and the test that asserts the behavior. The pilot currently tracks [the accepted filing spec](openspec/specs/tax-filing/spec.md). Cite the canonical heading and quote its requirement sentence exactly. Use `//= type=test` on test citations. See [the pilot guide](.duvet/README.md) for working examples and setup.

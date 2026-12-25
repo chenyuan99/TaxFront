@@ -1,5 +1,5 @@
 import { parseTaxMoney } from './taxMoney';
-import { newWorksheet, type TaxWorksheet } from './taxWorksheet';
+import { newWorksheet, worksheetYears, type TaxWorksheet } from './taxWorksheet';
 
 export const MAX_WORKSHEET_FILE_BYTES = 16_384;
 const format = 'taxfront-worksheet';
@@ -41,7 +41,7 @@ function validateInputs(value: unknown, version: 1 | 2): TaxWorksheet {
     const savedMoneyFields = version === 1 ? v1MoneyFields : moneyFields;
     exactKeys(input, ['year', 'filingStatus', 'deductionMode', ...savedMoneyFields, ...booleanFields]);
     const draft = newWorksheet();
-    if (typeof input.year !== 'number' || ![2024, 2025, 2026, 2027].includes(input.year)) throw new Error('Unsupported worksheet tax year.');
+    if (typeof input.year !== 'number' || !worksheetYears.includes(input.year)) throw new Error('Unsupported worksheet tax year.');
     if (typeof input.filingStatus !== 'string' || !statuses.has(input.filingStatus)) throw new Error('Invalid filing status.');
     if (input.deductionMode !== '' && input.deductionMode !== 'standard' && input.deductionMode !== 'entered') throw new Error('Invalid deduction choice.');
     draft.year = input.year;
