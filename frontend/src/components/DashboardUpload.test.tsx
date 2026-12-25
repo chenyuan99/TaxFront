@@ -28,6 +28,16 @@ describe('dashboard uploads', () => {
         await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
     }
 
+    const target = () => host.querySelector<HTMLLabelElement>('label[for="document-upload"]')!;
+
+    async function drag(type: string, ...files: File[]) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        const dataTransfer = { files, types: files.length ? ['Files'] : ['text/plain'], dropEffect: 'none' };
+        Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+        await act(async () => { target().dispatchEvent(event); });
+        return { prevented: event.defaultPrevented, effect: dataTransfer.dropEffect };
+    }
+
     beforeEach(async () => {
         oldAct = environment.IS_REACT_ACT_ENVIRONMENT;
         environment.IS_REACT_ACT_ENVIRONMENT = true;
@@ -59,6 +69,56 @@ describe('dashboard uploads', () => {
         expect(host.textContent).toContain('Submitted for automatic extraction.');
         expect(host.querySelector('a[href="/jobs"]')).toBeTruthy();
         expect(m.process).not.toHaveBeenCalled();
+    });
+
+    it('highlights only file drags and clears feedback on leave without uploading', async () => {
+        expect(target().control).toBe(picker());
+        expect(picker().tabIndex).toBe(0);
+        expect(picker().multiple).toBe(true);
+        await drag('dragover');
+        expect(target().textContent).toContain('Choose files');
+        await drag('drop');
+        expect(await drag('dragover', pdf())).toEqual({ prevented: true, effect: 'copy' });
+        expect(target().textContent).toContain('Drop to upload');
+        await drag('dragleave');
+        expect(target().textContent).toContain('Choose files');
+        expect(m.upload).not.toHaveBeenCalled();
+    });
+
+    it('validates mixed drops and accepts the same file again through the picker', async () => {
+        const file = pdf();
+        await drag('dragover', file);
+        const dropped = await drag('drop', file, new File(['x'], 'notes.txt', { type: 'text/plain' }));
+        expect(dropped.prevented).toBe(true);
+        expect(host.textContent).toContain('matching file type');
+        expect(host.textContent).toContain('Submitted for automatic extraction.');
+        expect(target().textContent).toContain('Choose files');
+        expect(m.upload).toHaveBeenCalledTimes(1);
+        expect(m.write.mock.calls[0][1]).toMatchObject({ userId: 'owner', name: 'return.pdf' });
+        await select(file);
+        expect(m.upload).toHaveBeenCalledTimes(2);
+        expect(m.process).not.toHaveBeenCalled();
+    });
+
+    it('blocks overlapping drops and reopens the target when the active batch finishes', async () => {
+        let release!: () => void;
+        m.upload.mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve; }));
+        await select(pdf());
+        expect(picker().disabled).toBe(true);
+        expect(await drag('dragover', pdf())).toEqual({ prevented: true, effect: 'none' });
+        expect((await drag('drop', pdf())).prevented).toBe(true);
+        expect(m.upload).toHaveBeenCalledTimes(1);
+        await act(async () => release());
+        expect(picker().disabled).toBe(false);
+        await drag('drop', pdf());
+        expect(m.write).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects a drop after sign-out before any transfer', async () => {
+        m.auth.currentUser = { uid: '' };
+        await drag('drop', pdf());
+        expect(host.textContent).toContain('Sign in to upload documents.');
+        expect(m.upload).not.toHaveBeenCalled();
     });
 
     it('rejects invalid files before transfer and continues with a valid sibling', async () => {
