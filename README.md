@@ -65,6 +65,23 @@ The installed, version-pinned SDK supplies `tax_core.wasm` for the frontend;
 the calculation engine does not require a separate HTTP service. Spin or
 other standalone WASM runtimes are not part of the current deployment.
 
+### Frontend caching
+
+Firebase Hosting and both Nginx containers serve Vite's hashed JS, CSS and WASM
+files with `Cache-Control: public, max-age=31536000, immutable`. Reserve
+`/assets/` for versioned build output. Keep HTML, service workers and other
+stable URLs outside this rule.
+
+After each `npm run build --prefix frontend`, run `node scripts/prepare-hosting.mjs`
+before a manual Firebase deployment. Use `--config firebase.deploy.json` for
+Hosting, as the deployment workflow does. The generated config limits the
+header to existing files in that build, preventing long-lived 404 responses
+for retired bundles. To check it locally, run
+
+```sh
+firebase emulators:exec --only hosting --project demo-taxfront --config firebase.deploy.json "node scripts/check-hosting.mjs"
+```
+
 ## Main Capabilities
 
 - Guided [browser tax worksheet](https://taxfront.io/start) with tax basics, income, deductions, optional NJ estimate and review. Download a draft worksheet PDF locally using the open-source PDF Oxide Rust/WASM engine; it is not an official tax form. No account or document upload is required. Save an optional unencrypted JSON input draft to your device and reopen it from /start; keep the file private and reconfirm deduction eligibility before recalculating.

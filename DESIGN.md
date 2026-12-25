@@ -186,7 +186,7 @@ storageRef:  string          (Firebase Storage path)
 ## Document Upload Flow
 
 ```
-1. User selects file in DocumentUpload.tsx
+1. User selects a file in DashboardUpload.tsx
 2. File uploaded to Firebase Storage (direct from browser via Firebase SDK)
 3. Firestore document created in taxDocuments/ with status="pending"
 4. processNewTaxDocument Cloud Function fires on creation → sets status="processed"

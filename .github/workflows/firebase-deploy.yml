@@ -9,6 +9,8 @@ on:
       - 'crates/tax-core/**'
       - 'scripts/sync-tax-core.mjs'
       - 'firebase.json'
+      - 'scripts/prepare-hosting.mjs'
+      - 'scripts/check-hosting.mjs'
       - '.github/workflows/firebase-deploy.yml'
   workflow_dispatch:
 
@@ -48,6 +50,11 @@ jobs:
           # push as `unconfigured`, hiding the opt-in — the in-app bell still works.
           VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
 
+      - name: Prepare and verify immutable asset headers
+        run: |
+          node scripts/prepare-hosting.mjs
+          npx --yes --ignore-scripts firebase-tools@15.38.1 emulators:exec --only hosting --config firebase.deploy.json --project demo-taxfront "node scripts/check-hosting.mjs"
+
       - name: Install functions dependencies
         run: npm ci --ignore-scripts --prefix functions
 
@@ -70,4 +77,4 @@ jobs:
           printf 'GOOGLE_GENAI_API_KEY=%s\n' "$GOOGLE_GENAI_API_KEY" > functions/.env.taxfront-1e142
 
       - name: Deploy to Firebase
-        run: npx --yes --ignore-scripts firebase-tools@15.38.1 deploy --project taxfront-1e142 --non-interactive
+        run: npx --yes --ignore-scripts firebase-tools@15.38.1 deploy --config firebase.deploy.json --project taxfront-1e142 --non-interactive
