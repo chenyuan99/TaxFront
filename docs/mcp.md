@@ -2,6 +2,10 @@
 
 Install the [TaxFront skill](../.agents/skills/taxfront/SKILL.md) with its entire directory in a client's skills folder. The [connection guide](../.agents/skills/taxfront/references/connect.md) includes local and hosted commands. To package it from the repository root, run `(cd .agents/skills && zip -r ../../taxfront-skill.zip taxfront)`.
 
+## Optional review
+
+Ask “Use $taxfront as Accountant and Auditor to prepare and double-check this estimate.” The [review workflow](../.agents/skills/taxfront/references/review.md) runs in the current assistant. It checks the original figures against the draft, resolves supported differences and identifies shared-model self-review. It uses the same eight tools and does not expose runAccountant, runAuditor or runFullAnalysis.
+
 ## Release checklist
 
 1. Use Node 22.12+ and the Functions lockfile. Run `npm ci --ignore-scripts`, `npm run build` and `npm test` in functions. The benchmark keeps its own TY25 tool names, inputs and protocol.

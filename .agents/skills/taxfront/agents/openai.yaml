@@ -1,7 +1,7 @@
 interface:
   display_name: "TaxFront"
-  short_description: "Estimate taxes and review your TaxFront account"
-  default_prompt: "Use $taxfront to compare two federal tax estimates using my figures."
+  short_description: "Estimate taxes and run Accountant and Auditor reviews"
+  default_prompt: "Use $taxfront to prepare an Accountant estimate and run an Auditor self-review."
 dependencies:
   tools:
     - type: "mcp"

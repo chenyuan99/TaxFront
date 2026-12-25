@@ -35,3 +35,7 @@ TaxFront SHALL package a discoverable skill that distinguishes anonymous estimat
 #### Scenario: User wants a hypothetical
 - **WHEN** the user requests only a scenario comparison
 - **THEN** the skill uses public calculation tools without requesting access to their documents
+
+#### Scenario: Optional Accountant and Auditor workflow
+- **WHEN** a user asks for a combined estimate and review
+- **THEN** the skill directs the current assistant to draft, check original evidence and reconcile supported differences, identify self-review and avoid hosted agent calls

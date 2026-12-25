@@ -38,3 +38,4 @@ Start a fresh conversation if tools are missing. If discovery serves HTML or a 4
 - “Use $taxfront to estimate ordinary federal tax for a single filer with $50,000 taxable income in 2025.”
 - “Use $taxfront to list the types and processing status of my TaxFront uploads for 2025.”
 - “Use $taxfront to summarize my 2025 income and withholding. Flag any gaps.”
+- “Use $taxfront as Accountant and Auditor to check my 2025 estimate against the figures I provided.”
