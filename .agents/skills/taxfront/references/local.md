@@ -2,6 +2,12 @@
 
 The packaged skill includes scripts/cli.mjs, scripts/stdio.mjs, the WASM engine and dependencies. In a source checkout see docs/mcp.md and use mcp/dist instead of scripts. Use Node 22.12 or newer. Resolve paths relative to the installed skill. Pass paths as individual arguments, never interpolate untrusted text into shell commands.
 
+## ClawHub setup
+
+For a ClawHub install, run `(cd scripts && npm ci --ignore-scripts --no-audit --no-fund)` once from this skill directory. This downloads the locked engine and MCP dependencies from npm. Run it again after updates. The standalone ZIP already includes those dependencies. Do not run installation commands during a tax review.
+
+To register the tools with Codex, run `codex mcp add taxfront -- node "$PWD/scripts/stdio.mjs"` from this directory, then start a fresh session. Other MCP clients can launch Node with the absolute path to scripts/stdio.mjs. The terminal commands work without MCP registration.
+
 ## Terminal without an AI provider
 
 ```sh

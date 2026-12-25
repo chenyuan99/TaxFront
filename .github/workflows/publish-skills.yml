@@ -1,0 +1,89 @@
+name: Publish TaxFront skill
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/publish-skills.yml'
+      - '.github/clawhub/**'
+      - '.agents/skills/taxfront/**'
+      - 'mcp/**'
+      - 'frontend/scripts/build-local.mjs'
+      - 'frontend/package*.json'
+      - 'frontend/src/services/**'
+      - 'functions/src/semantic/**'
+      - 'functions/src/agentYear.ts'
+      - 'LICENSE'
+  push:
+    branches: [main]
+    paths: ['mcp/skill-version.txt']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this version to ClawHub from main
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taxfront-skill-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  distribution:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Install locked build, runtime and publishing dependencies
+        run: |
+          for directory in frontend mcp .github/clawhub; do
+            (cd "$directory" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+          .github/clawhub/node_modules/.bin/clawhub skill publish --help
+
+      - name: Prepare both distributions and test clean installations
+        run: |
+          bash mcp/package.sh
+          mkdir -p dist/clawhub
+          node mcp/stage-skill.mjs dist/clawhub
+          bash mcp/check-distribution.sh dist/clawhub
+
+      - name: Archive offline installers and the registry preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: taxfront-skill-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/TaxFront-MCP.zip
+            dist/taxfront-skill.zip
+            dist/SHA256SUMS
+            dist/clawhub/taxfront/
+
+      - name: Publish only the validated TaxFront folder
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+           (github.event_name == 'push' && vars.TAXFRONT_AUTO_PUBLISH == 'true'))
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          CLAWHUB_CONFIG_PATH: ${{ runner.temp }}/taxfront-clawhub.json
+        run: |
+          if [[ -z "$CLAWHUB_TOKEN" ]]; then
+            echo '::error::Configure the CLAWHUB_TOKEN Actions secret before publishing.'
+            exit 1
+          fi
+          trap 'rm -f "$CLAWHUB_CONFIG_PATH"' EXIT
+          cli=.github/clawhub/node_modules/.bin/clawhub
+          "$cli" login --token "$CLAWHUB_TOKEN" --no-browser
+          "$cli" skill publish dist/clawhub/taxfront \
+            --slug taxfront --name TaxFront --version "$(cat mcp/skill-version.txt)" \
+            --changelog "TaxFront local tools and worksheet review from $GITHUB_SHA"
