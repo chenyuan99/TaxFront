@@ -8,20 +8,21 @@ import { loadPrompt } from "../prompts";
 
 export interface AuditorInput {
   userId: string;
+  taxYear: number;
   task?: string;
 }
 
 export async function runAuditorAgent(db: Firestore, input: AuditorInput) {
-  const { userId, task } = input;
+  const { userId, taxYear, task } = input;
   const ai = getAI();
 
-  const docTools = getDocumentTools(db);
-  const auditTools = getAuditTools();
+  const docTools = getDocumentTools(db, taxYear);
+  const auditTools = getAuditTools(taxYear);
 
-  const userContext = `User ID: ${userId}\n\n`;
+  const userContext = `User ID: ${userId}\nTax year: ${taxYear}\n\n`;
 
   const defaultTask =
-    `Review 2024 federal tax documents only. Start by calling fetch_user_documents with taxYear 2024, then check_audit_triggers ` +
+    `Review ${taxYear} federal tax documents only. Start by calling fetch_user_documents with taxYear ${taxYear}, then check_audit_triggers ` +
     `for each matching-year document, then cross_reference_income across matching-year documents, then ` +
     `calculate_audit_risk_score with the combined findings. Produce a document review report.`;
 
@@ -29,7 +30,7 @@ export async function runAuditorAgent(db: Firestore, input: AuditorInput) {
 
   const { output } = await ai.generate({
     model: TAX_AGENT_MODEL,
-    system: loadPrompt("auditor") + reportInstructions,
+    system: loadPrompt("auditor").replaceAll("{{taxYear}}", String(taxYear)) + reportInstructions,
     output: { schema: agentReportSchema },
     prompt,
     context: { auth: { uid: userId } },
@@ -43,6 +44,6 @@ export async function runAuditorAgent(db: Firestore, input: AuditorInput) {
     ],
   });
 
-  const warnings = await validateCrossFormRules(db, userId, 2024);
-  return finishReport("auditor", output, { taxYear: 2024, warnings });
+  const warnings = await validateCrossFormRules(db, userId, taxYear);
+  return finishReport(output, { role: "auditor", taxYear, warnings });
 }

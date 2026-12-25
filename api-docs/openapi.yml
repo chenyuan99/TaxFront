@@ -203,13 +203,20 @@ components:
         error:
           type: string
 
+    AnalysisYear:
+      type: integer
+      enum: [2024, 2025, 2026, 2027]
+      description: Selected tax year for both agents and combined analysis.
+
     AgentRequest:
       type: object
-      required: [user_id]
+      required: [userId, taxYear]
       properties:
-        user_id:
+        userId:
           type: string
           description: Firebase user ID
+        taxYear:
+          $ref: "#/components/schemas/AnalysisYear"
         task:
           type: string
           description: Custom instruction for the agent (optional — defaults to a full analysis)
@@ -219,19 +226,21 @@ components:
         - $ref: "#/components/schemas/AgentRequest"
         - type: object
           properties:
-            filing_status:
+            filingStatus:
               type: string
               enum: [single, married_filing_jointly, married_filing_separately, head_of_household]
               default: single
 
     AgentReport:
       type: object
-      description: Versioned dashboard report. Findings are model-generated and require review. Only the server supplies the cross-form checklist.
-      required: [schemaVersion, role, summary, findings, actions, limitations, disclaimer]
+      description: Versioned dashboard report. Findings are model-generated and require review. Only the server supplies the tax year and cross-form checklist.
+      required: [schemaVersion, role, taxYear, summary, findings, actions, limitations, disclaimer]
       additionalProperties: false
       properties:
         schemaVersion: { type: integer, enum: [1] }
         role: { type: string, enum: [accountant, auditor] }
+        taxYear:
+          $ref: "#/components/schemas/AnalysisYear"
         summary: { type: string, minLength: 1, maxLength: 4000 }
         findings:
           type: array
@@ -258,7 +267,8 @@ components:
           description: Auditor only. An empty document list indicates profile evidence.
           required: [taxYear, warnings]
           properties:
-            taxYear: { type: integer }
+            taxYear:
+              $ref: "#/components/schemas/AnalysisYear"
             warnings:
               type: array
               items:
@@ -271,12 +281,12 @@ components:
 
     AgentResponse:
       type: object
-      required: [status, user_id, output]
+      required: [status, userId, output]
       properties:
         status:
           type: string
           example: ok
-        user_id:
+        userId:
           type: string
         output:
           type: string

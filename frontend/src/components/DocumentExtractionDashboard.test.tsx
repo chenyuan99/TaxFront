@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { Dashboard } from './Dashboard';
 
-const { listDocs, summary } = vi.hoisted(() => ({ listDocs: vi.fn(), summary: vi.fn() }));
+const { listDocs, summary, analyze, getProfile } = vi.hoisted(() => ({
+    listDocs: vi.fn(), summary: vi.fn(), analyze: vi.fn(), getProfile: vi.fn().mockResolvedValue({ exists: () => false }),
+}));
 vi.mock('../firebase', () => ({ auth: { currentUser: { uid: 'owner' } }, db: {}, storage: {} }));
-vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: vi.fn(async () => ({ exists: () => false })) }));
-vi.mock('../services/api', () => ({ api: { getTaxDocuments: listDocs, getTaxSummary: summary } }));
+vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: getProfile }));
+vi.mock('../services/api', () => ({ api: { getTaxDocuments: listDocs, getTaxSummary: summary, runFullAnalysis: analyze } }));
 vi.mock('./Chat', () => ({ Chat: () => null }));
 
 it('shows retained evidence, filters flagged documents and restores the full dashboard list', async () => {
@@ -42,6 +44,48 @@ it('shows retained evidence, filters flagged documents and restores the full das
         await act(async () => filter.click());
         expect(host.textContent).toContain('Older.pdf');
         expect(host.textContent).toContain('New.pdf');
+    } finally {
+        await act(async () => root.unmount());
+    }
+});
+
+it('requires a selected year and clears both reports when the year changes', async () => {
+    listDocs.mockResolvedValue({ documents: [] });
+    summary.mockResolvedValue({ totalDocuments: 0, documentTypes: {}, lastUpdated: null });
+    analyze.mockResolvedValue({ accountant: 'Preparation report', auditor: 'Review report' });
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    try {
+        await act(async () => root.render(<Dashboard />));
+        const select = host.querySelector('select')!;
+        const submit = Array.from(host.querySelectorAll('button')).find(b => b.textContent === 'Analyze My Taxes')!;
+        expect(submit.disabled).toBe(true);
+        const chooseYear = (year: string) => act(async () => {
+            select.value = year;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await chooseYear('2025');
+        await act(async () => submit.click());
+        expect(analyze).toHaveBeenCalledExactlyOnceWith({ filingStatus: 'single', taxYear: 2025 });
+        expect(host.textContent).toContain('Preparation report');
+        expect(host.textContent).toContain('Review report');
+        await chooseYear('2024');
+        expect(host.textContent).not.toContain('Preparation report');
+        expect(host.textContent).not.toContain('Review report');
+    } finally {
+        await act(async () => root.unmount());
+    }
+});
+
+it.each([[2025, '2025'], [2021, '']] as const)('prefills only a supported saved profile year (%i)', async (year, expected) => {
+    getProfile.mockResolvedValueOnce({ exists: () => true, data: () => ({ residencyTaxYear: year }) });
+    listDocs.mockResolvedValue({ documents: [] });
+    summary.mockResolvedValue({ totalDocuments: 0, documentTypes: {}, lastUpdated: null });
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    try {
+        await act(async () => root.render(<Dashboard />));
+        expect(host.querySelector('select')?.value).toBe(expected);
     } finally {
         await act(async () => root.unmount());
     }

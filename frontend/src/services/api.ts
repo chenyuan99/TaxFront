@@ -24,6 +24,7 @@ export type ProcessingResult = components['schemas']['ProcessingResult'];
 export type DocumentMetadata = components['schemas']['DocumentMetadata'];
 export type DocumentStatusResponse = components['schemas']['DocumentStatusResponse'];
 export type AgentRequest = components['schemas']['AgentRequest'];
+export type AnalysisYear = components['schemas']['AnalysisYear'];
 export type AccountantAgentRequest = components['schemas']['AccountantAgentRequest'];
 export type AgentReport = components['schemas']['AgentReport'];
 export type AgentResponse = components['schemas']['AgentResponse'];
@@ -100,8 +101,8 @@ export const api = {
             functions, 'runPrivateReview');
         return (await callable(data)).data;
     },
-    runFullAnalysis: async (data: { filingStatus: string }) => {
-        const callable = httpsCallable<{ filingStatus: string }, FullAnalysisResponse>(functions, 'runFullAnalysis', {
+    runFullAnalysis: async (data: { filingStatus: string; taxYear: AnalysisYear }) => {
+        const callable = httpsCallable<typeof data, FullAnalysisResponse>(functions, 'runFullAnalysis', {
             timeout: 300_000,
         });
         return (await callable(data)).data;
@@ -126,7 +127,7 @@ export const api = {
     getDocumentStatus: (documentId: string) =>
         callFunction<DocumentStatusResponse>(`/get_document_status?documentId=${encodeURIComponent(documentId)}`),
 
-    runAccountant: async (data: { filingStatus: string; task: string }) => {
+    runAccountant: async (data: { filingStatus: string; task: string; taxYear: AnalysisYear }) => {
         const callable = httpsCallable(functions, 'runAccountant');
         const result = await callable({
             ...data,
@@ -135,7 +136,7 @@ export const api = {
         return result.data as AgentResponse;
     },
 
-    runAuditor: async (data: { task: string }) => {
+    runAuditor: async (data: { task: string; taxYear: AnalysisYear }) => {
         const callable = httpsCallable(functions, 'runAuditor');
         const result = await callable({
             ...data,

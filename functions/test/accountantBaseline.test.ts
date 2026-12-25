@@ -57,7 +57,7 @@ it("fails closed on changed prompts, invalid inputs and empty responses", async 
 });
 
 it("keeps a benchmark flag out of authenticated preparation requests", async () => {
-  const caller = readAgentInput({ userId: "u", filingStatus: "joint", baseline: "ty25-us" }, "accountant");
+  const caller = readAgentInput({ userId: "u", taxYear: 2025, filingStatus: "joint", baseline: "ty25-us" }, "accountant");
   expect(caller).not.toHaveProperty("baseline");
   await runAccountantAgent({} as Firestore, caller);
   expect(generate).toHaveBeenCalledWith(expect.objectContaining({
@@ -68,6 +68,9 @@ it("keeps a benchmark flag out of authenticated preparation requests", async () 
     tools: expect.any(Array),
     maxTurns: 5,
   }));
+  expect(generate.mock.calls[0][0].system).toContain("Only analyze 2025 documents");
+  expect(generate.mock.calls[0][0].prompt).toContain("Tax year: 2025");
+  expect(generate.mock.calls[0][0].tools).toHaveLength(8);
   expect(generate.mock.calls[0][0].system).not.toContain("audit-techniques-guides-atgs");
 });
 
@@ -92,8 +95,10 @@ it("runs the authenticated Auditor with Carbon and its existing tools", async ()
       doc: () => ({ get: async () => ({ data: () => undefined }) }),
     }),
   } as unknown as Firestore;
-  const input = readAgentInput({ userId: "u", model: "untrusted" }, "auditor");
-  await runAuditorAgent(db, input);
+  const input = readAgentInput({ userId: "u", taxYear: 2025, model: "untrusted" }, "auditor");
+  const result = await runAuditorAgent(db, input);
+  expect(result.report.checklist?.taxYear).toBe(2025);
+  expect(generate.mock.calls[0][0].prompt).toContain("taxYear 2025");
   expect(generate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     model: "googleai/gemini-4-carbon",
     context: { auth: { uid: "u" } },
@@ -106,7 +111,7 @@ it("runs the authenticated Auditor with Carbon and its existing tools", async ()
   for (const publication of [5992, 5495, 5558, 5550]) {
     expect(system).toContain(`https://www.irs.gov/pub/irs-pdf/p${publication}.pdf`);
   }
-  expect(system).toContain("only when a specific 2024 document establishes relevance");
+  expect(system).toContain("only when a specific 2025 document establishes relevance");
   expect(system).toContain("Otherwise omit the guide");
   expect(system).toContain("Never add a trigger or change the tool score or tier");
 });
