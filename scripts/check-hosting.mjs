@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { extname } from 'node:path';
 
-const base = new URL(process.argv[2]);
-const assets = process.argv[3] ?? new URL('../frontend/dist/assets/', import.meta.url);
+// The container smoke test runs from the extracted assets directory.
+const container = process.argv.includes('--container');
+const base = new URL(container ? 'http://127.0.0.1:8080' : 'http://127.0.0.1:5000');
+const assets = container ? '.' : new URL('../frontend/dist/assets/', import.meta.url);
 const bundles = readdirSync(assets).filter(name => /\.(js|css|wasm)$/.test(name));
 assert.deepEqual(new Set(bundles.map(name => extname(name))), new Set(['.js', '.css', '.wasm']));
 

@@ -10,9 +10,9 @@ const hashed = new RegExp(rule.regex);
 const assets = new URL(config.hosting.public + '/assets/', root);
 const names = readdirSync(assets, { withFileTypes: true })
     .filter(file => file.isFile() && hashed.test('/assets/' + file.name))
-    .map(file => file.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    .map(file => file.name.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`));
 if (!names.length) throw new Error('Build the frontend before preparing Firebase Hosting');
 
 // The Windows Hosting emulator normalizes path separators to backslashes.
-rule.regex = '^[/\\\\]assets[/\\\\](' + names.join('|') + ')$';
+rule.regex = String.raw`^[/\\]assets[/\\](${names.join('|')})$`;
 writeFileSync(new URL('firebase.deploy.json', root), JSON.stringify(config, null, 2) + '\n');

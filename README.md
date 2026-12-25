@@ -79,7 +79,7 @@ header to existing files in that build, preventing long-lived 404 responses
 for retired bundles. To check it locally, run
 
 ```sh
-firebase emulators:exec --only hosting --project demo-taxfront --config firebase.deploy.json "node scripts/check-hosting.mjs http://127.0.0.1:5000"
+firebase emulators:exec --only hosting --project demo-taxfront --config firebase.deploy.json "node scripts/check-hosting.mjs"
 ```
 
 ## Main Capabilities

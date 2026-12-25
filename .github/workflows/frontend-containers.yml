@@ -45,6 +45,6 @@ jobs:
             '
             assets=$(mktemp -d)
             docker cp frontend-smoke:/usr/share/nginx/html/assets/. "$assets"
-            node scripts/check-hosting.mjs http://127.0.0.1:8080 "$assets"
+            (cd "$assets" && node "$GITHUB_WORKSPACE/scripts/check-hosting.mjs" --container)
             docker rm --force frontend-smoke
           done
