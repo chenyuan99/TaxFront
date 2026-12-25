@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Routes, Route, useMatch } from 'react-router-dom';
 import { Auth } from './components/Auth.tsx';
 import { Register } from './components/Register.tsx';
@@ -22,11 +22,14 @@ import { LinkExtension } from './components/LinkExtension';
 
 const PrivateReview = lazy(() => import('./components/PrivateReview').then(m => ({ default: m.PrivateReview })));
 
-export default function FirebaseApp() {
-    return <AuthProvider><FirebaseRoutes /></AuthProvider>;
+export default function FirebaseApp({ children, onSignedInChange }: Readonly<{
+    children?: ReactNode;
+    onSignedInChange?: (signedIn: boolean) => void;
+}>) {
+    return <AuthProvider onSignedInChange={onSignedInChange}><FirebaseRoutes tool={children} /></AuthProvider>;
 }
 
-function FirebaseRoutes() {
+function FirebaseRoutes({ tool }: Readonly<{ tool: ReactNode }>) {
     const privateMode = useMatch('/private');
     const user = useAuthUser();
 
@@ -39,7 +42,7 @@ function FirebaseRoutes() {
     return (
         <div className="min-h-screen bg-gray-50">
             {user && <Navbar />}
-            <main className="pb-8">
+            {tool ? <div key={user?.uid} className="dashboard-tools">{tool}</div> : <main className="pb-8">
                 <Routes>
                     <Route path="/login" element={<Auth />} />
                     <Route path="/register" element={<Register />} />
@@ -58,8 +61,8 @@ function FirebaseRoutes() {
                     <Route path="profile" element={user ? <Profile /> : <Auth />} />
                     <Route path="*" element={dashboard} />
                 </Routes>
-            </main>
-            {!privateMode && <Chat key={user?.uid} />}
+            </main>}
+            {!tool && !privateMode && <Chat key={user?.uid} />}
             <Footer />
             <CookieBanner />
         </div>

@@ -30,7 +30,10 @@ export function WorksheetFileSave({ draft }: Readonly<{ draft: TaxWorksheet }>) 
     </section>;
 }
 
-export function WorksheetFileOpen({ onRestore }: Readonly<{ onRestore: (draft: TaxWorksheet) => void }>) {
+export function WorksheetFileOpen({ onRestore, dashboard }: Readonly<{
+    onRestore: (draft: TaxWorksheet) => void;
+    dashboard?: boolean;
+}>) {
     const [error, setError] = useState(false);
     const [busy, setBusy] = useState(false);
     const reading = useRef<File | null>(null);
@@ -57,8 +60,8 @@ export function WorksheetFileOpen({ onRestore }: Readonly<{ onRestore: (draft: T
         }
     }
 
-    return <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4">
-        <label className="block font-semibold text-dark mb-2" htmlFor="worksheet-file">Open worksheet file</label>
+    return <section className={dashboard ? 'dashboard-tool-panel' : 'min-w-0 rounded-xl border border-gray-200 bg-white p-4'}>
+        <label className={dashboard ? 'block text-lg font-medium mb-4' : 'block font-semibold text-dark mb-2'} htmlFor="worksheet-file">Open worksheet file</label>
         <input id="worksheet-file" className="block w-full text-sm file:mr-3 file:bg-white file:border file:border-dark file:rounded-md file:py-2 file:px-3 file:text-dark file:font-medium file:cursor-pointer hover:file:bg-gray-50" type="file" accept=".json,application/json" disabled={busy} onChange={open} />
         <p className="text-xs text-gray-600 mt-2">Select a TaxFront JSON draft from your device. It replaces the current in-memory worksheet and is read only in this browser. Reconfirm eligibility before review.</p>
         {error && <p role="alert" className="text-sm text-red-700 mt-2">Could not open this worksheet file. Choose a valid TaxFront JSON draft (up to 16 KB).</p>}

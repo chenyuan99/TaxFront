@@ -103,7 +103,7 @@ function WorksheetReview({ draft, result, onEdit, baseline, onBaseline }: Readon
     </>;
 }
 
-function Worksheet() {
+function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
     const [draft, setDraft] = useState(newWorksheet);
     const [step, setStep] = useState(-1);
     const [engine, setEngine] = useState<TaxCore | null>(null);
@@ -176,6 +176,55 @@ function Worksheet() {
         onRetry={() => { setLoadError(false); setAttempt(value => value + 1); }} />;
 
     if (step === -1) {
+        const actions = <>
+            <div className={dashboard ? 'flex flex-wrap gap-3' : 'flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:justify-center lg:justify-start'}>
+                <button type="button" onClick={() => setStep(0)} disabled={!engine} className={primaryButton}>
+                    Start in browser <ArrowRight aria-hidden="true" className="w-5 h-5" />
+                </button>
+                <Link to="/calculator" className="public-secondary">Quick calculator</Link>
+            </div>
+            {hasDraft && <WorksheetResetControl onReset={restart} />}
+        </>;
+        const limits = (
+            <aside className="text-sm leading-relaxed text-gray-600">
+                <h2 className={dashboard ? 'text-lg font-medium text-gray-900 mb-2' : 'text-xl font-semibold text-dark mb-2'}>Before you start</h2>
+                <p>Use this worksheet for resident federal estimates and optional New Jersey estimates. It excludes complex Schedule D categories, credits, special deductions, other states, actual refunds and amounts due. It cannot generate or submit a return.</p>
+                <p className="mt-2">Do not enter SSNs or other identifiers. Entries stay in this tab unless you download a file. There is no autosave. Use Start over to clear your entries.</p>
+            </aside>
+        );
+        const openFile = (
+            <WorksheetFileOpen dashboard={dashboard} onRestore={restored => {
+                setDraft(restored);
+                setBaseline(null);
+                setStep(0);
+                setResult(null);
+                setError('');
+            }} />
+        );
+        if (dashboard) {
+            return <main className="dashboard-tool-page">
+                <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold text-gray-900 mb-8">Tax Worksheet</h1>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <section className="dashboard-tool-panel">
+                        <h2 className="text-lg font-medium mb-2">{hasDraft ? 'Continue your worksheet' : 'Start a worksheet'}</h2>
+                        <p className="text-sm text-gray-600 mb-4">Work through income, deductions and payments here. Entries stay separate from your account documents.</p>
+                        {status}
+                        {actions}
+                    </section>
+                    {openFile}
+                </div>
+                <section className="dashboard-tool-panel">
+                    <h2 className="text-lg font-medium mb-4">What the worksheet covers</h2>
+                    <div className="grid gap-6 md:grid-cols-3 mb-6">
+                        {features.map(({ title, description }) => <div key={title}>
+                            <h3 className="font-medium text-sm text-gray-900">{title}</h3>
+                            <p className="mt-1 text-sm text-gray-600">{description}</p>
+                        </div>)}
+                    </div>
+                    <div className="border-t pt-5">{limits}</div>
+                </section>
+            </main>;
+        }
         return (
             <main>
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:pt-16 lg:pb-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
@@ -185,13 +234,7 @@ function Worksheet() {
                             Work through income, deductions and estimated taxes in your browser. No account or document upload required.
                         </p>
                         <div className="mt-7">{status}</div>
-                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 sm:justify-center lg:justify-start">
-                            <button type="button" onClick={() => setStep(0)} disabled={!engine} className={primaryButton}>
-                                Start in browser <ArrowRight aria-hidden="true" className="w-5 h-5" />
-                            </button>
-                            <Link to="/calculator" className="public-secondary">Quick calculator</Link>
-                        </div>
-                        {hasDraft && <WorksheetResetControl onReset={restart} />}
+                        {actions}
                     </div>
                     <TaxHeroPhoto />
                 </section>
@@ -204,29 +247,19 @@ function Worksheet() {
                     </div>
                 </section>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-                    <aside className="text-sm leading-relaxed text-gray-600">
-                        <h2 className="text-xl font-semibold text-dark mb-2">Before you start</h2>
-                        <p>Use this worksheet for resident federal estimates and optional New Jersey estimates. It excludes complex Schedule D categories, credits, special deductions, other states, actual refunds and amounts due. It cannot generate or submit a return.</p>
-                        <p className="mt-2">Do not enter SSNs or other identifiers. Entries stay in this tab unless you download a file. There is no autosave. Use Start over to clear your entries.</p>
-                    </aside>
-                    <WorksheetFileOpen onRestore={restored => {
-                        setDraft(restored);
-                        setBaseline(null);
-                        setStep(0);
-                        setResult(null);
-                        setError('');
-                    }} />
+                    {limits}
+                    {openFile}
                 </div>
             </main>
         );
     }
 
     return (
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+        <main className={dashboard ? 'dashboard-tool-page' : 'max-w-5xl mx-auto px-4 sm:px-6 py-8 md:py-12'}>
             {status}
             <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-6 items-start">
                 <WorksheetProgress steps={steps} step={step} onNavigate={revisit} />
-                <section className="min-w-0 bg-white shadow-sm rounded-xl p-5 md:p-8">
+                <section className={dashboard ? 'dashboard-tool-panel' : 'min-w-0 bg-white shadow-sm rounded-xl p-5 md:p-8'}>
                     <div className="text-xs font-semibold text-gray-500 mb-2">Step {step + 1} of {steps.length}</div>
                     <h1 ref={heading} tabIndex={-1} className="text-3xl tracking-tight font-bold text-dark mb-5">{steps[step]}</h1>
                     {step < 4 ? <form onSubmit={advance} noValidate className="space-y-5">
@@ -295,6 +328,7 @@ function Worksheet() {
     );
 }
 
-export default function TaxWorksheetPage() {
-    return <PublicTaxLayout><Worksheet /></PublicTaxLayout>;
+export default function TaxWorksheetPage({ dashboard }: Readonly<{ dashboard: boolean }>) {
+    const worksheet = <Worksheet dashboard={dashboard} />;
+    return dashboard ? worksheet : <PublicTaxLayout>{worksheet}</PublicTaxLayout>;
 }
