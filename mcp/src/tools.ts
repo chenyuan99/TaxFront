@@ -3,7 +3,7 @@ import { z } from "zod";
 import { matchesDocumentYear } from "../../functions/src/agentYear";
 import { loadTaxCore as getTaxCore } from "@taxfront/core/node";
 import { newWorksheet, encodeWorksheetFile } from "../../frontend/src/services/worksheetFile";
-import { collectIncome, round2 } from "../../functions/src/semantic/taxFields";
+import { collectIncome, extractedFieldsOf, FIELD_ALIASES, round2 } from "../../functions/src/semantic/taxFields";
 import { summaryFormType } from "../../functions/src/semantic/extractionContract";
 
 const taxYear = z.number().int().min(2024).max(2027);
@@ -39,6 +39,48 @@ const forms = new Set(["W-2", "1099-NEC", "1099-INT", "1099-DIV", "1098", "1040"
 const statuses = new Set(["processed", "pending", "processing", "uploaded", "error"]);
 const maxRows = 100;
 
+const incomeFields = new Map<string, readonly string[]>([
+  ["W-2", FIELD_ALIASES.wages], ["1099-NEC", FIELD_ALIASES.selfEmployment],
+  ["1099-INT", FIELD_ALIASES.interest], ["1099-DIV", FIELD_ALIASES.dividends],
+  ["Schedule-C", FIELD_ALIASES.selfEmployment],
+]);
+
+function hasAmount(doc: Row, aliases: readonly string[]) {
+  const fields = extractedFieldsOf(doc);
+  const key = aliases.find(alias => fields[alias] != null);
+  if (!key) return false;
+  const value = fields[key];
+  if (typeof value === "number") return Number.isFinite(value);
+  return typeof value === "string" && value.length <= 32 &&
+    /^-?\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(value.trim());
+}
+
+type LocalDoc = { documentType: string; status: string; extractedData: unknown };
+
+function summarize(docs: LocalDoc[], limited: boolean) {
+  const processed = docs.filter(d => d.status === "processed" && incomeFields.has(d.documentType));
+  const usable = processed.filter(d => hasAmount(d, incomeFields.get(d.documentType) ?? []));
+  const income = collectIncome(usable);
+  function covered(forms: string[], amount: number, aliases?: readonly string[]) {
+    const group = processed.filter(d => forms.includes(d.documentType));
+    const complete = group.length > 0 && group.every(d => usable.includes(d) && (!aliases || hasAmount(d, aliases)));
+    return complete ? round2(amount) : null;
+  }
+  return {
+    documentsWithFields: usable.length, excludedDocuments: docs.length - usable.length,
+    totalsUSD: usable.length && !limited ? {
+      totalIncome: usable.length === processed.length ? round2(income.totalIncome) : null,
+      w2Wages: covered(["W-2"], income.w2Wages),
+      interest: covered(["1099-INT"], income.interestIncome),
+      dividends: covered(["1099-DIV"], income.dividendIncome),
+      selfEmploymentIncome: covered(["Schedule-C", "1099-NEC"], income.selfEmploymentIncome),
+      federalWithheld: covered(["W-2"], income.federalWithheld, FIELD_ALIASES.federalWithheld),
+      stateWithheld: covered(["W-2"], income.stateWithheld, FIELD_ALIASES.stateWithheld),
+    } : null,
+    limitation: "Processed local income forms only. Withholding covers W-2s only. Null means unavailable. Check duplicates, missing years and excluded forms. Totals are not taxable income.",
+  };
+}
+
 function project(rows: Row[], uid: string, year: number, inventory: boolean) {
   const owned = rows.filter(d => d.userId === uid && matchesDocumentYear(d, year));
   const docs = owned.slice(0, maxRows).map(d => {
@@ -49,21 +91,9 @@ function project(rows: Row[], uid: string, year: number, inventory: boolean) {
       extractedData: d.extractedData ?? d.metadata,
     };
   });
-  const counts = { taxYear: year, documentCount: docs.length, truncated: owned.length > maxRows };
+  const counts = { taxYear: year, documentCount: docs.length, truncated: rows.length >= maxRows };
   if (inventory) return { ...counts, documents: docs.map(({ documentType, status }) => ({ documentType, status })) };
-  const incomeForms = new Set(["W-2", "1099-NEC", "1099-INT", "1099-DIV", "Schedule-C"]);
-  const processed = docs.filter(d => d.status === "processed" && incomeForms.has(d.documentType));
-  const income = collectIncome(processed);
-  const usable = processed.length - income.unprocessedDocuments.length;
-  return { ...counts, documentsWithFields: usable, excludedDocuments: docs.length - usable,
-    totalsUSD: usable && !counts.truncated ? {
-      totalIncome: round2(income.totalIncome), w2Wages: round2(income.w2Wages),
-      interest: round2(income.interestIncome), dividends: round2(income.dividendIncome),
-      selfEmploymentIncome: round2(income.selfEmploymentIncome),
-      federalWithheld: round2(income.federalWithheld), stateWithheld: round2(income.stateWithheld),
-    } : null,
-    limitation: "Local snapshot only. Zero can mean missing data. Check duplicates, missing amounts and unknown years. These totals are not taxable income.",
-  };
+  return { ...counts, ...summarize(docs, counts.truncated) };
 }
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -84,7 +114,7 @@ function result(value: object) {
 export function makeServer(account?: { uid: string; rows: Row[] }) {
   const server = new McpServer({ name: "taxfront", version: "1.0.0" });
   function tool<T extends z.ZodRawShape>(name: string, description: string, fields: T,
-    run: (input: z.infer<z.ZodObject<T>>) => Promise<object>) {
+    run: (input: z.infer<z.ZodObject<T>>) => object | Promise<object>) {
     const inputSchema = z.object(fields).strict();
     server.registerTool(name, { description, annotations, inputSchema }, async args => {
       try {
@@ -127,16 +157,16 @@ export function makeServer(account?: { uid: string; rows: Row[] }) {
       qualifiedDividends: amount, eligibleNetCapitalGain: amount, adjustments: amount, enteredDeduction: amount,
       deductionMode: z.enum(["standard", "entered", ""]).optional(), nj: z.boolean().optional(), njIncome: amount,
       comparePayments: z.boolean().optional(), federalWithholding: amount, estimatedPayments: amount },
-    async x => {
+    x => {
       const text = encodeWorksheetFile({ ...newWorksheet(), ...x });
       return JSON.parse(text);
     });
   if (account) {
     const byYear = { taxYear: z.number().int().min(1000).max(9999) };
     tool("get_tax_summary", "Read the selected local snapshot's year-specific aggregate amounts in USD.", byYear,
-      async x => project(account.rows, account.uid, x.taxYear, false));
+      x => project(account.rows, account.uid, x.taxYear, false));
     tool("list_tax_documents", "Read form types and processing status in the selected local snapshot and year.", byYear,
-      async x => project(account.rows, account.uid, x.taxYear, true));
+      x => project(account.rows, account.uid, x.taxYear, true));
   }
   return server;
 }

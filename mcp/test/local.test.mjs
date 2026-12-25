@@ -120,3 +120,28 @@ test('bound snapshot excludes identity, other years and unprocessed totals', asy
         assert.ok((await client.callTool({ name, arguments: { taxYear: 2025, userId: 'other' } })).isError);
     }
 });
+
+test('income coverage distinguishes absent amounts, explicit zero and missing withholding', async t => {
+    const { input } = fixture(t);
+    const row = { userId: 'local', status: 'processed', documentType: 'W-2' };
+    writeFileSync(input, JSON.stringify({ documents: [
+        { ...row, taxYear: 2024, extractedData: { employer_name: 'sentinel' } },
+        { ...row, taxYear: 2025, extractedData: { wages: 0, state_tax_withheld: 0 } },
+        { ...row, taxYear: 2026, extractedData: { wages: 400 } },
+        { ...row, taxYear: 2026, extractedData: { wages: 'invalid' } },
+    ] }));
+    const client = await connect(t, '--documents', input);
+    const summary = async taxYear => (await client.callTool({
+        name: 'get_tax_summary', arguments: { taxYear },
+    })).structuredContent;
+    const missing = await summary(2024);
+    assert.equal(missing.documentsWithFields, 0);
+    assert.equal(missing.totalsUSD, null);
+    const zero = await summary(2025);
+    assert.equal(zero.totalsUSD.w2Wages, 0);
+    assert.equal(zero.totalsUSD.stateWithheld, 0);
+    assert.equal(zero.totalsUSD.federalWithheld, null);
+    const partial = await summary(2026);
+    assert.equal(partial.totalsUSD.totalIncome, null);
+    assert.equal(partial.totalsUSD.w2Wages, null);
+});

@@ -50,7 +50,7 @@ export function AccountDraftSave({ draft }: Readonly<{ draft: TaxWorksheet }>) {
                 <button type="button" className="public-primary" disabled={busy} onClick={save}>Confirm save to TaxFront</button>
             </div>
         </> : <button type="button" className={button} disabled={busy} onClick={review}>Save to TaxFront</button>}
-        {saved === draft && <p role="status">Saved your {draft.year} account copy.</p>}
+        {saved === draft && <output>Saved your {draft.year} account copy.</output>}
         {error && <p role="alert">{error}</p>}
     </section>;
 }
@@ -93,7 +93,7 @@ export function AccountDraftOpen({ onRestore }: Readonly<{ onRestore: (draft: Ta
     }
 
     return <section className={panel}>
-        <label className="font-semibold">Account draft for
+        <label className="font-semibold">Account draft for{' '}
             <select className="ml-2 rounded border p-2" value={year} disabled={busy}
                 onChange={event => { reset(); setYear(Number(event.target.value) as Year); }}>
                 {worksheetYears.map(y => <option key={y}>{y}</option>)}
@@ -113,6 +113,6 @@ export function AccountDraftOpen({ onRestore }: Readonly<{ onRestore: (draft: Ta
             <p>This will replace your current worksheet. Reconfirm eligibility before review.</p>
             <button type="button" className={button} onClick={() => onRestore(copy)}>Use saved {year} draft</button>
         </>}
-        {message && <p role="status">{message}</p>}
+        {message && <output>{message}</output>}
     </section>;
 }

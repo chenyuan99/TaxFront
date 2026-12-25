@@ -13,7 +13,7 @@ if [[ -x /opt/homebrew/opt/node/bin/node ]]; then node_path=/opt/homebrew/opt/no
 "$node_path" -e 'const [m,n] = process.versions.node.split(".").map(Number); if (m < 22 || (m === 22 && n < 12)) throw Error("Node 22.12+ required")'
 command -v codex >/dev/null
 codex mcp list --json | "$node_path" -e 'const rows=JSON.parse(require("node:fs").readFileSync(0,"utf8")); if(rows.some(x=>x.name==="taxfront")) throw Error("Existing taxfront MCP left untouched")'
-test -f taxfront/scripts/stdio.mjs
+[[ -f taxfront/scripts/stdio.mjs ]]
 mkdir -p "$home/skills"
 mkdir "$target"
 cp -R taxfront/. "$target/"

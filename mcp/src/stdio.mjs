@@ -4,11 +4,11 @@ import { readLocal } from './files.mjs';
 
 function snapshot(args) {
     if (!args.length) return undefined;
-    if (args.length !== 2 || args[0] !== '--documents') throw new Error();
+    if (args.length !== 2 || args[0] !== '--documents') throw new Error('Expected --documents and a file.');
     const { documents } = JSON.parse(readLocal(args[1], 1024 * 1024));
-    if (!Array.isArray(documents) || !documents.length || documents.length > 100) throw new Error();
+    if (!Array.isArray(documents) || !documents.length || documents.length > 100) throw new Error('Invalid snapshot size.');
     const uid = documents[0].userId;
-    if (typeof uid !== 'string' || !uid.trim() || documents.some(row => row.userId !== uid)) throw new Error();
+    if (typeof uid !== 'string' || !uid.trim() || documents.some(row => row.userId !== uid)) throw new Error('Expected documents from one account.');
     return { uid, rows: documents };
 }
 

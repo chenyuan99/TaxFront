@@ -6,7 +6,7 @@ import { decodeUsTaxesSave, MAX_USTAXES_BYTES, toWorksheet } from '../../fronten
 import { readLocal } from './files.mjs';
 
 function check(ok) {
-    if (!ok) throw new Error();
+    if (!ok) throw new Error('Invalid input or missing confirmation.');
 }
 
 function exportDraft(draft, out) {
@@ -17,10 +17,10 @@ function usTaxes(command, input, args) {
     const save = decodeUsTaxesSave(readLocal(input, MAX_USTAXES_BYTES));
     if (command === 'preview') {
         check(!args.length);
-        return [...save.years.values()].map(entry => ({
+        return { years: [...save.years.values()].map(entry => ({
             year: entry.year, supported: Boolean(toWorksheet(entry)), w2Count: entry.w2Count,
             form1099Count: entry.form1099Count, paymentCount: entry.paymentCount, exclusions: entry.exclusions,
-        }));
+        })) };
     }
     const [out, option, year, consent] = args;
     check(args.length === 4 && option === '--year' && /^\d{4}$/.test(year) && consent === '--confirm');
