@@ -14,7 +14,7 @@ from xml.etree import ElementTree
 
 from attribution import SUPPORT, attribute, summarize_attribution
 from bench_paths import HARNESS, ROOT
-from fixtures import CACHE, LOCK, download
+from fixtures import CACHE, DOWNLOAD_WORKERS, LOCK, download
 
 REVISION = "fdfe0db992ae9033f5b8b942633181a3596da64c"
 MANIFEST_SHA = "6eb0d235a0bdf827c94c573f81a50dca8e3617984e0924fb4482c3f0f372f032"
@@ -147,7 +147,7 @@ def evaluate_case(case, payload, expected, args):
 
 def preflight(cases, fetch):
     manifest = load_manifest(fetch)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as pool:
         inputs = list(pool.map(lambda k: prepare(k, manifest[k], fetch), cases))
     # Preflight the entire selection before a billable request. Keep references
     # on this side of the subprocess boundary.

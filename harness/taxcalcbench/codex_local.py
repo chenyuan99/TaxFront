@@ -24,8 +24,8 @@ LOCAL = "http://127.0.0.1:11434"
 
 def environment(backend, cwd):
     if backend == "ollama":
-        return dict(PATH=os.environ["PATH"], HOME=cwd, CODEX_HOME=cwd,
-                    OLLAMA_HOST=LOCAL, OLLAMA_BASE_URL=LOCAL)
+        return {"PATH": os.environ["PATH"], "HOME": cwd, "CODEX_HOME": cwd,
+                "OLLAMA_HOST": LOCAL, "OLLAMA_BASE_URL": LOCAL}
     return {k: os.environ[k] for k in ("HOME", "PATH", "CODEX_HOME", "LANG", "USER", "LOGNAME")
             if k in os.environ}
 
@@ -112,6 +112,19 @@ def telemetry(raw):
         "totalTokens": None if None in (incoming, outgoing) else incoming + outgoing}}
 
 
+def collect_item(item, stage, messages, calls):
+    if item["type"] == "agent_message":
+        messages.append(item["text"])
+    elif item["type"] == "mcp_tool_call":
+        if stage != "assisted" or item["server"] != "taxfront" or item["tool"] not in TOOLS:
+            raise ValueError("Unexpected MCP call")
+        result = item.get("result") or {}
+        ok = item.get("status") == "completed" and not (item.get("error") or result.get("isError"))
+        calls.append({"name": item["tool"], "ok": ok})
+    elif item["type"] not in ("reasoning", "error"):
+        raise ValueError("Unexpected agent action")
+
+
 def parse_events(raw, stage):
     messages, turns, calls = [], [], []
     for line in raw.splitlines():
@@ -124,16 +137,7 @@ def parse_events(raw, stage):
         if kind != "item.completed":
             continue
         item = event["item"]
-        if item["type"] == "agent_message":
-            messages.append(item["text"])
-        elif item["type"] == "mcp_tool_call":
-            if stage != "assisted" or item["server"] != "taxfront" or item["tool"] not in TOOLS:
-                raise ValueError("Unexpected MCP call")
-            result = item.get("result") or {}
-            ok = item.get("status") == "completed" and not (item.get("error") or result.get("isError"))
-            calls.append({"name": item["tool"], "ok": ok})
-        elif item["type"] not in ("reasoning", "error"):
-            raise ValueError("Unexpected agent action")
+        collect_item(item, stage, messages, calls)
     if len(turns) != 1 or not messages or not messages[-1].strip():
         raise ValueError("No complete answer")
     return {"text": messages[-1], "turns": turns, "calls": calls}

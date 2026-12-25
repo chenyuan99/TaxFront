@@ -80,7 +80,7 @@ RULE_CHECKS = {
 
 def diagnose(line, actual, reference):
     """Return a finding for a mismatch, following only demonstrated dependencies."""
-    value, status = actual[line]
+    _, status = actual[line]
     if status != "numeric":
         return {"category": "formatting", "evidence": status}
     if line in EQUATIONS:

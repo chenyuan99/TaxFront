@@ -32,7 +32,7 @@ PRICES = {
 
 def estimate_usd(run):
     # Google may route an alias to another model. Allow numeric revision suffixes.
-    version = re.sub(r"-[0-9]{3}$", "", run.get("servedModel") or "")
+    version = re.sub(r"-\d{3}$", "", run.get("servedModel") or "", flags=re.ASCII)
     price = PRICES.get(version)
     if price is None:
         return None
@@ -113,7 +113,7 @@ def control_task(inputs, expected, args, completed, failures):
             run = pending.pop(state.sample_id)
             text = run.pop("text")
             run["responseSha256"] = hashlib.sha256(text.encode()).hexdigest()
-            run.update(bench.analyze(text, expected[state.input]))
+            run.update(await asyncio.to_thread(bench.analyze, text, expected[state.input]))
             if args.live:
                 run["estimatedUsd"] = estimate_usd(run)
             completed.append(run)

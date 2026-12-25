@@ -18,7 +18,7 @@ STATUS = {
 }
 LABELS = {label: label.split(":")[0][5:] for label in bench.FIELDS
           if label.startswith(("Line 12e:", "Line 15:", "Line 16:"))}
-MONEY = re.compile(r"\$?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.00?)?")
+MONEY = re.compile(r"\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.00?)?", re.ASCII)
 MAX_DOLLARS = (2**53 - 1) // 100
 
 

@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from bench_paths import ROOT
@@ -14,18 +15,30 @@ LOCK = json.loads((ROOT / "adapter.lock.json").read_text())
 CORPUS = CACHE / "ty24"
 
 
+# Limit pressure on raw.githubusercontent.com during concurrent CI jobs.
+DOWNLOAD_WORKERS = 2
+MAX_ATTEMPTS = 6
+
+
+def read_fixture(url):
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            with urlopen(url, timeout=30) as response:
+                return response.read()
+        except OSError as error:
+            if isinstance(error, HTTPError):
+                error.close()
+                if error.code not in (408, 429, 500, 502, 503, 504):
+                    raise
+            if attempt == MAX_ATTEMPTS - 1:
+                raise
+            time.sleep(2**attempt)
+
+
 def download(url, path, digest):
     if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
         return
-    for attempt in range(3):
-        try:
-            with urlopen(url, timeout=30) as response:
-                data = response.read()
-            break
-        except OSError:
-            if attempt == 2:
-                raise
-            time.sleep(2**attempt)
+    data = read_fixture(url)
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f"Checksum mismatch for {path.name}")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -56,7 +69,7 @@ def fetch():
         for name, digest in files.items():
             download(f"{upstream}/{case}/{name}", CORPUS / case / name, digest)
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=DOWNLOAD_WORKERS) as pool:
         list(pool.map(fetch_case, json.loads(corpus.MANIFEST.read_text()).items()))
     print(f"Verified {len(corpus.verified_cases(CORPUS))} TY24 cases")
 

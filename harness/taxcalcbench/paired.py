@@ -44,6 +44,16 @@ def invoke(source, stage, live, **proposals):
         return {"failure": failure_category(error), "turns": [], "calls": []}
 
 
+def reconcile(request, arm, draft, review, source, stage, optional_tools):
+    proposals = {"draft": draft, "review": review}
+    if arm == "D" and not optional_tools:
+        evidence = verify(source, review, stage)
+        if evidence is None:
+            return None
+        proposals["verification"] = evidence
+    return request(arm + "-manager", "manager", **proposals)
+
+
 def generate_trial(source, live, order, invoke_stage=None, *, optional_tools=False):
     stage_call = invoke_stage or invoke
     stages, answers = {}, {}
@@ -59,24 +69,19 @@ def generate_trial(source, live, order, invoke_stage=None, *, optional_tools=Fal
         return text
 
     draft = request("draft", "draft")
-    if draft:
-        answers["A"] = draft
-        for arm in order:
-            # Never supply a draft, another review or scores to C or D.
-            context = {"draft": draft} if arm == "B" else {}
-            review = request(arm, REVIEWS[arm], **context)
-            if not review:
-                continue
-            answers[arm + "-review"] = review
-            proposals = {"draft": draft, "review": review}
-            if arm == "D" and not optional_tools:
-                evidence = verify(source, review, stages[arm])
-                if evidence is None:
-                    continue
-                proposals["verification"] = evidence
-            final = request(arm + "-manager", "manager", **proposals)
-            if final:
-                answers[arm] = final
+    if not draft:
+        return stages, answers
+    answers["A"] = draft
+    for arm in order:
+        # Never supply a draft, another review or scores to C or D.
+        context = {"draft": draft} if arm == "B" else {}
+        review = request(arm, REVIEWS[arm], **context)
+        if not review:
+            continue
+        answers[arm + "-review"] = review
+        final = reconcile(request, arm, draft, review, source, stages[arm], optional_tools)
+        if final:
+            answers[arm] = final
     return stages, answers
 
 
@@ -219,7 +224,8 @@ def paired_task(inputs, expected, live, repeats, completed, checkpoint, invoke_s
     def grade_case():
         async def score(state, _target):
             stages, answers = pending.pop(state.sample_id)
-            trial = score_trial(state.input, state.metadata["repeat"], stages, answers, expected[state.input])
+            trial = await asyncio.to_thread(
+                score_trial, state.input, state.metadata["repeat"], stages, answers, expected[state.input])
             completed[state.sample_id] = trial
             if checkpoint:
                 checkpoint(completed)
@@ -256,7 +262,7 @@ def save(path, data):
     temporary.replace(path)
 
 
-def main():
+def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--case", choices=bench.CASES)
@@ -270,6 +276,11 @@ def main():
         parser.error("Choose --case or --all explicitly for live runs")
     if args.live and not any(os.getenv(key) for key in KEYS):
         parser.error("Live evaluation requires a Gemini key")
+    return args
+
+
+def main():
+    args = parse_args()
     if args.case or args.all:
         cases = [args.case] if args.case else bench.CASES
         payloads, expected = bench.preflight(cases, args.fetch)
