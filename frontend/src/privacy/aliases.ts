@@ -32,6 +32,18 @@ function key(text: string) {
     return text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+function randomIndex(length: number) {
+    // Reject the incomplete range so every remaining alias has equal probability.
+    const range = 2 ** 32;
+    const bucketSize = Math.floor(range / length);
+    const limit = bucketSize * length;
+    const draw = new Uint32Array(1);
+    do {
+        crypto.getRandomValues(draw);
+    } while (draw[0] >= limit);
+    return Math.floor(draw[0] / bucketSize);
+}
+
 function assignAliases(entities: unknown, original: string, question: string, hasFile: boolean): Alias[] {
     if (!Array.isArray(entities) || entities.length > 12) throw new Error('Invalid entities');
     const normalized = key(original);
@@ -54,8 +66,7 @@ function assignAliases(entities: unknown, original: string, question: string, ha
         .filter(alias => !source.includes(key(alias)));
     for (const entry of result) {
         if (!pool.length) throw new Error('No aliases available');
-        const random = crypto.getRandomValues(new Uint32Array(1))[0];
-        entry.alias = pool[random % pool.length];
+        entry.alias = pool[randomIndex(pool.length)];
         const [word, animal] = entry.alias.split(' ');
         pool = pool.filter(alias => !alias.startsWith(word + ' ') && !alias.endsWith(' ' + animal));
     }
