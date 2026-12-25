@@ -20,18 +20,18 @@ export default function ConnectMcp({ user }: Readonly<{ user: User }>) {
         setError(false);
         try {
             const token = await user.getIdToken();
-            if (auth.currentUser?.uid !== user.uid) throw new Error();
+            if (auth.currentUser?.uid !== user.uid) throw new Error("Account changed");
             const response = await fetch('/mcp/approve', {
                 method: 'POST', redirect: 'error', cache: 'no-store',
                 headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
                 body: JSON.stringify(Object.fromEntries(params)),
             });
-            if (!response.ok) throw new Error();
+            if (!response.ok) throw new Error("Authorization was denied");
             const { redirect } = await response.json();
             const target = new URL(redirect);
             const expected = client === web ? 'https://chatgpt.com/connector_platform_oauth_redirect' :
                 params.get('redirect_uri');
-            if (target.origin + target.pathname !== expected || auth.currentUser?.uid !== user.uid) throw new Error();
+            if (target.origin + target.pathname !== expected || auth.currentUser?.uid !== user.uid) throw new Error("Unexpected callback or account");
             window.location.assign(target.href);
         } catch {
             setError(true);

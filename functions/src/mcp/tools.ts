@@ -71,10 +71,10 @@ const limitation = "Estimate only. Excludes special rates, credits and filing ad
 function result(value: object) {
   const text = JSON.stringify(value, (_, item) => {
     if (typeof item === "bigint") {
-      if (!Number.isSafeInteger(Number(item))) throw new RangeError();
+      if (!Number.isSafeInteger(Number(item))) throw new RangeError("Unsafe integer amount");
       return Number(item);
     }
-    if (typeof item === "number" && !Number.isFinite(item)) throw new RangeError();
+    if (typeof item === "number" && !Number.isFinite(item)) throw new RangeError("Non-finite total");
     return item;
   });
   return { content: [{ type: "text" as const, text }], structuredContent: JSON.parse(text) };

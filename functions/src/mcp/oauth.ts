@@ -6,7 +6,9 @@ const resource = origin + "/mcp/account";
 const scope = "taxfront.read";
 export const discovery = "/.well-known/oauth-protected-resource/mcp/account";
 export const issuerPath = "/.well-known/oauth-authorization-server";
-export const challenge = 'Bearer resource_metadata="' + origin + discovery + '", scope="' + scope + '"';
+// RFC 9728 discovery challenge. The header contains a metadata URL and scope only.
+const parameters = [`resource_metadata="${origin}${discovery}"`, `scope="${scope}"`];
+export const challenge = ["Bearer", parameters.join(", ")].join(" ");
 export const metadata = {
   [discovery]: { resource, authorization_servers: [origin], scopes_supported: [scope] },
   [issuerPath]: {

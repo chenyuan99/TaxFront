@@ -13,11 +13,11 @@ const gate: Gate = {
   key: () => key,
   async active() { return active; },
   async identify(token) {
-    if (token !== "synthetic") throw new Error();
+    if (token !== "synthetic") throw new Error("Invalid test identity");
     return { uid: "owner", authTime: 1 };
   },
   async consume(id) {
-    if (spent.has(id)) throw new Error();
+    if (spent.has(id)) throw new Error("Authorization code consumed");
     spent.add(id);
   },
 };
@@ -101,7 +101,8 @@ it("advertises a protected resource, with no account data before consent", async
   const response = await dispatch(base + "/mcp/account", { method: "POST", body: "{}",
     headers: { "Content-Type": "application/json" } });
   expect(response.status).toBe(401);
-  expect(response.headers.get("www-authenticate")).toContain(discovery);
+  expect(response.headers.get("www-authenticate")).toBe(
+    `Bearer resource_metadata="${origin}${discovery}", scope="taxfront.read"`);
   expect((await (await dispatch(base + discovery)).json()).resource).toBe(binding.resource);
   expect((await (await dispatch(base + issuerPath)).json()).issuer).toBe(origin);
   expect((await consent({}, "bad")).status).toBe(403);
