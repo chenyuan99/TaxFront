@@ -64,7 +64,7 @@ A Python Flask backend (`backend/`) existed previously but was superseded by the
   - `Auth.tsx` / `Register.tsx` - Firebase authentication flows
   - `Dashboard.tsx` - User document dashboard
   - `AccountantDashboard.tsx` - Accountant-specific dashboard (role-based on email containing "accountant")
-  - `DocumentUpload.tsx` / `DocumentList.tsx` - Document management
+  - `DashboardUpload.tsx` / `DocumentList.tsx` - Document management
   - `TaxForms.tsx` - Tax form UI
   - `TaxCalculator.tsx` - Browser-local Rust/WASM tax calculation interface
   - `TaxWorksheetPage.tsx` - Guided `/start` worksheet with local estimates and review
@@ -146,7 +146,7 @@ Security rules must let a user read their own `jobs` and `notifications` rows, u
 - `FirebaseApp.tsx` selects the accountant dashboard when the email contains "accountant". This UI check does not grant backend permissions.
 
 ### Document Flow
-1. User uploads document via `DocumentUpload.tsx`
+1. The user selects files in `DashboardUpload.tsx`, which calls `services/documentUpload.ts` for validation and submission.
 2. Document stored in Firebase Storage
 3. The `processNewTaxDocument` trigger runs extraction via `flows/extractor.ts`
 4. Metadata and status tracked in Firestore

@@ -28,7 +28,7 @@ frontend/
 ### Component Organization
 - **Auth Components**: `Auth.tsx`, `Register.tsx`, `Profile.tsx`
 - **Dashboard Components**: `Dashboard.tsx`, `AccountantDashboard.tsx`
-- **Document Components**: `DocumentList.tsx`, `DocumentUpload.tsx`
+- **Document Components**: `DocumentList.tsx`, `DashboardUpload.tsx`
 - **Tax Components**: `TaxCalculator.tsx`, `TaxForms.tsx`, `TaxFiling.tsx`
 - **Layout Components**: `Navbar.tsx`, `Navigation.tsx`, `Footer.tsx`
 - **Utility Components**: `Chat.tsx`, `CookieBanner.tsx`, `StorageTest.tsx`
