@@ -24,6 +24,7 @@ it('guides a local worksheet from start through review without Firebase or sendi
         expect(firebaseLoaded).not.toHaveBeenCalled();
         expect(container.querySelector('main output')?.textContent).toContain('Rust + WebAssembly · Active');
         await click('Start in browser');
+        expect(container.querySelector('main img')).toBeNull();
         expect(document.activeElement?.textContent).toBe('Tax basics');
         expect(container.querySelector('[aria-current=step]')?.textContent).toContain('Tax basics');
         expect(container.querySelector('[aria-label="Worksheet progress"] button')).toBeNull();
