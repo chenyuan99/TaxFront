@@ -13,7 +13,7 @@ it('renders both blank return pages as bounded pixel buffers without file metada
         expect(images).toHaveLength(2);
         for (const image of images) {
             expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(1600);
-            expect(image.data.length).toBe(image.width * image.height * 4);
+            expect(image.data).toHaveLength(image.width * image.height * 4);
             expect(image.data.some(channel => channel < 100)).toBe(true);
             expect(image).not.toHaveProperty('name');
         }
