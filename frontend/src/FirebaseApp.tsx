@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Routes, Route, useMatch } from 'react-router-dom';
 import { Auth } from './components/Auth.tsx';
 import { Register } from './components/Register.tsx';
 import { Dashboard } from './components/Dashboard.tsx';
@@ -20,7 +20,10 @@ import { Jobs } from './components/Jobs.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { LinkExtension } from './components/LinkExtension';
 
+const PrivateReview = lazy(() => import('./components/PrivateReview').then(m => ({ default: m.PrivateReview })));
+
 export default function FirebaseApp() {
+    const privateMode = useMatch('/private');
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [isAccountant, setIsAccountant] = useState(false);
@@ -63,11 +66,15 @@ export default function FirebaseApp() {
                     <Route path="storage-test" element={<StorageTest />} />
                     <Route path="jobs" element={user ? <Jobs /> : <Auth />} />
                     <Route path="link-extension" element={user ? <LinkExtension key={user.uid} user={user} /> : <Auth />} />
+                    <Route path="private" element={user ?
+                        <Suspense fallback={<output>Loading Private Mode…</output>}>
+                            <PrivateReview key={user.uid} />
+                        </Suspense> : <Auth />} />
                     <Route path="profile" element={user ? <Profile /> : <Auth />} />
                     <Route path="*" element={dashboard} />
                 </Routes>
             </main>
-            <Chat />
+            {!privateMode && <Chat />}
             <Footer />
             <CookieBanner />
         </div>

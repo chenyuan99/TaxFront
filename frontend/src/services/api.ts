@@ -63,7 +63,7 @@ async function callFunction<T>(endpoint: string, method: 'GET' | 'POST' = 'GET',
             credentials: 'include',
             mode: 'cors',
             signal: controller.signal,
-            ...(data && { body: JSON.stringify(data) }),
+            ...(data ? { body: JSON.stringify(data) } : {}),
         });
 
         if (!response.ok) {
@@ -93,6 +93,11 @@ export interface FullAnalysisResponse {
 }
 
 export const api = {
+    runPrivateReview: async (data: components['schemas']['PrivateReviewRequest']) => {
+        const callable = httpsCallable<typeof data, components['schemas']['PrivateReviewResponse']>(
+            functions, 'runPrivateReview');
+        return (await callable(data)).data;
+    },
     runFullAnalysis: async (data: { filingStatus: string }) => {
         const callable = httpsCallable<{ filingStatus: string }, FullAnalysisResponse>(functions, 'runFullAnalysis', {
             timeout: 300_000,

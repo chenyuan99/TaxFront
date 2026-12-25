@@ -9,6 +9,8 @@ import { DashboardUpload } from './DashboardUpload';
 import { Chat } from './Chat';
 import { api, FullAnalysisResponse, TaxDocument, TaxSummary } from '../services/api';
 
+import { ReviewMode } from './ReviewMode';
+
 export function Dashboard() {
     // State Management
     const [flaggedOnly, setFlaggedOnly] = useState(false);
@@ -119,6 +121,7 @@ export function Dashboard() {
         <div className="min-h-screen bg-gray-50">
             {/* Header Section */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div className="mb-5 flex sm:justify-end"><ReviewMode /></div>
                 <div className="flex justify-between items-center mb-8">
                     <h1 className="text-3xl font-bold text-gray-900">Tax Documents</h1>
                     <div className="flex items-center space-x-4">

@@ -7,6 +7,16 @@
 
 TaxFront is an AI-assisted tax document management platform for individual filers and accountants. Users upload tax documents, Firebase stores and tracks them, Cloud Functions extract structured tax data, and specialized AI agents produce preparation and compliance reports.
 
+## Private Mode
+
+Sign in and choose **Private Mode** on the dashboard. In supported desktop Chrome on HTTPS or localhost, Gemini Nano prepares an English question and optional local PNG, JPEG or PDF (up to three pages and 10 MB). The first use may require a model download. If Chrome cannot prepare the preview, no cloud review starts.
+
+Check the read-only preview for mistakes, names and context that could identify you. **Back to question** keeps the original input. **Answer on device** uses the local model. **Send to cloud Gemini** shares the displayed question, role, topic, form and year through the authenticated `runPrivateReview` callable. Firebase also receives normal authentication and connection metadata. The review does not access saved documents or automatically retry a failed cloud request.
+
+**Show original names** substitutes recognized aliases in the answer and checks in browser memory. Clearing or leaving discards the review. A sent question cannot be recalled. Pseudonymization can miss details, and AI can mix up parties or misread amounts. Check the original records.
+
+Run `npm --prefix frontend test -- src/privacy` and `npm --prefix functions test -- test/privateReview.test.ts` from the repository root. The functions test and build scripts copy the shared question policy from the frontend before compiling or running. For end-to-end checks use synthetic cases only. Compare the approved preview with both the callable data and the provider request.
+
 ## Current Architecture
 
 TaxFront has two runtime paths: a **browser-first tax worksheet and calculator** and the

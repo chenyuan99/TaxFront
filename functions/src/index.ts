@@ -11,6 +11,8 @@ import { sendPushToUser } from "./push";
 import { readAgentInput } from "./agentInput";
 import { summaryFormType } from "./semantic/extractionContract";
 
+export { runPrivateReview } from "./flows/privateReview";
+
 initializeApp();
 
 // ---------------------------------------------------------------------------
