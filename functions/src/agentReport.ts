@@ -20,18 +20,20 @@ Use one finding per supported topic, with a concise title and a detail containin
 the relevant source and reasoning. Identify missing evidence in limitations.
 Use actions for ordered follow-up steps. Preserve the required disclaimer.
 Use empty findings or actions arrays if needed. Never invent findings, sources
-or values to fill the schema. The server supplies the cross-form checklist.`;
+or values to fill the schema. The server supplies the tax year and cross-form checklist.`;
 
-type Checklist = {
-  taxYear: number;
-  warnings: Awaited<ReturnType<typeof validateCrossFormRules>>;
-};
+type ReportContext =
+  | { role: "accountant"; taxYear: number }
+  | { role: "auditor"; taxYear: number; warnings: Awaited<ReturnType<typeof validateCrossFormRules>> };
 
-export function finishReport(role: "accountant" | "auditor", output: unknown, checklist?: Checklist) {
+export function finishReport(output: unknown, context: ReportContext) {
+  const { role, taxYear } = context;
+  const checklist = context.role === "auditor" ? { taxYear, warnings: context.warnings } : undefined;
   const content = agentReportSchema.parse(output);
   const report = {
     schemaVersion: 1 as const,
     role,
+    taxYear,
     ...content,
     ...(checklist && { checklist }),
   };

@@ -1,6 +1,6 @@
 import { syncTool } from "./syncTool";
-import { z } from "genkit";
-import { getAI } from "../ai";
+import { tool, z } from "genkit";
+import { isSupportedTaxYear } from "../agentYear";
 
 import { getTaxCore, amountCents, dollars } from "../taxCore";
 import type { FilingStatus, TaxCore } from "@taxfront/core" with { "resolution-mode": "import" };
@@ -46,17 +46,24 @@ function educationCredits(status: FilingStatus | null, agi: number) {
   return credits;
 }
 
-let _tools: ReturnType<typeof buildTaxCalcTools> | null = null;
+// Dynamic tools keep each request's year out of the shared Genkit registry.
+export function getTaxCalcTools(selectedYear?: number) {
+  if (selectedYear !== undefined && !isSupportedTaxYear(selectedYear)) {
+    throw new RangeError("Unsupported tax year");
+  }
+  // Unbound direct callers retain the historical default. Dashboard flows bind a year.
+  const defaultYear = selectedYear ?? 2024;
+  const yearInput = z.number().int().optional().describe(
+    selectedYear === undefined ? "Tax year 2024–2027" : `Use the selected tax year ${selectedYear} or omit`
+  );
+  const mismatch = { status: "error", message: "Tax year does not match the selected year" };
 
-function buildTaxCalcTools() {
-  const ai = getAI();
-
-  const calculateFederalTax = ai.defineTool(
+  const calculateFederalTax = tool(
     {
       name: "calculate_federal_tax",
       description: "Estimate ordinary federal income tax using the selected tax year (2024–2027). Assumes the taxpayer is eligible for the base standard deduction.",
       inputSchema: z.object({
-        taxYear: z.number().int().optional().default(2024).describe("Tax year 2024, 2025, 2026 or 2027; default 2024"),
+        taxYear: yearInput,
         grossIncome: z.number().describe("Total wages, salaries, and ordinary income"),
         filingStatus: z.string().describe("single | married_filing_jointly | married_filing_separately | head_of_household"),
         deductions: z.number().optional().default(0).describe("Itemized deductions (0 = use standard deduction)"),
@@ -64,7 +71,8 @@ function buildTaxCalcTools() {
       }),
       outputSchema: z.unknown(),
     },
-    async ({ grossIncome, filingStatus, deductions = 0, additionalIncome = 0, taxYear = 2024 }) => {
+    async ({ grossIncome, filingStatus, deductions = 0, additionalIncome = 0, taxYear = defaultYear }) => {
+      if (selectedYear !== undefined && taxYear !== selectedYear) return mismatch;
       const status = normalizeFilingStatus(filingStatus);
       if (!status) return { status: "error", message: `Unknown filing status: '${filingStatus}'` };
       try {
@@ -85,18 +93,19 @@ function buildTaxCalcTools() {
     }
   );
 
-  const getStandardDeduction = ai.defineTool(
+  const getStandardDeduction = tool(
     {
       name: "get_standard_deduction",
       description: "Return the published base and age/blindness standard deduction amounts for 2024–2027.",
       inputSchema: z.object({
         filingStatus: z.string(),
-        taxYear: z.number().int().optional().default(2024),
+        taxYear: yearInput,
         age65OrBlindCount: z.number().int().min(0).max(4).optional().default(0).describe("Number of qualifying conditions (age 65+ or blind per person)"),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ filingStatus, age65OrBlindCount = 0, taxYear = 2024 }) => {
+    async ({ filingStatus, age65OrBlindCount = 0, taxYear = defaultYear }) => {
+      if (selectedYear !== undefined && taxYear !== selectedYear) return mismatch;
       const status = normalizeFilingStatus(filingStatus);
       if (!status) return { status: "error", message: `Unknown filing status: '${filingStatus}'` };
       if (age65OrBlindCount > (status === "married_filing_jointly" ? 4 : 2)) {
@@ -115,18 +124,19 @@ function buildTaxCalcTools() {
     }
   );
 
-  const estimateSelfEmploymentTax = ai.defineTool(
+  const estimateSelfEmploymentTax = tool(
     {
       name: "estimate_self_employment_tax",
       description: "Estimate ordinary Schedule SE tax for 2024–2027, using net profit after expenses and the person's wages already subject to Social Security tax. Excludes Additional Medicare Tax (Form 8959).",
       inputSchema: z.object({
-        taxYear: z.number().int().optional().default(2024),
+        taxYear: yearInput,
         netProfit: z.number().describe("Net profit from Schedule C / self-employment"),
         coveredWages: z.number().nonnegative().optional().default(0).describe("Wages and tips already subject to Social Security tax for this individual"),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ netProfit, taxYear = 2024, coveredWages = 0 }) => {
+    async ({ netProfit, taxYear = defaultYear, coveredWages = 0 }) => {
+      if (selectedYear !== undefined && taxYear !== selectedYear) return mismatch;
       try {
         const core = await getTaxCore();
         const result = core.selfEmploymentTax(taxYear, amountCents(netProfit), amountCents(coveredWages));
@@ -147,19 +157,21 @@ function buildTaxCalcTools() {
     }
   );
 
-  const estimateStateIncomeTax = ai.defineTool(
+  const estimateStateIncomeTax = tool(
     {
       name: "estimate_state_income_tax",
       description: "Estimate New Jersey ordinary income rate-schedule tax (only NJ is supported) on state taxable income after state deductions/exemptions. Do not substitute federal taxable income. Excludes credits, tax tables, residency allocation, local taxes and state liability adjustments.",
       inputSchema: z.object({
-        taxYear: z.number().int(),
+        taxYear: yearInput,
         state: z.enum(["NJ"]),
         filingStatus: z.string(),
         stateTaxableIncome: z.number().nonnegative(),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ taxYear, state, filingStatus, stateTaxableIncome }) => {
+    async ({ taxYear = selectedYear, state, filingStatus, stateTaxableIncome }) => {
+      if (taxYear === undefined) return { status: "error", message: "State estimate requires a tax year" };
+      if (selectedYear !== undefined && taxYear !== selectedYear) return mismatch;
       const status = normalizeFilingStatus(filingStatus);
       if (!status) return { status: "error", message: "Invalid filing status" };
       try {
@@ -175,12 +187,13 @@ function buildTaxCalcTools() {
     }
   );
 
-  const identifyApplicableCredits = ai.defineTool(
+  const identifyApplicableCredits = tool(
     {
       name: "identify_applicable_credits",
       description: "Identify common 2024 federal tax credits the taxpayer may qualify for based on filing status, AGI, and household situation.",
       inputSchema: z.object({
         filingStatus: z.string(),
+        taxYear: yearInput,
         agi: z.number().describe("Adjusted Gross Income"),
         hasDependentChildren: z.boolean().optional().default(false),
         childCount: z.number().optional().default(0),
@@ -190,7 +203,9 @@ function buildTaxCalcTools() {
       }),
       outputSchema: z.unknown(),
     },
-    syncTool(({ filingStatus, agi, hasDependentChildren = false, childCount = 0, paidChildCare = false, paidEducationExpenses = false, hasRetirementContributions = false }) => {
+    syncTool(({ taxYear = defaultYear, filingStatus, agi, hasDependentChildren = false, childCount = 0, paidChildCare = false, paidEducationExpenses = false, hasRetirementContributions = false }) => {
+      if (selectedYear !== undefined && taxYear !== selectedYear) return mismatch;
+      if (taxYear !== 2024) return { status: "error", message: "Credit screening is only available for 2024" };
       const status = normalizeFilingStatus(filingStatus);
       const credits: unknown[] = [];
 
@@ -224,19 +239,20 @@ function buildTaxCalcTools() {
     })
   );
 
-  const compareFilingScenarios = ai.defineTool(
+  const compareFilingScenarios = tool(
     {
       name: "compare_filing_scenarios",
       description: "Compare ordinary federal income tax rate-schedule estimates for joint versus separate filing in tax years 2024–2027.",
       inputSchema: z.object({
-        taxYear: z.number().int().optional().default(2024),
+        taxYear: yearInput,
         spouse1Income: z.number(),
         spouse2Income: z.number(),
         totalDeductions: z.number().optional().default(0),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ spouse1Income, spouse2Income, totalDeductions = 0, taxYear = 2024 }) => {
+    async ({ spouse1Income, spouse2Income, totalDeductions = 0, taxYear = defaultYear }) => {
+      if (selectedYear !== undefined && taxYear !== selectedYear) return mismatch;
       try {
         const core = await getTaxCore();
         const income1 = amountCents(spouse1Income);
@@ -261,9 +277,4 @@ function buildTaxCalcTools() {
   );
 
   return { calculateFederalTax, getStandardDeduction, estimateSelfEmploymentTax, estimateStateIncomeTax, identifyApplicableCredits, compareFilingScenarios };
-}
-
-export function getTaxCalcTools() {
-  _tools ??= buildTaxCalcTools();
-  return _tools;
 }

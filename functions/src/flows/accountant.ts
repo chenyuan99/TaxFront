@@ -9,32 +9,33 @@ import { loadPrompt } from "../prompts";
 
 export interface AccountantInput {
   userId: string;
+  taxYear: number;
   filingStatus?: string;
   task?: string;
 }
 
 export async function runAccountantAgent(db: Firestore, input: AccountantInput) {
-  const { userId, filingStatus = "single", task } = input;
+  const { userId, taxYear, filingStatus = "single", task } = input;
   const ai = getAI();
 
-  const docTools = getDocumentTools(db);
-  const taxTools = getTaxCalcTools();
-  const acctTools = getAccountantTools();
+  const docTools = getDocumentTools(db, taxYear);
+  const taxTools = getTaxCalcTools(taxYear);
+  const acctTools = getAccountantTools(taxYear);
 
   const userContext =
-    `User ID: ${userId}\n` +
+    `User ID: ${userId}\nTax year: ${taxYear}\n` +
     `Filing status: ${filingStatus}\n\n`;
 
   const defaultTask =
-    `Prepare a complete tax summary. Start by calling fetch_user_documents, then build_tax_summary, ` +
-    `then calculate_federal_tax. Identify all applicable deductions and credits, and produce an ` +
+    `Prepare a tax summary for ${taxYear}. Start by calling fetch_user_documents, then build_tax_summary, ` +
+    `then calculate_federal_tax. Disclose any unsupported deductions or credits and produce an ` +
     `actionable preparation summary.`;
 
   const prompt = userContext + (task ?? defaultTask);
 
   const { output } = await ai.generate({
     model: TAX_AGENT_MODEL,
-    system: loadPrompt("accountant") + reportInstructions,
+    system: loadPrompt("accountant").replaceAll("{{taxYear}}", String(taxYear)) + reportInstructions,
     output: { schema: agentReportSchema },
     prompt,
     context: { auth: { uid: userId } },
@@ -46,18 +47,17 @@ export async function runAccountantAgent(db: Firestore, input: AccountantInput) 
       taxTools.getStandardDeduction,
       taxTools.estimateSelfEmploymentTax,
       taxTools.estimateStateIncomeTax,
-      taxTools.identifyApplicableCredits,
       taxTools.compareFilingScenarios,
       acctTools.buildTaxSummary,
-      acctTools.suggestDeductions,
+      ...(taxYear === 2024 ? [taxTools.identifyApplicableCredits, acctTools.suggestDeductions] : []),
     ],
   });
 
-  return finishReport("accountant", output);
+  return finishReport(output, { role: "accountant", taxYear });
 }
 
 // Local evaluation only. This is not a Firebase callable or a user-selectable
-// system prompt. Do not mix the 2024 preparation tools with the 2025 fixture.
+// system prompt. Keep dashboard tools separate from the 2025 fixture.
 export const ACCOUNTANT_BASELINE = {
   name: "ty25-us",
   templateSha256: "509401ed0941e116ab0f64a666b356f95707534afebebc02a5dff3e511f33ba7",

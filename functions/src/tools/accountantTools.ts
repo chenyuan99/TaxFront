@@ -1,29 +1,41 @@
 import { syncTool } from "./syncTool";
 import type { Firestore } from "firebase-admin/firestore";
-import { z } from "genkit";
-import { getAI } from "../ai";
+import { tool, z } from "genkit";
+import { isSupportedTaxYear, matchesDocumentYear } from "../agentYear";
 import { classifyDocument, collectIncome, parseDocumentsJson, round2, extractedFieldsOf, normalizeDocType, pickAmount } from "../semantic/taxFields";
 
-let _tools: ReturnType<typeof buildAccountantTools> | null = null;
+function summaryDocuments(documentsJson: string, selectedYear?: number) {
+  const docs = parseDocumentsJson(documentsJson);
+  if (!Array.isArray(docs) || docs.some(doc => !doc || typeof doc !== "object" || Array.isArray(doc))) return null;
+  if (selectedYear !== undefined && docs.some(doc => !matchesDocumentYear(doc, selectedYear))) return null;
+  return docs;
+}
 
-function buildAccountantTools() {
-  const ai = getAI();
+// Dynamic tools keep each request's year out of the shared Genkit registry.
+export function getAccountantTools(selectedYear?: number) {
+  if (selectedYear !== undefined && !isSupportedTaxYear(selectedYear)) {
+    throw new RangeError("Unsupported tax year");
+  }
 
-  const buildTaxSummary = ai.defineTool(
+  const buildTaxSummary = tool(
     {
       name: "build_tax_summary",
       description:
         "Aggregate income, withholding, and deduction data from all of a user's tax documents into a single summary. Pass the full documents JSON from fetch_user_documents and the taxpayer's filing status. Use this before calling calculate_federal_tax.",
       inputSchema: z.object({
+        taxYear: z.number().int().optional(),
         documentsJson: z.string().describe("JSON string of the documents list from fetch_user_documents"),
         filingStatus: z.string().describe("single | married_filing_jointly | married_filing_separately | head_of_household"),
       }),
       outputSchema: z.unknown(),
     },
-    syncTool(({ documentsJson, filingStatus }) => {
-      const docs = parseDocumentsJson(documentsJson);
+    syncTool(({ documentsJson, filingStatus, taxYear = selectedYear }) => {
+      if (selectedYear !== undefined && taxYear !== selectedYear) {
+        return { status: "error", message: "Tax year does not match the selected year" };
+      }
+      const docs = summaryDocuments(documentsJson, selectedYear);
       if (docs === null) {
-        return { status: "error", message: "documentsJson must be valid JSON" };
+        return { status: "error", message: "Provide valid documents from the selected tax year" };
       }
 
       const agg = collectIncome(docs);
@@ -37,7 +49,7 @@ function buildAccountantTools() {
       };
 
       return {
-        status: "ok", filingStatus,
+        status: "ok", taxYear, filingStatus,
         incomeSummary: {
           w2Wages: round2(agg.w2Wages),
           selfEmploymentIncome: round2(agg.selfEmploymentIncome),
@@ -66,22 +78,27 @@ function buildAccountantTools() {
     })
   );
 
-  const suggestDeductions = ai.defineTool(
+  const suggestDeductions = tool(
     {
       name: "suggest_deductions",
       description:
-        "Identify deductions the taxpayer may qualify for based on their documents and income. Returns above-the-line deductions, itemized deductions, and self-employment deductions as a checklist.",
+        "Identify 2024 deductions the taxpayer may qualify for based on their documents and income. Returns above-the-line deductions, itemized deductions, and self-employment deductions as a checklist.",
       inputSchema: z.object({
+        taxYear: z.number().int().optional(),
         documentsJson: z.string(),
         filingStatus: z.string(),
         grossIncome: z.number(),
       }),
       outputSchema: z.unknown(),
     },
-    syncTool(({ documentsJson, filingStatus, grossIncome }) => {
-      const docs = parseDocumentsJson(documentsJson);
+    syncTool(({ documentsJson, filingStatus, grossIncome, taxYear = selectedYear ?? 2024 }) => {
+      if (taxYear !== 2024) return { status: "error", message: "Deduction screening is only available for 2024" };
+      if (selectedYear !== undefined && taxYear !== selectedYear) {
+        return { status: "error", message: "Tax year does not match the selected year" };
+      }
+      const docs = summaryDocuments(documentsJson, selectedYear);
       if (docs === null) {
-        return { status: "error", message: "documentsJson must be valid JSON" };
+        return { status: "error", message: "Provide valid documents from the selected tax year" };
       }
 
       const categories = new Set(docs.map((d) => classifyDocument(d.documentType)));
@@ -125,7 +142,7 @@ function buildAccountantTools() {
       suggestions.push({ category: "Itemized deductions (Schedule A) — claim if total > standard deduction", items: itemized });
 
       return {
-        status: "ok", filingStatus, grossIncome, deductionSuggestions: suggestions,
+        status: "ok", taxYear, filingStatus, grossIncome, deductionSuggestions: suggestions,
         disclaimer: "Potential deductions to investigate — not confirmed eligibility. Verify with IRS publications or a CPA.",
       };
     })
@@ -133,12 +150,6 @@ function buildAccountantTools() {
 
   return { buildTaxSummary, suggestDeductions };
 }
-
-export function getAccountantTools() {
-  _tools ??= buildAccountantTools();
-  return _tools;
-}
-
 
 //= openspec/specs/tax-filing/spec.md#requirement-cross-form-checklist
 //# The auditor SHALL generate evidence-based checklist findings for documents in the supported review year and cite the corresponding upload or profile evidence.
@@ -150,7 +161,7 @@ export async function validateCrossFormRules(db: Firestore, userId: string, taxY
   const profile = profileDoc.data();
   const hasYearProfile = profile?.residencyTaxYear === taxYear;
   const documents = snapshot.docs.map((doc) => doc.data())
-    .filter((doc) => Number(doc.taxYear ?? doc.tax_year) === taxYear)
+    .filter((doc) => matchesDocumentYear(doc, taxYear))
     .map((doc) => ({
       name: String(doc.name ?? doc.originalName ?? "Unnamed upload").replace(/[\r\n]/g, " "),
       type: normalizeDocType(doc.documentType ?? doc.type),

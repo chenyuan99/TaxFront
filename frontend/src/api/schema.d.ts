@@ -392,9 +392,15 @@ export interface components {
             metadata?: components["schemas"]["DocumentMetadata"];
             error?: string;
         };
+        /**
+         * @description Selected tax year for both agents and combined analysis.
+         * @enum {integer}
+         */
+        AnalysisYear: 2024 | 2025 | 2026 | 2027;
         AgentRequest: {
             /** @description Firebase user ID */
-            user_id: string;
+            userId: string;
+            taxYear: components["schemas"]["AnalysisYear"];
             /** @description Custom instruction for the agent (optional — defaults to a full analysis) */
             task?: string;
         };
@@ -403,14 +409,15 @@ export interface components {
              * @default single
              * @enum {string}
              */
-            filing_status: "single" | "married_filing_jointly" | "married_filing_separately" | "head_of_household";
+            filingStatus: "single" | "married_filing_jointly" | "married_filing_separately" | "head_of_household";
         };
-        /** @description Versioned dashboard report. Findings are model-generated and require review. Only the server supplies the cross-form checklist. */
+        /** @description Versioned dashboard report. Findings are model-generated and require review. Only the server supplies the tax year and cross-form checklist. */
         AgentReport: {
             /** @enum {integer} */
             schemaVersion: 1;
             /** @enum {string} */
             role: "accountant" | "auditor";
+            taxYear: components["schemas"]["AnalysisYear"];
             summary: string;
             findings: {
                 title: string;
@@ -421,7 +428,7 @@ export interface components {
             disclaimer: string;
             /** @description Auditor only. An empty document list indicates profile evidence. */
             checklist?: {
-                taxYear: number;
+                taxYear: components["schemas"]["AnalysisYear"];
                 warnings: {
                     form: string;
                     documents: string[];
@@ -432,7 +439,7 @@ export interface components {
         AgentResponse: {
             /** @example ok */
             status: string;
-            user_id: string;
+            userId: string;
             /** @description Agent's analysis output (Markdown text) */
             output: string;
             report?: components["schemas"]["AgentReport"];

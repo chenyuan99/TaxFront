@@ -5,7 +5,7 @@ import { runAccountant, runAuditor, runFullAnalysis } from "../src/index";
 const generate = vi.hoisted(() => vi.fn());
 vi.mock("../src/ai", async (importOriginal) => ({
   ...await importOriginal<typeof import("../src/ai")>(),
-  getAI: () => ({ generate, defineTool: (_config: unknown, handler: unknown) => handler }),
+  getAI: () => ({ generate }),
 }));
 vi.mock("../src/prompts", () => ({ loadPrompt: (name: string) => name }));
 vi.mock("firebase-admin/app", () => ({ initializeApp: vi.fn() }));
@@ -23,7 +23,7 @@ vi.mock("firebase-admin/firestore", async (importOriginal) => ({
 
 const request = {
   auth: { uid: "synthetic" },
-  data: { userId: "synthetic", filingStatus: "single" },
+  data: { userId: "synthetic", taxYear: 2024, filingStatus: "single" },
 } as Parameters<typeof runAccountant.run>[0];
 
 const content = {
@@ -45,7 +45,7 @@ it("renders the single-agent report from validated fields without returning raw 
   }));
   expect(result).toEqual({
     status: "ok", userId: "synthetic",
-    report: { schemaVersion: 1, role: "accountant", ...content },
+    report: { schemaVersion: 1, role: "accountant", taxYear: 2024, ...content },
     output: "Sample overview\n\n**Income**\nCheck the interest statement.\n\n" +
       "**Action items**\n1. Verify the amounts.\n\n**Limitations**\n- Partial records\n\nReview before filing.",
   });
@@ -54,7 +54,7 @@ it("renders the single-agent report from validated fields without returning raw 
 it("returns server-owned checklist evidence alongside the Auditor's model-generated findings", async () => {
   const result = await runAuditor.run(request);
   expect(result.report).toMatchObject({
-    role: "auditor", ...content,
+    role: "auditor", taxYear: 2024, ...content,
     checklist: { taxYear: 2024, warnings: [
       { form: "Form 8843", documents: [] }, { form: "1099-INT", documents: ["sample.pdf"] },
     ] },
@@ -82,7 +82,7 @@ it("returns both structured reports and the corresponding strings in one call", 
 it.each([null, undefined, "raw text", { ...content, summary: " " }, { ...content, limitations: [] },
   { ...content, actions: [42] }, { ...content, actions: Array(31).fill("verify") },
   { ...content, findings: [{ title: "fact", detail: "value", verified: true }] },
-  { ...content, role: "auditor" }, { ...content, checklist: { warnings: [] } },
+  { ...content, taxYear: 2025 }, { ...content, role: "auditor" }, { ...content, checklist: { warnings: [] } },
 ])("rejects an invalid or spoofed report without a fallback or retry (%#)", async output => {
   generate.mockResolvedValueOnce({ output, text: "private raw text" });
   await expect(runAccountant.run(request)).rejects.toMatchObject({
@@ -100,4 +100,25 @@ it("does not forward provider diagnostics or return a partial combined report", 
   await expect(runFullAnalysis.run(request)).rejects.toMatchObject({
     code: "internal", message: "Could not complete tax analysis",
   });
+});
+
+it("uses one requested year for both agents and excludes other-year checklist evidence", async () => {
+  const result = await runFullAnalysis.run({ ...request, data: { ...request.data, taxYear: 2025 } });
+  expect(generate).toHaveBeenCalledTimes(2);
+  for (const [call] of generate.mock.calls) expect(call.prompt).toContain("Tax year: 2025");
+  expect(result.reports.accountant.taxYear).toBe(2025);
+  expect(result.reports.auditor.taxYear).toBe(2025);
+  expect(result.reports.auditor.checklist).toEqual({ taxYear: 2025, warnings: [] });
+  expect(result.auditor).not.toContain("sample.pdf");
+});
+
+it("rejects missing and unsupported years in every callable before generation", async () => {
+  for (const callable of [runAccountant, runAuditor, runFullAnalysis]) {
+    for (const taxYear of [undefined, "2025", 2028]) {
+      await expect(callable.run({ ...request, data: { ...request.data, taxYear } })).rejects.toMatchObject({
+        code: "invalid-argument", message: expect.stringContaining("taxYear"),
+      });
+    }
+  }
+  expect(generate).not.toHaveBeenCalled();
 });

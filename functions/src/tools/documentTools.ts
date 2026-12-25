@@ -1,42 +1,38 @@
-import { z } from "genkit";
+import { tool, z } from "genkit";
 import type { Firestore } from "firebase-admin/firestore";
-import { getAI } from "../ai";
+import { isSupportedTaxYear, matchesDocumentYear } from "../agentYear";
 
-let _tools: ReturnType<typeof buildDocumentTools> | null = null;
+export function getDocumentTools(db: Firestore, taxYear: number) {
+  if (!isSupportedTaxYear(taxYear)) throw new RangeError("Unsupported tax year");
 
-function buildDocumentTools(db: Firestore) {
-  const ai = getAI();
-
-  const fetchUserDocuments = ai.defineTool(
+  const fetchUserDocuments = tool(
     {
       name: "fetch_user_documents",
       description:
-        "Retrieve all tax documents for a user from Firestore. Returns document IDs, types (W-2, 1099, etc.), tax year, processing status, extracted financial data, and extraction review reasons when available. Check flagged documents against their source before using partial values. Use this first to get an overview before drilling into individual documents.",
+        "Retrieve tax documents for the selected analysis year. Returns document IDs, types (W-2, 1099, etc.), tax year, processing status, extracted financial data, and extraction review reasons when available. Check flagged documents against their source before using partial values. Use this first to get an overview before drilling into individual documents.",
       inputSchema: z.object({
-        taxYear: z.number().optional().describe("Optional filter by tax year, e.g. 2024"),
+        taxYear: z.number().int().optional().describe("Must match the selected analysis year"),
       }),
       outputSchema: z.unknown(),
     },
-    async ({ taxYear }, { context }) => {
+    async ({ taxYear: requestedYear }, { context }) => {
+      if (requestedYear !== undefined && requestedYear !== taxYear) {
+        return { status: "error", message: "Requested year differs from the analysis year" };
+      }
       const userId = context.auth?.uid;
       if (!userId) throw new Error("Authentication is required");
       const query = db.collection("taxDocuments").where("userId", "==", userId);
       const snapshot = await query.get();
 
-      if (snapshot.empty) {
-        return { status: "no_documents", message: `No documents found for user ${userId}`, documents: [] };
-      }
-
       const documents = snapshot.docs
         .map((doc) => {
           const data = doc.data();
-          const docYear = data.taxYear ?? data.tax_year ?? null;
-          if (taxYear != null && String(docYear) !== String(taxYear)) return null;
+          if (!matchesDocumentYear(data, taxYear)) return null;
           return {
             id: doc.id,
             name: data.name ?? "unknown",
             documentType: data.documentType ?? data.type ?? "unknown",
-            taxYear: docYear,
+            taxYear,
             status: data.status ?? "unknown",
             uploadDate: data.uploadDate ?? null,
             extractedData: data.extractedData ?? data.metadata ?? {},
@@ -46,15 +42,14 @@ function buildDocumentTools(db: Firestore) {
         .filter(Boolean);
 
       if (documents.length === 0) {
-        const yearFilter = taxYear ? ` for ${taxYear}` : "";
-        return { status: "no_documents", message: `No documents for user ${userId}${yearFilter}`, documents: [] };
+        return { status: "no_documents", message: `No documents for ${taxYear}`, documents: [] };
       }
 
       return { status: "ok", count: documents.length, documents };
     }
   );
 
-  const fetchDocumentDetails = ai.defineTool(
+  const fetchDocumentDetails = tool(
     {
       name: "fetch_document_details",
       description:
@@ -70,20 +65,16 @@ function buildDocumentTools(db: Firestore) {
       const ref = db.collection("taxDocuments").doc(documentId);
       const doc = await ref.get();
 
-      if (!doc.exists || doc.data()?.userId !== userId) {
+      const record = doc.data();
+      if (!doc.exists || !record || record.userId !== userId || !matchesDocumentYear(record, taxYear)) {
         return { status: "not_found", message: `Document ${documentId} does not exist` };
       }
 
-      const data = { ...doc.data(), id: documentId };
+      const data = { ...record, id: documentId, taxYear };
       delete (data as Record<string, unknown>).url;
       return { status: "ok", document: data };
     }
   );
 
   return { fetchUserDocuments, fetchDocumentDetails };
-}
-
-export function getDocumentTools(db: Firestore) {
-  _tools ??= buildDocumentTools(db);
-  return _tools;
 }

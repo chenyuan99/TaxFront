@@ -95,7 +95,7 @@ A Python Flask backend (`backend/`) existed previously but was superseded by the
 - **`src/tools/`** - Genkit tool definitions the agents call
   - `accountantTools.ts` - `build_tax_summary`, `suggest_deductions`
   - `auditTools.ts` - `check_audit_triggers`, `cross_reference_income`, `calculate_audit_risk_score`
-  - `taxCalc.ts` - Tax estimates and standard deductions use the shared tax engine. Set the tax year explicitly because these tools default to 2024.
+  - `taxCalc.ts` - Tax estimates and standard deductions use the shared tax engine. Dashboard tools bind to the selected tax year. Unbound standalone calculators retain their documented defaults.
   - `documentTools.ts` - Firestore document fetching
 - **`src/semantic/`** - see below
 - **Database**: Cloud Firestore. **File storage**: Firebase Storage.
