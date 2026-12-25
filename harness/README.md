@@ -1,6 +1,9 @@
 # TaxFront evaluation harness
 
-The executable Python and Node runners live in [taxcalcbench/](taxcalcbench/).
+For the packaged local skill, see the [ten-task Harbor pilot](harbor/README.md).
+It runs synthetic Oracle and Nop controls without model inference.
+
+The TaxCalcBench Python and Node runners live in [taxcalcbench/](taxcalcbench/).
 Run them from the repository root. Both the new paths and the existing
 `tests/taxcalcbench/` commands use the same implementation.
 
