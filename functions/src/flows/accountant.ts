@@ -4,6 +4,7 @@ import { getAI, TAX_AGENT_MODEL } from "../ai";
 import { getDocumentTools } from "../tools/documentTools";
 import { getTaxCalcTools } from "../tools/taxCalc";
 import { getAccountantTools } from "../tools/accountantTools";
+import { agentReportSchema, finishReport, reportInstructions } from "../agentReport";
 import { loadPrompt } from "../prompts";
 
 export interface AccountantInput {
@@ -12,7 +13,7 @@ export interface AccountantInput {
   task?: string;
 }
 
-export async function runAccountantAgent(db: Firestore, input: AccountantInput): Promise<string> {
+export async function runAccountantAgent(db: Firestore, input: AccountantInput) {
   const { userId, filingStatus = "single", task } = input;
   const ai = getAI();
 
@@ -31,9 +32,10 @@ export async function runAccountantAgent(db: Firestore, input: AccountantInput):
 
   const prompt = userContext + (task ?? defaultTask);
 
-  const { text } = await ai.generate({
+  const { output } = await ai.generate({
     model: TAX_AGENT_MODEL,
-    system: loadPrompt("accountant"),
+    system: loadPrompt("accountant") + reportInstructions,
+    output: { schema: agentReportSchema },
     prompt,
     context: { auth: { uid: userId } },
     maxTurns: 5,
@@ -51,7 +53,7 @@ export async function runAccountantAgent(db: Firestore, input: AccountantInput):
     ],
   });
 
-  return text;
+  return finishReport("accountant", output);
 }
 
 // Local evaluation only. This is not a Firebase callable or a user-selectable

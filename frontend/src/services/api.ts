@@ -25,6 +25,7 @@ export type DocumentMetadata = components['schemas']['DocumentMetadata'];
 export type DocumentStatusResponse = components['schemas']['DocumentStatusResponse'];
 export type AgentRequest = components['schemas']['AgentRequest'];
 export type AccountantAgentRequest = components['schemas']['AccountantAgentRequest'];
+export type AgentReport = components['schemas']['AgentReport'];
 export type AgentResponse = components['schemas']['AgentResponse'];
 
 async function getIdToken(): Promise<string> {
@@ -90,6 +91,7 @@ export interface FullAnalysisResponse {
     userId: string;
     accountant: string;
     auditor: string;
+    reports?: { accountant: AgentReport; auditor: AgentReport };
 }
 
 export const api = {

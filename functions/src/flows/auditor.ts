@@ -3,6 +3,7 @@ import { getAI, TAX_AGENT_MODEL } from "../ai";
 import { getDocumentTools } from "../tools/documentTools";
 import { getAuditTools } from "../tools/auditTools";
 import { validateCrossFormRules } from "../tools/accountantTools";
+import { agentReportSchema, finishReport, reportInstructions } from "../agentReport";
 import { loadPrompt } from "../prompts";
 
 export interface AuditorInput {
@@ -10,7 +11,7 @@ export interface AuditorInput {
   task?: string;
 }
 
-export async function runAuditorAgent(db: Firestore, input: AuditorInput): Promise<string> {
+export async function runAuditorAgent(db: Firestore, input: AuditorInput) {
   const { userId, task } = input;
   const ai = getAI();
 
@@ -26,9 +27,10 @@ export async function runAuditorAgent(db: Firestore, input: AuditorInput): Promi
 
   const prompt = userContext + (task ?? defaultTask);
 
-  const { text } = await ai.generate({
+  const { output } = await ai.generate({
     model: TAX_AGENT_MODEL,
-    system: loadPrompt("auditor"),
+    system: loadPrompt("auditor") + reportInstructions,
+    output: { schema: agentReportSchema },
     prompt,
     context: { auth: { uid: userId } },
     maxTurns: 5,
@@ -42,11 +44,5 @@ export async function runAuditorAgent(db: Firestore, input: AuditorInput): Promi
   });
 
   const warnings = await validateCrossFormRules(db, userId, 2024);
-  if (!warnings.length) return text;
-
-  const checklist = warnings.map(({ form, documents, message }) => {
-    const source = documents.length ? documents.join(", ") : "Tax profile";
-    return `- ${form} (${source}): ${message}`;
-  });
-  return [text, "2024 Cross-Form Checklist", ...checklist].join("\n\n");
+  return finishReport("auditor", output, { taxYear: 2024, warnings });
 }

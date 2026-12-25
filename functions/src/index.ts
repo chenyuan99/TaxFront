@@ -31,10 +31,10 @@ export const runAccountant = onCall(
     const db = getFirestore();
 
     try {
-      const output = await runAccountantAgent(db, { userId, filingStatus, task });
-      return { status: "ok", userId, output };
-    } catch (err) {
-      throw new HttpsError("internal", (err as Error).message);
+      const result = await runAccountantAgent(db, { userId, filingStatus, task });
+      return { status: "ok", userId, ...result };
+    } catch {
+      throw new HttpsError("internal", "Could not complete accountant analysis");
     }
   }
 );
@@ -51,10 +51,10 @@ export const runAuditor = onCall(
     const db = getFirestore();
 
     try {
-      const output = await runAuditorAgent(db, { userId, task });
-      return { status: "ok", userId, output };
-    } catch (err) {
-      throw new HttpsError("internal", (err as Error).message);
+      const result = await runAuditorAgent(db, { userId, task });
+      return { status: "ok", userId, ...result };
+    } catch {
+      throw new HttpsError("internal", "Could not complete auditor analysis");
     }
   }
 );
@@ -74,7 +74,11 @@ export const runFullAnalysis = onCall(
         runAccountantAgent(db, { userId, filingStatus }),
         runAuditorAgent(db, { userId }),
       ]);
-      return { status: "ok", userId, accountant, auditor };
+      return {
+        status: "ok", userId,
+        accountant: accountant.output, auditor: auditor.output,
+        reports: { accountant: accountant.report, auditor: auditor.report },
+      };
     } catch {
       throw new HttpsError("internal", "Could not complete tax analysis");
     }

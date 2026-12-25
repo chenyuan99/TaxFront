@@ -23,7 +23,10 @@ const input = {
   pdfs: [{ name: "w2.pdf", base64: "Vw==" }, { name: "1040.pdf", base64: "QQ==" }],
 };
 
-beforeEach(() => generate.mockReset().mockResolvedValue({ text: "response" }));
+beforeEach(() => generate.mockReset().mockResolvedValue({
+  text: "response",
+  output: { summary: "Overview", findings: [], actions: [], limitations: ["Sample"], disclaimer: "Verify." },
+}));
 
 it("uses the pinned federal template, exact questionnaire and matching PDF order", async () => {
   expect(ACCOUNTANT_BASELINE.name).toBe("ty25-us");

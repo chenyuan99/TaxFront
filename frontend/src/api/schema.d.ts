@@ -405,12 +405,37 @@ export interface components {
              */
             filing_status: "single" | "married_filing_jointly" | "married_filing_separately" | "head_of_household";
         };
+        /** @description Versioned dashboard report. Findings are model-generated and require review. Only the server supplies the cross-form checklist. */
+        AgentReport: {
+            /** @enum {integer} */
+            schemaVersion: 1;
+            /** @enum {string} */
+            role: "accountant" | "auditor";
+            summary: string;
+            findings: {
+                title: string;
+                detail: string;
+            }[];
+            actions: string[];
+            limitations: string[];
+            disclaimer: string;
+            /** @description Auditor only. An empty document list indicates profile evidence. */
+            checklist?: {
+                taxYear: number;
+                warnings: {
+                    form: string;
+                    documents: string[];
+                    message: string;
+                }[];
+            };
+        };
         AgentResponse: {
             /** @example ok */
             status: string;
             user_id: string;
             /** @description Agent's analysis output (Markdown text) */
             output: string;
+            report?: components["schemas"]["AgentReport"];
         };
         HealthResponse: {
             /** @example ok */
