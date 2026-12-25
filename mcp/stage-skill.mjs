@@ -12,7 +12,7 @@ const instructions = read(skill + 'SKILL.md');
 assert.match(instructions, /^---\nname: taxfront\ndescription: [^\n]+\n---\n/);
 
 // A new directory per run prevents leftover files from joining the upload.
-const out = resolve(process.argv[2], 'taxfront');
+const out = resolve(repo, 'dist/clawhub/taxfront');
 mkdirSync(out);
 function write(name, text) {
     assert.ok(!text.includes('\0') && !text.includes('\uFFFD'), 'Expected UTF-8 text');

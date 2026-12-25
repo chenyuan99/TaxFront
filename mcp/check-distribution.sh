@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-stage="${1:?Provide the staging directory}"
+stage=dist/clawhub
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 

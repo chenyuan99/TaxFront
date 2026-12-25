@@ -52,9 +52,9 @@ jobs:
       - name: Prepare both distributions and test clean installations
         run: |
           bash mcp/package.sh
-          mkdir -p dist/clawhub
-          node mcp/stage-skill.mjs dist/clawhub
-          bash mcp/check-distribution.sh dist/clawhub
+          mkdir dist/clawhub
+          node mcp/stage-skill.mjs
+          bash mcp/check-distribution.sh
 
       - name: Archive offline installers and the registry preview
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
