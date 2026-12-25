@@ -2,7 +2,7 @@ import { act } from 'react';
 import { Simulate } from 'react-dom/test-utils';
 import { expect, it, vi } from 'vitest';
 import { mountWasmRoute } from '../test/mountWasmRoute';
-import { sample, supportedSave } from '../test/usTaxesFixtures';
+import { fileDigest, sample, supportedSave } from '../test/usTaxesFixtures';
 
 async function start() {
     const route = await mountWasmRoute('/start');
@@ -40,7 +40,7 @@ it('reviews the historical source locally, switches years and downloads the orig
         });
         await click('Download original UsTaxes JSON');
         expect(anchor).toHaveBeenCalledOnce();
-        expect((await makeUrl.mock.calls[0][0].text()) === text).toBe(true);
+        expect(fileDigest(await makeUrl.mock.calls[0][0].text())).toBe(fileDigest(text));
         await click('Close preview');
         expect(container.textContent).not.toContain('Review only');
         await open(sample('empty'));

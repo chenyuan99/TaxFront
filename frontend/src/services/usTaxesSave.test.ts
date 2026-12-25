@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sample, supportedSave } from '../test/usTaxesFixtures';
+import { fileDigest, sample, supportedSave } from '../test/usTaxesFixtures';
 import { decodeUsTaxesSave, MAX_USTAXES_BYTES, toWorksheet } from './usTaxesSave';
 import { decodeWorksheetFile, encodeWorksheetFile, MAX_WORKSHEET_FILE_BYTES } from './worksheetFile';
 import { newWorksheet } from './taxWorksheet';
@@ -8,7 +8,7 @@ describe('UsTaxes compatibility schema v1', () => {
     it.each(['filled', 'empty'] as const)('preserves all years of the %s fixture verbatim', name => {
         const text = sample(name);
         const save = decodeUsTaxesSave(text);
-        expect(save.original === text).toBe(true);
+        expect(fileDigest(save.original)).toBe(fileDigest(text));
         expect(save.activeYear).toBe(2023);
         expect([...save.years.keys()]).toEqual([2019, 2020, 2021, 2022, 2023]);
         const active = save.years.get(2023)!;

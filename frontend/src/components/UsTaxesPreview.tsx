@@ -38,11 +38,11 @@ export function UsTaxesPreview({ save, onRestore, onClose, onDownload }: Readonl
                 Verify all entries and add any missing income, deductions and payments before estimating. No personal or bank details transfer.</p>
             <button type="button" className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white"
                 onClick={() => onRestore(draft)}>Use {year} in worksheet</button>
-        </> : <p role="status" className="rounded bg-amber-50 p-3 text-amber-900">
+        </> : <output className="block rounded bg-amber-50 p-3 text-amber-900">
             {worksheetYears.includes(year)
                 ? 'Review only. This year has no recognized filing status.'
                 : 'Review only. TaxFront cannot calculate this year.'} Your worksheet is unchanged.
-        </p>}
+        </output>}
         <p className="text-xs">The original unencrypted file includes all years and may contain identifiers and bank details. Keep it private. Worksheet edits are saved separately.</p>
         <div className="flex flex-wrap gap-3">
             <button type="button" className="rounded-lg border px-3 py-2 font-medium" onClick={onDownload}>Download original UsTaxes JSON</button>

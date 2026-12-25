@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -5,6 +6,11 @@ import { resolve } from 'node:path';
 export function sample(name: 'filled' | 'empty') {
     const file = name === 'filled' ? 'ustaxes_save_filled.json' : 'ustaxes_save _empty.json';
     return readFileSync(resolve(process.cwd(), '../sample', file), 'utf8');
+}
+
+// A failed comparison must not print an entire tax return in CI.
+export function fileDigest(text: string): string {
+    return createHash('sha256').update(text).digest('hex');
 }
 
 export function supportedSave() {
