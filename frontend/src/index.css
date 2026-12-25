@@ -23,3 +23,21 @@
         @apply border-dark text-dark bg-white hover:bg-gray-50;
     }
 }
+
+@layer components {
+    .dashboard-tool-page {
+        @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+    }
+
+    .dashboard-tool-panel {
+        @apply min-w-0 bg-white rounded-lg shadow p-6;
+    }
+
+    .dashboard-tools .public-primary {
+        @apply bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 px-4 py-2;
+    }
+
+    .dashboard-tools .public-secondary {
+        @apply border-gray-300 text-gray-700 px-4 py-2;
+    }
+}

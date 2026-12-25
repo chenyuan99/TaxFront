@@ -79,12 +79,9 @@ export function getAuditTools(taxYear: number) {
 
       triggers.push(...scheduleCTriggers(data));
 
-      const charitable = data.charitable_contributions != null ? safeFloat(data.charitable_contributions) : null;
-      if (charitable != null && income > 0) {
-        const ratio = charitable / income;
-        if (ratio > 0.2) {
-          triggers.push({ trigger: "Charitable contributions exceed 20% of income", severity: "HIGH", detail: `Charitable deductions are ${Math.round(ratio * 100)}% of income. Review applicable limits in IRS Publication 526; 20% is only a TaxFront review threshold, not a universal limit.`, field: "charitable_contributions" });
-        }
+      const ratio = income > 0 ? safeFloat(data.charitable_contributions) / income : 0;
+      if (ratio > 0.2) {
+        triggers.push({ trigger: "Charitable contributions exceed 20% of income", severity: "HIGH", detail: `Charitable deductions are ${Math.round(ratio * 100)}% of income. Review applicable limits in IRS Publication 526; 20% is only a TaxFront review threshold, not a universal limit.`, field: "charitable_contributions" });
       }
 
       if (data.home_office_deduction || data.home_office) {

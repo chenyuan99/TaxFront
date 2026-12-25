@@ -17,3 +17,14 @@ TaxFront SHALL present the browser tools with the homepage visual style and dire
 #### Scenario: Reach either estimate on a narrow screen
 - **WHEN** a visitor opens the calculator on a phone
 - **THEN** income tax and self-employment links target their respective forms and the controls fit the viewport
+
+#### Scenario: Open a tool from the signed-in dashboard
+- **WHEN** a signed-in user follows Calculator or Start worksheet in the app
+- **THEN** the dashboard navigation and account controls remain visible with the current tool marked
+- **AND** compact panels show the two calculators or the worksheet start and local file actions without a promotional photo, sign-in prompt or chat
+- **AND** switching tools keeps the signed-in layout and local calculation engine
+
+#### Scenario: Change accounts in a tool
+- **WHEN** the active account changes or signs out while using a tool
+- **THEN** the previous in-memory inputs are cleared
+- **AND** sign-out returns the tool to the public layout

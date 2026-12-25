@@ -179,7 +179,7 @@ export function Dashboard() {
                     )}
                     <div className="flex flex-wrap items-end gap-3">
                         <label className="text-sm font-medium text-gray-700">
-                            Tax year
+                            <span>Tax year</span>
                             <select
                                 value={analysisYear ?? ''}
                                 disabled={isAiLoading}
