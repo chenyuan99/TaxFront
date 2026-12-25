@@ -42,8 +42,10 @@ export function finishReport(role: "accountant" | "auditor", output: unknown, ch
   if (content.actions.length) {
     parts.push("**Action items**\n" + content.actions.map((action, i) => `${i + 1}. ${action}`).join("\n"));
   }
-  parts.push("**Limitations**\n" + content.limitations.map(item => `- ${item}`).join("\n"));
-  parts.push(content.disclaimer);
+  parts.push(
+    "**Limitations**\n" + content.limitations.map(item => `- ${item}`).join("\n"),
+    content.disclaimer,
+  );
   if (checklist?.warnings.length) {
     parts.push(`${checklist.taxYear} Cross-Form Checklist`);
     for (const { form, documents, message } of checklist.warnings) {
