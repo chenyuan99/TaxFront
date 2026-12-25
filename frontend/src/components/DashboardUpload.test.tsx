@@ -73,15 +73,16 @@ describe('dashboard uploads', () => {
 
     it('highlights only file drags and clears feedback on leave without uploading', async () => {
         expect(target().control).toBe(picker());
+        expect(target().querySelector('svg[aria-hidden=true]')).not.toBeNull();
         expect(picker().tabIndex).toBe(0);
         expect(picker().multiple).toBe(true);
         await drag('dragover');
-        expect(target().textContent).toContain('Choose files');
+        expect(target().textContent).toBe('Select a document to upload');
         await drag('drop');
         expect(await drag('dragover', pdf())).toEqual({ prevented: true, effect: 'copy' });
         expect(target().textContent).toContain('Drop to upload');
         await drag('dragleave');
-        expect(target().textContent).toContain('Choose files');
+        expect(target().textContent).toBe('Select a document to upload');
         expect(m.upload).not.toHaveBeenCalled();
     });
 
@@ -92,7 +93,7 @@ describe('dashboard uploads', () => {
         expect(dropped.prevented).toBe(true);
         expect(host.textContent).toContain('matching file type');
         expect(host.textContent).toContain('Submitted for automatic extraction.');
-        expect(target().textContent).toContain('Choose files');
+        expect(target().textContent).toBe('Select a document to upload');
         expect(m.upload).toHaveBeenCalledTimes(1);
         expect(m.write.mock.calls[0][1]).toMatchObject({ userId: 'owner', name: 'return.pdf' });
         await select(file);
@@ -105,6 +106,7 @@ describe('dashboard uploads', () => {
         m.upload.mockImplementationOnce(() => new Promise<void>(resolve => { release = resolve; }));
         await select(pdf());
         expect(picker().disabled).toBe(true);
+        expect(target().textContent).toBe('Uploading...');
         expect(await drag('dragover', pdf())).toEqual({ prevented: true, effect: 'none' });
         expect((await drag('drop', pdf())).prevented).toBe(true);
         expect(m.upload).toHaveBeenCalledTimes(1);

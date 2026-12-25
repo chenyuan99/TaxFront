@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { CloudUpload, LoaderCircle } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { auth } from '../firebase';
 import { SubmissionError, submitDocument, validateUpload, type Submission } from '../services/documentUpload';
 
@@ -22,35 +22,26 @@ function DocumentDropArea({ busy, onFiles }: Readonly<{ busy: boolean; onFiles: 
     }
 
     const active = dragging && !busy;
-    const Icon = busy ? LoaderCircle : CloudUpload;
-    const prompt = active ? 'Drop to upload' : 'Drag and drop tax documents here';
+    const prompt = active ? 'Drop to upload' : 'Select a document to upload';
 
-    return <div className="mt-4">
+    return <div className="flex items-center justify-center w-full">
         <input id="document-upload" className="peer sr-only" type="file" multiple accept=".pdf,.png,.jpg,.jpeg"
-            aria-labelledby="upload-choice" aria-describedby="upload-help" disabled={busy} onChange={event => {
+            aria-describedby="upload-help" disabled={busy} onChange={event => {
                 const files = Array.from(event.currentTarget.files ?? []);
                 event.currentTarget.value = '';
                 setDragging(false);
                 onFiles(files);
             }} />
         <label htmlFor="document-upload" onDragOver={dragOver} onDragLeave={() => setDragging(false)} onDrop={drop}
-            className={`group flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-7 text-center transition-colors
-                peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-4
-                peer-disabled:cursor-wait peer-disabled:opacity-70
-                ${active ? 'border-blue-600 bg-blue-100' : 'border-blue-200 bg-blue-50/40 hover:border-blue-500 hover:bg-blue-50'}`}>
-            <span className="pointer-events-none rounded-full bg-blue-100 p-3 text-blue-600">
-                <Icon aria-hidden="true" className={`h-7 w-7 ${busy ? 'motion-safe:animate-spin' : ''}`} />
-            </span>
-            <span className="pointer-events-none font-semibold text-dark">
-                {busy ? 'Uploading documents…' : prompt}
-            </span>
-            <span id="upload-help" className="pointer-events-none -mt-2 text-sm text-gray-600">
-                PDF, PNG or JPEG · Up to 10 MiB per file
-            </span>
-            <span id="upload-choice" className="pointer-events-none rounded-md bg-dark px-5 py-2 text-sm font-medium text-white group-hover:bg-dark-hover">
-                Choose files
+            className={`w-full flex flex-col items-center px-4 py-6 rounded-lg shadow-lg tracking-wide border cursor-pointer transition-colors
+                peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-4 peer-disabled:cursor-wait
+                ${active ? 'border-blue-500 bg-blue-50' : 'border-blue-200 bg-white hover:bg-blue-50'}`}>
+            <Upload aria-hidden="true" className="pointer-events-none w-8 h-8 text-blue-500" />
+            <span className="pointer-events-none mt-2 text-base leading-normal">
+                {busy ? 'Uploading...' : prompt}
             </span>
         </label>
+        <span id="upload-help" className="sr-only">Choose or drop one or more PDF, PNG or JPEG files up to 10 MiB each. Uploads start immediately.</span>
     </div>;
 }
 
@@ -120,7 +111,13 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
     }
 
     return <section aria-label="Document upload">
-        <h2 className="text-lg font-medium">Upload Documents</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="text-lg font-medium">Upload Documents</h2>
+            {busy && <div className="flex items-center text-sm text-gray-500">
+                <span aria-hidden="true" className="motion-safe:animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2" />
+                Uploading...
+            </div>}
+        </div>
         <DocumentDropArea busy={busy} onFiles={select} />
         {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
         <div aria-live="polite" aria-relevant="additions text">

@@ -8,3 +8,5 @@ After an uncertain write, read the same record from the server. If its owner and
 ## Document selection
 
 Use a styled label and a keyboard-accessible native multiple file input. Highlight the label only for file drags and prevent the browser from opening dropped files. Clear feedback on leave and drop. Read files synchronously and pass both input methods to one selection handler. An active batch holds the existing lock for both paths. No new uploader, dependency, storage location or automatic retry is needed.
+
+Use the [original signed-in dashboard](https://github.com/chenyuan99/TaxFront/blob/9d7fb4a5de914f1f34c57737f2f31da0095f2b7d/frontend/src/components/Dashboard.tsx) as the visual reference. Keep its compact white panel, blue upload arrow, picker caption and header spinner. Use the installed Lucide icon and native file events. Keep the input in the tab order and show focus on the whole label.
