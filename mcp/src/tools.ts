@@ -1,16 +1,17 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { matchesDocumentYear } from "../agentYear";
-import { getTaxCore } from "../taxCore";
-import { collectIncome, round2 } from "../semantic/taxFields";
-import { summaryFormType } from "../semantic/extractionContract";
+import { matchesDocumentYear } from "../../functions/src/agentYear";
+import { loadTaxCore as getTaxCore } from "@taxfront/core/node";
+import { newWorksheet, encodeWorksheetFile } from "../../frontend/src/services/worksheetFile";
+import { collectIncome, round2 } from "../../functions/src/semantic/taxFields";
+import { summaryFormType } from "../../functions/src/semantic/extractionContract";
 
 const taxYear = z.number().int().min(2024).max(2027);
 const filingStatus = z.enum(["single", "married_filing_jointly", "married_filing_separately",
   "head_of_household", "qualifying_surviving_spouse"]);
 const cents = z.number().int().min(0).max(1_000_000_000_000).describe("Whole US cents");
 const taxable = { taxYear, filingStatus, taxableIncomeCents: cents };
-const schedule = { netProfitCents: cents, coveredWagesCents: cents };
+const schedule = { netProfitCents: cents.min(-1_000_000_000_000), coveredWagesCents: cents };
 const federal = z.object({
   taxYear, filingStatus, ...schedule, wagesCents: cents, otherOrdinaryIncomeCents: cents,
   otherAdjustmentsCents: cents,
@@ -33,7 +34,7 @@ function estimate(core: Core, x: z.infer<typeof federal>) {
 }
 
 type Row = Record<string, unknown>;
-export type ReadDocuments = (uid: string, year: number, inventory: boolean) => Promise<Row[]>;
+
 const forms = new Set(["W-2", "1099-NEC", "1099-INT", "1099-DIV", "1098", "1040", "Schedule-C", "Schedule-SE", "8843"]);
 const statuses = new Set(["processed", "pending", "processing", "uploaded", "error"]);
 const maxRows = 100;
@@ -48,7 +49,7 @@ function project(rows: Row[], uid: string, year: number, inventory: boolean) {
       extractedData: d.extractedData ?? d.metadata,
     };
   });
-  const counts = { taxYear: year, documentCount: docs.length, truncated: rows.length > maxRows };
+  const counts = { taxYear: year, documentCount: docs.length, truncated: owned.length > maxRows };
   if (inventory) return { ...counts, documents: docs.map(({ documentType, status }) => ({ documentType, status })) };
   const incomeForms = new Set(["W-2", "1099-NEC", "1099-INT", "1099-DIV", "Schedule-C"]);
   const processed = docs.filter(d => d.status === "processed" && incomeForms.has(d.documentType));
@@ -61,12 +62,12 @@ function project(rows: Row[], uid: string, year: number, inventory: boolean) {
       selfEmploymentIncome: round2(income.selfEmploymentIncome),
       federalWithheld: round2(income.federalWithheld), stateWithheld: round2(income.stateWithheld),
     } : null,
-    limitation: "Processed uploads only. Check duplicates, missing amounts and unknown years. These totals are not taxable income.",
+    limitation: "Local snapshot only. Zero can mean missing data. Check duplicates, missing amounts and unknown years. These totals are not taxable income.",
   };
 }
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const limitation = "Estimate only. Excludes special rates, credits and filing adjustments outside the engine.";
+const limitation = "Estimate only. Payment differences are neither refunds nor amounts due. Excludes special rates, credits and filing adjustments outside the engine.";
 
 function result(value: object) {
   const text = JSON.stringify(value, (_, item) => {
@@ -80,7 +81,7 @@ function result(value: object) {
   return { content: [{ type: "text" as const, text }], structuredContent: JSON.parse(text) };
 }
 
-export function makeServer(account?: { uid: string; read: ReadDocuments }) {
+export function makeServer(account?: { uid: string; rows: Row[] }) {
   const server = new McpServer({ name: "taxfront", version: "1.0.0" });
   function tool<T extends z.ZodRawShape>(name: string, description: string, fields: T,
     run: (input: z.infer<z.ZodObject<T>>) => Promise<object>) {
@@ -120,12 +121,22 @@ export function makeServer(account?: { uid: string; read: ReadDocuments }) {
       return { baseline: { taxYear: x.baseline.taxYear, ...baseline }, proposed: { taxYear: x.proposed.taxYear, ...proposed },
         taxDeltaCents: proposed.includedFederalTaxCents - baseline.includedFederalTaxCents, limitation };
     });
+  const amount = z.string().max(32).optional().describe("Decimal dollars, blank if unknown");
+  tool("create_worksheet", "Create a local TaxFront v2 input draft. Amounts are decimal USD strings. Never sends or writes a file.",
+    { year: taxYear, filingStatus, wages: amount, otherIncome: amount, netProfit: amount, coveredWages: amount,
+      qualifiedDividends: amount, eligibleNetCapitalGain: amount, adjustments: amount, enteredDeduction: amount,
+      deductionMode: z.enum(["standard", "entered", ""]).optional(), nj: z.boolean().optional(), njIncome: amount,
+      comparePayments: z.boolean().optional(), federalWithholding: amount, estimatedPayments: amount },
+    async x => {
+      const text = encodeWorksheetFile({ ...newWorksheet(), ...x });
+      return JSON.parse(text);
+    });
   if (account) {
     const byYear = { taxYear: z.number().int().min(1000).max(9999) };
-    tool("get_tax_summary", "Read this account's year-specific aggregate amounts in USD.", byYear,
-      async x => project(await account.read(account.uid, x.taxYear, false), account.uid, x.taxYear, false));
-    tool("list_tax_documents", "Read form types and processing status for this account and year.", byYear,
-      async x => project(await account.read(account.uid, x.taxYear, true), account.uid, x.taxYear, true));
+    tool("get_tax_summary", "Read the selected local snapshot's year-specific aggregate amounts in USD.", byYear,
+      async x => project(account.rows, account.uid, x.taxYear, false));
+    tool("list_tax_documents", "Read form types and processing status in the selected local snapshot and year.", byYear,
+      async x => project(account.rows, account.uid, x.taxYear, true));
   }
   return server;
 }

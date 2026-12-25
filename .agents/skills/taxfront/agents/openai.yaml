@@ -1,11 +1,4 @@
 interface:
   display_name: "TaxFront"
-  short_description: "Estimate taxes and run Accountant and Auditor reviews"
+  short_description: "Local worksheets and Accountant/Auditor review"
   default_prompt: "Use $taxfront to prepare an Accountant estimate and run an Auditor self-review."
-dependencies:
-  tools:
-    - type: "mcp"
-      value: "taxfront"
-      description: "TaxFront estimate tools. Account access is a separate opt-in connection."
-      transport: "streamable_http"
-      url: "https://taxfront.io/mcp"

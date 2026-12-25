@@ -16,64 +16,9 @@
             "value": "public, max-age=31536000, immutable"
           }
         ]
-      },
-      {
-        "source": "/connect-mcp",
-        "headers": [
-          {
-            "key": "Content-Security-Policy",
-            "value": "frame-ancestors 'none'"
-          },
-          {
-            "key": "Referrer-Policy",
-            "value": "no-referrer"
-          }
-        ]
       }
     ],
     "rewrites": [
-      {
-        "source": "/mcp",
-        "function": {
-          "functionId": "taxfrontMcp",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/mcp/account",
-        "function": {
-          "functionId": "taxfrontMcp",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/mcp/approve",
-        "function": {
-          "functionId": "taxfrontMcp",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/mcp/token",
-        "function": {
-          "functionId": "taxfrontMcp",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/.well-known/oauth-protected-resource/mcp/account",
-        "function": {
-          "functionId": "taxfrontMcp",
-          "region": "us-central1"
-        }
-      },
-      {
-        "source": "/.well-known/oauth-authorization-server",
-        "function": {
-          "functionId": "taxfrontMcp",
-          "region": "us-central1"
-        }
-      },
       {
         "source": "!/assets/**",
         "destination": "/index.html"

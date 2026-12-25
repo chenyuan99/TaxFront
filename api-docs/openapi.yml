@@ -29,6 +29,25 @@ components:
       description: Firebase ID token from Firebase Authentication
 
   schemas:
+    WorksheetDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [action, expectedUid, year]
+      properties:
+        action: { type: string, enum: [save, open, delete] }
+        expectedUid: { type: string, description: Must match the signed-in account }
+        year: { type: integer, enum: [2024, 2025, 2026, 2027] }
+        draft:
+          type: string
+          maxLength: 16384
+          description: Required only for save. Strict taxfront-worksheet JSON for the requested year, up to 16 KiB.
+    WorksheetDraftResponse:
+      type: object
+      required: [draft]
+      properties:
+        draft:
+          type: [string, "null"]
+          description: Input-only JSON for open when a copy exists, otherwise null.
     PrivateReviewRequest:
       type: object
       additionalProperties: false
@@ -654,6 +673,28 @@ paths:
           $ref: "#/components/responses/InternalServerError"
         "503":
           description: Firebase not configured
+
+  /worksheetDraft:
+    post:
+      operationId: worksheetDraft
+      summary: Save, open or delete a single account worksheet by year via Firebase callable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorksheetDraftRequest" }
+      responses:
+        "200":
+          description: Completed the requested action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorksheetDraftResponse" }
+        "400":
+          description: Invalid worksheet or request
+        "401":
+          description: Sign-in required
+        "403":
+          description: Account changed
 
   /runPrivateReview:
     post:

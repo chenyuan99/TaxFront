@@ -1,38 +1,9 @@
-import type { FilingStatus, TaxCore } from './taxCore';
+import type { TaxCore } from './taxCore';
 import { parseTaxMoney } from './taxMoney';
 import { estimatePreferentialIncomeTax } from './preferentialIncome';
 
-export interface TaxWorksheet {
-    year: number;
-    filingStatus: FilingStatus;
-    nj: boolean;
-    wages: string;
-    otherIncome: string;
-    qualifiedDividends: string;
-    eligibleNetCapitalGain: string;
-    preferentialConfirmed: boolean;
-    netProfit: string;
-    coveredWages: string;
-    adjustments: string;
-    deductionMode: 'standard' | 'entered' | '';
-    enteredDeduction: string;
-    standardConfirmed: boolean;
-    njIncome: string;
-    comparePayments: boolean;
-    federalWithholding: string;
-    estimatedPayments: string;
-}
-
-export function newWorksheet(): TaxWorksheet {
-    return {
-        year: 2026, filingStatus: 'single', nj: false,
-        wages: '', otherIncome: '', qualifiedDividends: '', eligibleNetCapitalGain: '', preferentialConfirmed: false,
-        netProfit: '', coveredWages: '',
-        adjustments: '', deductionMode: '', enteredDeduction: '',
-        standardConfirmed: false, njIncome: '',
-        comparePayments: false, federalWithholding: '', estimatedPayments: '',
-    };
-}
+import type { TaxWorksheet } from './worksheetFile';
+export { newWorksheet, worksheetYears, type TaxWorksheet } from './worksheetFile';
 
 const amount = (value: string, allowLoss = false) => parseTaxMoney(value === '' ? '0' : value, allowLoss);
 

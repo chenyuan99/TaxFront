@@ -11,7 +11,7 @@ import { sendPushToUser } from "./push";
 import { readAgentInput } from "./agentInput";
 import { summaryFormType } from "./semantic/extractionContract";
 
-export { taxfrontMcp } from "./mcp";
+export { worksheetDraft } from "./worksheet/account";
 export { runPrivateReview } from "./flows/privateReview";
 
 initializeApp();
