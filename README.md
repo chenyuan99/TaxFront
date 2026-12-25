@@ -164,6 +164,8 @@ Firestore trigger:
 
 The Accountant and Auditor request `googleai/gemini-4-carbon` through Genkit. Document extraction still requests `googleai/gemini-2.5-flash`. Dashboard agent prompts live in `functions/prompts/` and are copied into `functions/lib/prompts/` during build.
 
+The [evaluation harness](harness/README.md) runs the engine, Accountant, review strategies and practice exams. Existing commands under `tests/taxcalcbench/` remain supported.
+
 The [Accountant evaluation baseline](tests/taxcalcbench/prompts/README.md) uses TaxCalcBench’s TY2025 federal prompt and synthetic PDFs. It runs separately from authenticated preparation.
 
 The [paired review experiment](tests/taxcalcbench/EXPERIMENT.md#paired-review-experiment) compares a shared draft, self-review, independent verification and verification with TY25 Rust tools. Its offline demo requires no API key.
