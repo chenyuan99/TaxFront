@@ -32,7 +32,7 @@ export function Chat() {
         if (isOpen && !chatSessionRef.current) {
             chatSessionRef.current = geminiModel.startChat({
                 history: [],
-                systemInstruction: { parts: [{ text: SYSTEM_CONTEXT }] },
+                systemInstruction: SYSTEM_CONTEXT,
             });
         }
     }, [isOpen]);

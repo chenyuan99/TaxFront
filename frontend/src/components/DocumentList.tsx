@@ -1,4 +1,3 @@
-import React from 'react';
 import { Archive } from 'lucide-react';
 import { TaxDocument } from '../services/api';
 

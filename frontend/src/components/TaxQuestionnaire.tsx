@@ -106,7 +106,7 @@ export function TaxQuestionnaire({ uid }: Readonly<{ uid: string }>) {
         <section className="mx-auto my-8 max-w-xl rounded-xl bg-white p-6 shadow-sm">
             <h1 className="text-2xl font-bold text-gray-900">Contact questionnaire / 联系信息问卷</h1>
             {reference || previous ? (
-                <p role="status" className="mt-4">Submitted. Reference / 已提交，编号 {reference || previous}</p>
+                <output className="mt-4 block">Submitted. Reference / 已提交，编号 {reference || previous}</output>
             ) : (
                 <form className="mt-4 space-y-4" onSubmit={submit} noValidate>
                     <p className="text-sm text-gray-600">Drafts save to your account. / 草稿会自动保存到您的账户。</p>
