@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthProvider } from '../AuthProvider';
 import { NotificationBell } from './NotificationBell';
 import type { AppNotification } from '../services/notificationService';
 
@@ -47,7 +48,7 @@ beforeEach(async () => {
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
-    act(() => root.render(<NotificationBell />));
+    act(() => root.render(<AuthProvider><NotificationBell /></AuthProvider>));
     await act(async () => authChanged({ uid: 'alice' }));
     act(() => bell().click());
 });

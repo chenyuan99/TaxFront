@@ -1,0 +1,8 @@
+{
+  "name": "taxfront-accountant-benchmark",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "undici": "7.30.5"
+  }
+}

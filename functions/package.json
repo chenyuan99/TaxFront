@@ -1,6 +1,11 @@
 {
   "name": "taxfront-functions",
   "scripts": {
+    "sync:privacy": "node -e \"require('fs').copyFileSync('../frontend/src/privacy/policy.ts', 'src/privateQuestionPolicy.ts')\"",
+    "sync:schemas": "npm run sync:privacy && node -e \"require('node:fs').copyFileSync('../frontend/src/services/worksheetFile.ts', 'src/worksheet/worksheetFile.ts')\"",
+    "prebuild": "npm run sync:schemas",
+    "pretest": "npm run sync:schemas",
+    "pretest:watch": "npm run sync:schemas",
     "build": "tsc && node -e \"require('fs').cpSync('prompts', 'lib/prompts', {recursive:true})\"",
     "serve": "npm run build && firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",

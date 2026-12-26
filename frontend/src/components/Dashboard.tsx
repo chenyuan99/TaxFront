@@ -7,7 +7,11 @@ import { DocumentExtractionDetails } from './DocumentExtractionDetails';
 import { reviewFlags } from '../services/documentEvidence';
 import { DashboardUpload } from './DashboardUpload';
 import { Chat } from './Chat';
-import { api, FullAnalysisResponse, TaxDocument, TaxSummary } from '../services/api';
+import { api, type AnalysisYear, FullAnalysisResponse, TaxDocument, TaxSummary } from '../services/api';
+
+import { ReviewMode } from './ReviewMode';
+
+const analysisYears: readonly AnalysisYear[] = [2024, 2025, 2026, 2027];
 
 export function Dashboard() {
     // State Management
@@ -19,6 +23,7 @@ export function Dashboard() {
     const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
     const [selectedDocToArchive, setSelectedDocToArchive] = useState<TaxDocument | null>(null);
     const [aiResponse, setAiResponse] = useState<FullAnalysisResponse | null>(null);
+    const [analysisYear, setAnalysisYear] = useState<AnalysisYear>();
     const [analysisError, setAnalysisError] = useState(false);
     const [isAiLoading, setIsAiLoading] = useState(false);
     const [filingStatus, setFilingStatus] = useState<string>('single');
@@ -29,11 +34,12 @@ export function Dashboard() {
 
     // Utility Functions
     const handleRunAi = async () => {
+        if (!analysisYear) return;
         setIsAiLoading(true);
         setAiResponse(null);
         setAnalysisError(false);
         try {
-            setAiResponse(await api.runFullAnalysis({ filingStatus }));
+            setAiResponse(await api.runFullAnalysis({ filingStatus, taxYear: analysisYear }));
         } catch {
             setAnalysisError(true);
         } finally {
@@ -52,7 +58,9 @@ export function Dashboard() {
             ]);
             setDocuments(docsResponse.documents);
             setSummary(summaryResponse);
-            const profileFilingStatus = profileSnap?.exists() ? profileSnap.data()?.filingStatus : undefined;
+            const profile = profileSnap?.exists() ? profileSnap.data() : undefined;
+            setAnalysisYear(previous => previous ?? analysisYears.find(year => year === profile?.residencyTaxYear));
+            const profileFilingStatus = profile?.filingStatus;
             if (profileFilingStatus) {
                 setFilingStatus(profileFilingStatus);
                 setFilingStatusMissing(false);
@@ -119,6 +127,7 @@ export function Dashboard() {
         <div className="min-h-screen bg-gray-50">
             {/* Header Section */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div className="mb-5 flex sm:justify-end"><ReviewMode /></div>
                 <div className="flex justify-between items-center mb-8">
                     <h1 className="text-3xl font-bold text-gray-900">Tax Documents</h1>
                     <div className="flex items-center space-x-4">
@@ -168,13 +177,34 @@ export function Dashboard() {
                             <span>Filing status not set — defaulting to Single. <a href="/profile" className="underline font-medium">Complete your profile</a> for accurate analysis.</span>
                         </div>
                     )}
-                    <button
-                        onClick={handleRunAi}
-                        disabled={isAiLoading}
-                        className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 disabled:bg-indigo-300"
-                    >
-                        {isAiLoading ? 'Analyzing...' : 'Analyze My Taxes'}
-                    </button>
+                    <div className="flex flex-wrap items-end gap-3">
+                        <label className="text-sm font-medium text-gray-700">
+                            <span>Tax year</span>
+                            <select
+                                value={analysisYear ?? ''}
+                                disabled={isAiLoading}
+                                onChange={event => {
+                                    setAnalysisYear(analysisYears.find(year => String(year) === event.target.value));
+                                    setAiResponse(null);
+                                    setAnalysisError(false);
+                                }}
+                                className="mt-1 block rounded-md border border-gray-300 bg-white px-3 py-2 text-base"
+                            >
+                                <option value="">Select a year</option>
+                                {analysisYears.map(year => <option key={year} value={year}>{year}</option>)}
+                            </select>
+                        </label>
+                        <button
+                            onClick={handleRunAi}
+                            disabled={isAiLoading || !analysisYear}
+                            className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 disabled:bg-indigo-300"
+                        >
+                            {isAiLoading ? 'Analyzing...' : 'Analyze My Taxes'}
+                        </button>
+                    </div>
+                    <p className="mt-2 text-sm text-gray-600">
+                        Both reports use only documents for the selected year. Documents without a year are excluded.
+                    </p>
                     {analysisError && (
                         <p role="alert" className="mt-4 text-red-700">Tax analysis failed. Please try again.</p>
                     )}

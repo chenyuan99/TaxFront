@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { auth } from '../firebase';
+import { useAuthUser } from '../useAuthUser';
 import { User, LogOut, LayoutDashboard, Briefcase, Bug, Menu, X, FileText } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 
@@ -9,7 +10,7 @@ export function Navbar() {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const location = useLocation();
-    const user = auth.currentUser;
+    const user = useAuthUser();
 
     const navigation = [
         { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -46,11 +47,12 @@ export function Navbar() {
                         <div className="flex-shrink-0 flex items-center">
                             <span className="text-xl font-bold text-primary">TaxFront</span>
                         </div>
-                        <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <div className="hidden lg:ml-6 lg:flex lg:space-x-4 xl:space-x-8">
                             {navigation.map((item) => (
                                 <Link
                                     key={item.name}
                                     to={item.href}
+                                    aria-current={location.pathname === item.href ? 'page' : undefined}
                                     className={`inline-flex items-center px-1 pt-1 text-sm font-medium ${
                                         location.pathname === item.href
                                             ? 'text-dark border-b-2 border-dark'
@@ -111,7 +113,7 @@ export function Navbar() {
                     </div>
 
                     {/* Right side menu */}
-                    <div className="hidden sm:ml-6 sm:flex sm:items-center space-x-4">
+                    <div className="hidden lg:ml-6 lg:flex lg:items-center space-x-4">
                         <NotificationBell />
 
                         {/* Profile dropdown */}
@@ -168,7 +170,7 @@ export function Navbar() {
                     </div>
 
                     {/* Mobile menu button */}
-                    <div className="flex items-center space-x-2 sm:hidden">
+                    <div className="flex items-center space-x-2 lg:hidden">
                         <NotificationBell />
                         <button
                             onClick={() => setIsOpen(!isOpen)}
@@ -187,12 +189,13 @@ export function Navbar() {
 
             {/* Mobile menu */}
             {isOpen && (
-                <div className="sm:hidden">
+                <div className="lg:hidden">
                     <div className="pt-2 pb-3 space-y-1">
                         {navigation.map((item) => (
                             <Link
                                 key={item.name}
                                 to={item.href}
+                                aria-current={location.pathname === item.href ? 'page' : undefined}
                                 className={`block pl-3 pr-4 py-2 text-base font-medium ${
                                     location.pathname === item.href
                                         ? 'bg-light-bg border-dark text-dark'

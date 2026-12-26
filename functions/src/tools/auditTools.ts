@@ -1,6 +1,6 @@
 import { syncTool } from "./syncTool";
-import { z } from "genkit";
-import { getAI } from "../ai";
+import { tool, z } from "genkit";
+import { isSupportedTaxYear, matchesDocumentYear } from "../agentYear";
 import {
   FIELD_ALIASES,
   asText,
@@ -15,8 +15,6 @@ import {
   safeFloat,
 } from "../semantic/taxFields";
 import { isRecord, missingW2Evidence, scheduleBThreshold, readReviewSeverities, scoreReviewSeverities } from "./auditEvidence";
-
-let _tools: ReturnType<typeof buildAuditTools> | null = null;
 
 function scheduleCTriggers(data: Record<string, unknown>) {
   if (data.net_profit == null || data.total_expenses == null) return [];
@@ -38,10 +36,11 @@ function scheduleCTriggers(data: Record<string, unknown>) {
   return triggers;
 }
 
-function buildAuditTools() {
-  const ai = getAI();
+export function getAuditTools(taxYear: number) {
+  if (!isSupportedTaxYear(taxYear)) throw new RangeError("Unsupported tax year");
+  const reviewedYear = taxYear === 2024 || taxYear === 2025;
 
-  const checkAuditTriggers = ai.defineTool(
+  const checkAuditTriggers = tool(
     {
       name: "check_audit_triggers",
       description:
@@ -80,12 +79,9 @@ function buildAuditTools() {
 
       triggers.push(...scheduleCTriggers(data));
 
-      const charitable = data.charitable_contributions != null ? safeFloat(data.charitable_contributions) : null;
-      if (charitable != null && income > 0) {
-        const ratio = charitable / income;
-        if (ratio > 0.2) {
-          triggers.push({ trigger: "Charitable contributions exceed 20% of income", severity: "HIGH", detail: `Charitable deductions are ${Math.round(ratio * 100)}% of income. Review applicable limits in IRS Publication 526; 20% is only a TaxFront review threshold, not a universal limit.`, field: "charitable_contributions" });
-        }
+      const ratio = income > 0 ? safeFloat(data.charitable_contributions) / income : 0;
+      if (ratio > 0.2) {
+        triggers.push({ trigger: "Charitable contributions exceed 20% of income", severity: "HIGH", detail: `Charitable deductions are ${Math.round(ratio * 100)}% of income. Review applicable limits in IRS Publication 526; 20% is only a TaxFront review threshold, not a universal limit.`, field: "charitable_contributions" });
       }
 
       if (data.home_office_deduction || data.home_office) {
@@ -94,7 +90,7 @@ function buildAuditTools() {
 
       if (docType.includes("W2")) {
         for (const field of missingW2Evidence(data)) {
-          triggers.push({ trigger: `Missing W-2 field: ${field}`, severity: "MEDIUM", detail: `Federal extraction field '${field}' is absent or invalid. Check the source W-2; this is not a finding of taxpayer noncompliance.`, field, authority: "https://www.irs.gov/pub/irs-prior/iw2w3--2024.pdf" });
+          triggers.push({ trigger: `Missing W-2 field: ${field}`, severity: "MEDIUM", detail: `Federal extraction field '${field}' is absent or invalid. Check the source W-2; this is not a finding of taxpayer noncompliance.`, field, ...(reviewedYear && { authority: `https://www.irs.gov/pub/irs-prior/iw2w3--${taxYear}.pdf` }) });
         }
       }
 
@@ -102,7 +98,7 @@ function buildAuditTools() {
     })
   );
 
-  const crossReferenceIncome = ai.defineTool(
+  const crossReferenceIncome = tool(
     {
       name: "cross_reference_income",
       description:
@@ -120,6 +116,10 @@ function buildAuditTools() {
       const docs = isRecord(parsed) ? parsed.documents : parsed;
       if (!Array.isArray(docs) || !docs.every(doc => isRecord(doc) && isRecord(doc.extractedData ?? doc.metadata ?? {}))) {
         return { status: "error", message: "Expected an array of document objects with object extraction data" };
+      }
+
+      if (!docs.every(doc => matchesDocumentYear(doc, taxYear))) {
+        return { status: "error", message: `Only documents from ${taxYear} can be reviewed together` };
       }
 
       const agg = collectIncome(docs);
@@ -147,12 +147,12 @@ function buildAuditTools() {
         (total, doc) => total + pickAmount(extractedFieldsOf(doc), ["ordinary_dividends", ...FIELD_ALIASES.dividends]),
         0,
       );
-      if (scheduleBThreshold(agg.interestIncome, ordinaryDividends)) {
+      if (reviewedYear && scheduleBThreshold(agg.interestIncome, ordinaryDividends)) {
         findings.push({
           type: "SCHEDULE_B_REVIEW",
           severity: "MEDIUM",
           message: `Extracted interest ($${agg.interestIncome.toFixed(2)}) or dividend amounts ($${ordinaryDividends.toFixed(2)}) exceed $1,500 separately. Check taxable interest and ordinary dividends on the return; other criteria and adjustments may apply.`,
-          authority: "https://www.irs.gov/pub/irs-prior/i1040sb--2024.pdf",
+          authority: `https://www.irs.gov/pub/irs-prior/i1040sb--${taxYear}.pdf`,
         });
       }
 
@@ -164,7 +164,8 @@ function buildAuditTools() {
       };
 
       return {
-        status: "ok", documentsAnalyzed: docs.length,
+        status: "ok", taxYear, documentsAnalyzed: docs.length,
+        ...(!reviewedYear && { limitation: `Schedule B threshold screening is unavailable for ${taxYear}.` }),
         totalDocumentedIncome: round2(agg.totalIncome),
         incomeSources: agg.sources.map((s) => ({
           source: `${sourceLabels[s.category] ?? s.documentType} (${s.documentId.slice(0, 8)}…)`,
@@ -176,7 +177,7 @@ function buildAuditTools() {
     })
   );
 
-  const calculateAuditRiskScore = ai.defineTool(
+  const calculateAuditRiskScore = tool(
     {
       name: "calculate_audit_risk_score",
       description:
@@ -201,9 +202,4 @@ function buildAuditTools() {
   );
 
   return { checkAuditTriggers, crossReferenceIncome, calculateAuditRiskScore };
-}
-
-export function getAuditTools() {
-  _tools ??= buildAuditTools();
-  return _tools;
 }

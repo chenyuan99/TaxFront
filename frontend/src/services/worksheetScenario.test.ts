@@ -12,6 +12,23 @@ function summary(federal: bigint, nj: bigint | null, paid: bigint | null): Summa
 }
 
 describe('worksheet scenario comparison', () => {
+    it('compares against a preferential baseline even when NJ coverage changes and the new tax is zero', () => {
+        const draft = { ...newWorksheet(), eligibleNetCapitalGain: '50000', preferentialConfirmed: true };
+        const original = summary(8250n, null, null);
+        original.rows = [['Federal income tax after preferential rates', 8250n], ['Preferential income in 15% band', 55000n]];
+        const before = scenarioSnapshot(draft, 'Single', original);
+        const after = scenarioSnapshot({ ...newWorksheet(), nj: true, njIncome: '0' }, 'Single', summary(0n, 0n, null));
+        const { outcomes } = compareScenarios(before, after);
+        expect(outcomes).toContainEqual({ label: 'Federal income tax', baseline: 8250n, current: 0n, delta: -8250n });
+        expect(outcomes.find(row => row.label.startsWith('Combined estimate'))?.delta).toBeUndefined();
+        expect(outcomes.find(row => row.label === 'Preferential income in 15% band'))
+            .toMatchObject({ baseline: 55000n, current: undefined, delta: undefined });
+        expect(compareScenarios(before, before).outcomes).toContainEqual({
+            label: 'Federal income tax after preferential rates', baseline: 8250n, current: 8250n, delta: 0n,
+        });
+        expect(original.rows[0]).toEqual(['Federal income tax after preferential rates', 8250n]);
+    });
+
     it('retains exact cents and compares signed payment positions across zero', () => {
         const draft = { ...newWorksheet(), comparePayments: true };
         const tax = 900719925474099300n;

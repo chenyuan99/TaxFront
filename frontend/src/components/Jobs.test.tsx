@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthProvider } from '../AuthProvider';
 import { Jobs } from './Jobs';
 import type { Job } from '../services/jobService';
 
@@ -51,7 +52,7 @@ function openJobs() {
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
-    act(() => root.render(<Jobs />));
+    act(() => root.render(<AuthProvider><Jobs /></AuthProvider>));
     act(() => authChanged({ uid: 'first' }));
 }
 

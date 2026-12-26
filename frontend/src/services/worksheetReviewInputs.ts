@@ -28,13 +28,19 @@ export function worksheetReviewInputs(draft: Readonly<TaxWorksheet>): InputGroup
     );
     if (draft.nj) paymentRows.push(['New Jersey taxable income', enteredAmount(draft.njIncome)]);
 
-    return [
-        { title: 'Income', rows: [
+    const incomeRows: InputGroup['rows'] = [
             ['Federal taxable wages', enteredAmount(draft.wages)],
             ['Other ordinary taxable income', enteredAmount(draft.otherIncome)],
+            ['Qualified dividends', enteredAmount(draft.qualifiedDividends)],
+            ['Eligible net capital gain', enteredAmount(draft.eligibleNetCapitalGain)],
             ['Net self-employment profit or loss', enteredAmount(draft.netProfit, true)],
             ['Social Security-covered wages', enteredAmount(draft.coveredWages)],
-        ] },
+    ];
+    if (draft.qualifiedDividends !== '' || draft.eligibleNetCapitalGain !== '') {
+        incomeRows.push(['Preferential-income scope confirmed', draft.preferentialConfirmed ? 'Yes' : 'No']);
+    }
+    return [
+        { title: 'Income', rows: incomeRows },
         { title: 'Deductions', rows: deductionRows },
         { title: 'Payments & New Jersey', rows: paymentRows },
     ];

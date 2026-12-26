@@ -1,3 +1,43 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+    .public-header {
+        @apply bg-white shadow w-full z-10;
+    }
+
+    .public-nav {
+        @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    }
+
+    .public-primary, .public-secondary {
+        @apply inline-flex items-center justify-center gap-2 px-6 py-3 border rounded-md text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed;
+    }
+
+    .public-primary {
+        @apply border-transparent text-white bg-dark hover:bg-dark-hover;
+    }
+
+    .public-secondary {
+        @apply border-dark text-dark bg-white hover:bg-gray-50;
+    }
+}
+
+@layer components {
+    .dashboard-tool-page {
+        @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+    }
+
+    .dashboard-tool-panel {
+        @apply min-w-0 bg-white rounded-lg shadow p-6;
+    }
+
+    .dashboard-tools .public-primary {
+        @apply bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 px-4 py-2;
+    }
+
+    .dashboard-tools .public-secondary {
+        @apply border-gray-300 text-gray-700 px-4 py-2;
+    }
+}

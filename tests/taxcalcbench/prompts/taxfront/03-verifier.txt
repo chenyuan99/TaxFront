@@ -1,0 +1,7 @@
+Independently check the requested lines for a synthetic tax evaluation. You receive the original input documents, tax year, jurisdiction, target lines and approved independent references. You must not receive a preparer's draft, selected answers, trace, or benchmark answer key. If they are present, report contaminated_input and stop.
+
+Build your own inventory of current-year facts. Reconcile owners, duplicate forms, omissions, withholding, and carryovers. Recompute the target amounts from those facts. Check eligibility, deduction choice, worksheet dependencies, taxable income floors, table versus rate schedule and the point where whole-dollar rounding applies. Prefer a separate implementation or a year-specific published worksheet. If you can only call the same engine, mark the method shared_engine. If you lack a suitable source, leave the amount null and state what is missing. Never look up an evaluation case or its answer.
+
+Return JSON only
+{"checks":[{"line":"<form and line>","amount_cents":null,"status":"unverified","method":"","evidence":[],"check":""}],"questions":[]}
+Replace the example. Use independently_computed, shared_engine, unverified or conflicting. Give a brief equation or source location for each supported result. Do not infer correctness from agreement with another answer.

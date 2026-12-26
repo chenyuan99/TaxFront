@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getAccountantTools } from "../src/tools/accountantTools";
 import { getTaxCalcTools } from "../src/tools/taxCalc";
 
 const { calculateFederalTax, getStandardDeduction, compareFilingScenarios } = getTaxCalcTools();
@@ -55,5 +56,81 @@ describe("Rust state and self-employment tools", () => {
       .toMatchObject({ status: "ok", taxYear: 2024, seTax: 0, deductibleHalf: 0 });
     expect(await estimateSelfEmploymentTax({ taxYear: 2028, netProfit: 0 }))
       .toMatchObject({ status: "error" });
+  });
+});
+
+describe("accountant tools bound to the selected year", () => {
+  const filingStatus = "single";
+  const scoped = getTaxCalcTools(2027);
+  const accountant = getAccountantTools(2027);
+
+  it("uses the request year for every estimate if the model omits it", async () => {
+    const results = await Promise.all([
+      scoped.calculateFederalTax({ filingStatus, grossIncome: 68_625 }),
+      scoped.getStandardDeduction({ filingStatus }),
+      scoped.estimateSelfEmploymentTax({ netProfit: 100_000 }),
+      scoped.estimateStateIncomeTax({ state: "NJ", filingStatus, stateTaxableIncome: 100_000 }),
+      scoped.compareFilingScenarios({ spouse1Income: 70_000, spouse2Income: 70_000 }),
+    ]);
+    for (const result of results) expect(result).toMatchObject({ status: "ok", taxYear: 2027 });
+    expect(results[0]).toMatchObject({ estimatedFederalTax: 5_987 });
+    expect(results[1]).toMatchObject({ baseStandardDeduction: 16_600 });
+    expect(results[2]).toMatchObject({ ssWageBase: 192_300 });
+    expect(results[4]).toMatchObject({ marriedFilingJointly: { estimatedTax: 12_579 } });
+  });
+
+  it("does not let the model override the selected year", async () => {
+    const taxYear = 2024;
+    const documentsJson = "[]";
+    const results = await Promise.all([
+      scoped.calculateFederalTax({ taxYear, filingStatus, grossIncome: 50_000 }),
+      scoped.getStandardDeduction({ taxYear, filingStatus }),
+      scoped.estimateSelfEmploymentTax({ taxYear, netProfit: 500 }),
+      scoped.estimateStateIncomeTax({ taxYear, state: "NJ", filingStatus, stateTaxableIncome: 100_000 }),
+      scoped.compareFilingScenarios({ taxYear, spouse1Income: 1, spouse2Income: 2 }),
+      scoped.identifyApplicableCredits({ taxYear, filingStatus, agi: 15_000 }),
+      accountant.buildTaxSummary({ taxYear, filingStatus, documentsJson }),
+      accountant.suggestDeductions({ taxYear, filingStatus, documentsJson, grossIncome: 50_000 }),
+    ]);
+    for (const result of results) expect(result).toMatchObject({ status: "error", message: expect.stringContaining("selected year") });
+  });
+
+  it("isolates simultaneous requests and allows the model to repeat the selected year", async () => {
+    const earlier = getTaxCalcTools(2025);
+    const [a, b, c] = await Promise.all([
+      earlier.getStandardDeduction({ filingStatus }),
+      scoped.getStandardDeduction({ filingStatus, taxYear: 2027 }),
+      earlier.getStandardDeduction({ filingStatus, taxYear: 2025 }),
+    ]);
+    expect(a).toMatchObject({ taxYear: 2025, baseStandardDeduction: 15_750 });
+    expect(b).toMatchObject({ taxYear: 2027, baseStandardDeduction: 16_600 });
+    expect(c).toEqual(a);
+  });
+
+  it.each([2023, 2024.5, 2028])("rejects unsupported request year %s", (year) => {
+    expect(() => getTaxCalcTools(year)).toThrow("Unsupported tax year");
+    expect(() => getAccountantTools(year)).toThrow("Unsupported tax year");
+  });
+
+  it("keeps year-specific credit and deduction screening limited to 2024", async () => {
+    const credit = { filingStatus, agi: 5_000 };
+    const deduction = { filingStatus, documentsJson: "[]", grossIncome: 5_000 };
+    expect(await scoped.identifyApplicableCredits(credit)).toMatchObject({ status: "error" });
+    expect(await accountant.suggestDeductions(deduction)).toMatchObject({ status: "error" });
+    expect(await getTaxCalcTools(2024).identifyApplicableCredits(credit)).toMatchObject({ status: "ok" });
+    expect(await getAccountantTools(2024).suggestDeductions(deduction)).toMatchObject({ status: "ok" });
+  });
+
+  it("rejects mixed, ambiguous or undated documents before aggregating", async () => {
+    const w2 = { tax_year: "2027", documentType: "W-2", extractedData: { wages: 500 } };
+    const summary = (documents: unknown[]) =>
+      accountant.buildTaxSummary({ filingStatus, documentsJson: JSON.stringify(documents) });
+    expect(await summary([w2])).toMatchObject({ status: "ok", taxYear: 2027, incomeSummary: { totalIncome: 500 } });
+    for (const invalid of [{ taxYear: 2024 }, { ...w2, taxYear: 2024 }, {}, null]) {
+      expect(await summary([w2, invalid])).toMatchObject({ status: "error" });
+    }
+    expect(await getAccountantTools(2024).suggestDeductions({
+      filingStatus, documentsJson: JSON.stringify([w2]), grossIncome: 500,
+    })).toMatchObject({ status: "error" });
   });
 });

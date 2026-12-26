@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Auth } from './Auth';
+import { AuthProvider } from '../AuthProvider';
 import { Profile } from './Profile';
 
 vi.mock('../firebase', () => ({
@@ -50,7 +51,7 @@ it('associates the sign-in labels with their credential fields', async () => {
 });
 
 it('connects all twelve personal, income and tax situation labels to their profile controls', async () => {
-    await act(async () => root.render(<Profile />));
+    await act(async () => root.render(<AuthProvider><Profile /></AuthProvider>));
     const names = ['firstName', 'lastName', 'ssn', 'dateOfBirth', 'employmentIncome',
         'selfEmploymentIncome', 'investmentIncome', 'cryptoIncome', 'hasHealthInsurance',
         'hasMortgage', 'hasStudentLoans', 'hasRetirementAccounts'];

@@ -18,3 +18,14 @@ The dashboard SHALL validate each selected document, show its individual outcome
 #### Scenario: Queued document
 - **WHEN** an eligible document record has been created
 - **THEN** the dashboard reports submission and provides the Jobs page for the background extraction result
+
+#### Scenario: Drop or choose documents
+- **WHEN** a signed-in user drags files over the dashboard upload area
+- **THEN** it highlights the target and clears the highlight on leave or drop
+- **AND** dropping files uses the same validation, per-file feedback and automatic extraction as the keyboard-accessible picker
+- **AND** text and link drags do not submit documents
+
+#### Scenario: Drop during an active batch
+- **WHEN** a user drops more files while an upload is active
+- **THEN** the dashboard prevents the browser from opening the files and starts no additional transfers
+- **AND** both selection methods are available again after the batch finishes

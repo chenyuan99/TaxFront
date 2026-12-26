@@ -24,7 +24,9 @@ export type ProcessingResult = components['schemas']['ProcessingResult'];
 export type DocumentMetadata = components['schemas']['DocumentMetadata'];
 export type DocumentStatusResponse = components['schemas']['DocumentStatusResponse'];
 export type AgentRequest = components['schemas']['AgentRequest'];
+export type AnalysisYear = components['schemas']['AnalysisYear'];
 export type AccountantAgentRequest = components['schemas']['AccountantAgentRequest'];
+export type AgentReport = components['schemas']['AgentReport'];
 export type AgentResponse = components['schemas']['AgentResponse'];
 
 async function getIdToken(): Promise<string> {
@@ -63,7 +65,7 @@ async function callFunction<T>(endpoint: string, method: 'GET' | 'POST' = 'GET',
             credentials: 'include',
             mode: 'cors',
             signal: controller.signal,
-            ...(data && { body: JSON.stringify(data) }),
+            ...(data ? { body: JSON.stringify(data) } : {}),
         });
 
         if (!response.ok) {
@@ -90,11 +92,23 @@ export interface FullAnalysisResponse {
     userId: string;
     accountant: string;
     auditor: string;
+    reports?: { accountant: AgentReport; auditor: AgentReport };
 }
 
 export const api = {
-    runFullAnalysis: async (data: { filingStatus: string }) => {
-        const callable = httpsCallable<{ filingStatus: string }, FullAnalysisResponse>(functions, 'runFullAnalysis', {
+    worksheetDraft: async (data: components['schemas']['WorksheetDraftRequest']) => {
+        if (auth.currentUser?.uid !== data.expectedUid) throw new Error('Account changed.');
+        const callable = httpsCallable<typeof data, components['schemas']['WorksheetDraftResponse']>(
+            functions, 'worksheetDraft');
+        return (await callable(data)).data;
+    },
+    runPrivateReview: async (data: components['schemas']['PrivateReviewRequest']) => {
+        const callable = httpsCallable<typeof data, components['schemas']['PrivateReviewResponse']>(
+            functions, 'runPrivateReview');
+        return (await callable(data)).data;
+    },
+    runFullAnalysis: async (data: { filingStatus: string; taxYear: AnalysisYear }) => {
+        const callable = httpsCallable<typeof data, FullAnalysisResponse>(functions, 'runFullAnalysis', {
             timeout: 300_000,
         });
         return (await callable(data)).data;
@@ -119,7 +133,7 @@ export const api = {
     getDocumentStatus: (documentId: string) =>
         callFunction<DocumentStatusResponse>(`/get_document_status?documentId=${encodeURIComponent(documentId)}`),
 
-    runAccountant: async (data: { filingStatus: string; task: string }) => {
+    runAccountant: async (data: { filingStatus: string; task: string; taxYear: AnalysisYear }) => {
         const callable = httpsCallable(functions, 'runAccountant');
         const result = await callable({
             ...data,
@@ -128,7 +142,7 @@ export const api = {
         return result.data as AgentResponse;
     },
 
-    runAuditor: async (data: { task: string }) => {
+    runAuditor: async (data: { task: string; taxYear: AnalysisYear }) => {
         const callable = httpsCallable(functions, 'runAuditor');
         const result = await callable({
             ...data,

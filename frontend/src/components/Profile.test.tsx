@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     auth: { currentUser: { uid: 'a' } }, getDoc: vi.fn(), setDoc: vi.fn(),
 }));
 vi.mock('../firebase', () => ({ auth: mocks.auth, db: {} }));
-vi.mock('react-firebase-hooks/auth', () => ({ useAuthState: () => [mocks.auth.currentUser, false] }));
+vi.mock('../useAuthUser', () => ({ useAuthUser: () => mocks.auth.currentUser }));
 vi.mock('firebase/firestore', () => ({
     doc: (_db: unknown, _collection: string, uid: string) => uid,
     getDoc: mocks.getDoc, setDoc: mocks.setDoc,

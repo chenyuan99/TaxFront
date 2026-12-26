@@ -8,3 +8,4 @@
 - [x] Validate OpenSpec and run focused Functions test suite locally.
 - [x] Add independent non-deploying Functions pre-merge CI.
 - [ ] Complete full Functions CI and review PR before merge.
+- [x] Verify dated IRS references and guidance boundaries in the Auditor request.

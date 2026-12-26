@@ -12,6 +12,8 @@ describe('worksheet review input recap', () => {
         expect(groups[0].rows).toEqual([
             ['Federal taxable wages', '$12,345.67'],
             ['Other ordinary taxable income', '$0.00'],
+            ['Qualified dividends', 'Not entered (treated as $0.00)'],
+            ['Eligible net capital gain', 'Not entered (treated as $0.00)'],
             ['Net self-employment profit or loss', '-$42.50'],
             ['Social Security-covered wages', 'Not entered (treated as $0.00)'],
         ]);

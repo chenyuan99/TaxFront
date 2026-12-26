@@ -34,10 +34,20 @@ describe('api.runFullAnalysis', () => {
         };
         callAnalysis.mockResolvedValueOnce({ data: analysis });
 
-        await expect(api.runFullAnalysis({ filingStatus: 'single' })).resolves.toEqual(analysis);
+        await expect(api.runFullAnalysis({ filingStatus: 'single', taxYear: 2025 })).resolves.toEqual(analysis);
         expect(createCallable).toHaveBeenCalledWith({}, 'runFullAnalysis', { timeout: 300_000 });
-        expect(callAnalysis).toHaveBeenCalledExactlyOnceWith({ filingStatus: 'single' });
+        expect(callAnalysis).toHaveBeenCalledExactlyOnceWith({ filingStatus: 'single', taxYear: 2025 });
     });
+});
+
+it('forwards the analysis year to both single-agent callables', async () => {
+    callAnalysis.mockResolvedValue({ data: { status: 'ok' } });
+    await api.runAccountant({ filingStatus: 'single', task: 'Summarize', taxYear: 2025 });
+    await api.runAuditor({ task: 'Review', taxYear: 2026 });
+    expect(createCallable).toHaveBeenNthCalledWith(1, {}, 'runAccountant');
+    expect(createCallable).toHaveBeenNthCalledWith(2, {}, 'runAuditor');
+    expect(callAnalysis).toHaveBeenNthCalledWith(1, expect.objectContaining({ taxYear: 2025 }));
+    expect(callAnalysis).toHaveBeenNthCalledWith(2, expect.objectContaining({ taxYear: 2026 }));
 });
 
 // ── helpers ────────────────────────────────────────────────────────────────
