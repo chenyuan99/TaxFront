@@ -1,0 +1,79 @@
+import { Percent } from 'lucide-react';
+import { emptyNjInputs, njResidentCheck, supportsNjThreshold, type NjEstimate, type NjInputs } from '../services/njResident';
+import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
+
+const field = 'w-full bg-white border border-gray-300 rounded-md py-2.5 px-3';
+const label = 'block text-sm font-medium text-gray-700 mb-2';
+
+export function NjCalculatorInputs({ year, input, onChange }: Readonly<{
+    year: number;
+    input: NjInputs;
+    onChange: (next: NjInputs) => void;
+}>) {
+    const check = njResidentCheck(year, input);
+    return <fieldset className="min-w-0 space-y-4">
+        <legend className="font-medium text-gray-900">New Jersey income</legend>
+        {supportsNjThreshold(year) && <div>
+            <label className={label} htmlFor="nj-resident-status">Full-year NJ resident filing status (optional)</label>
+            <select className={field} id="nj-resident-status" value={input.residentStatus}
+                onChange={event => onChange({ ...emptyNjInputs, residentStatus: event.target.value as NjInputs['residentStatus'] })}>
+                <option value="">Rate schedule only · use federal status</option>
+                <option value="single">Single</option>
+                <option value="married_filing_jointly">Married / civil union, filing jointly</option>
+                <option value="married_filing_separately">Married / civil union, filing separately</option>
+                <option value="head_of_household">Head of household</option>
+                <option value="qualifying_surviving_spouse">Qualifying widow(er) / surviving civil union partner</option>
+            </select>
+            <p className="mt-1 text-sm text-gray-600">Choose your NJ status to check the income threshold if you lived in NJ all year. See the{' '}
+                <a className="underline" target="_blank" rel="noreferrer"
+                    href={`https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/${year}/1040i.pdf#page=22`}>{year} NJ-1040 instructions</a>.
+            </p>
+        </div>}
+        {check && <div>
+            <label className={label} htmlFor="nj-gross-income">NJ gross income (line 29)</label>
+            <input id="nj-gross-income" type="text" inputMode="decimal" autoComplete="off" className={field}
+                value={input.gross} onChange={event => onChange({ ...input, gross: formatTaxInput(event.target.value), taxable: '' })}
+                aria-describedby="nj-gross-help" />
+            <p className="mt-1 text-sm text-gray-600" id="nj-gross-help">
+                Use your NJ income after retirement exclusions. Enter 0 if none. At or below {formatTaxMoney(check.threshold)}, skip line 42.
+            </p>
+        </div>}
+        {(!check || (check.gross !== null && !check.skipTax)) && <div>
+            <label className={label} htmlFor="state-taxable-income">
+                Annual New Jersey Taxable Income{check && ' (line 42)'}
+            </label>
+            <input id="state-taxable-income" type="text" inputMode="decimal" autoComplete="off" value={input.taxable}
+                onChange={event => onChange({ ...input, taxable: formatTaxInput(event.target.value) })}
+                placeholder="0.00" className={field} aria-describedby="nj-taxable-help" />
+            <p id="nj-taxable-help" className="mt-1 text-sm text-gray-600">Use NJ taxable income after state deductions and exemptions. This can differ from federal taxable income.</p>
+        </div>}
+    </fieldset>;
+}
+
+export function NjTaxSummary({ year, estimate }: Readonly<{ year: number; estimate: NjEstimate }>) {
+    const { tax, taxable, check } = estimate;
+    return <section className="bg-gray-50 rounded-lg p-6" aria-labelledby="nj-summary">
+        <h2 id="nj-summary" className="text-lg font-semibold text-gray-900 mb-4">New Jersey Tax Summary · {year}</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h3 className="text-sm font-medium text-gray-500">Estimated State Tax</h3>
+                <p className="mt-1 text-3xl font-bold text-gray-900">{formatTaxMoney(tax)}</p>
+            </div>
+            {taxable !== null && <div>
+                <h3 className="text-sm font-medium text-gray-500">Effective State Tax Rate</h3>
+                <div className="flex items-center mt-1">
+                    <Percent aria-hidden="true" className="h-5 w-5 text-gray-400 mr-1" />
+                    <p className="text-2xl font-semibold text-gray-900">
+                        {taxable > 0n ? Number((tax * 1000n + taxable / 2n) / taxable) / 10 : 0}%
+                    </p>
+                </div>
+            </div>}
+        </div>
+        {check && <p className="mt-3 text-sm text-gray-700">
+            NJ gross income is {check.skipTax ? 'at or below' : 'above'} the {formatTaxMoney(check.threshold)} threshold.{' '}
+            {check.skipTax
+                ? 'Ordinary NJ income tax is zero. You may still need to file to claim withholding, estimated payments or credits.'
+                : 'The estimate uses the NJ rate schedule for your selected state status and line 42 income.'}
+        </p>}
+    </section>;
+}

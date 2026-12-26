@@ -1,0 +1,54 @@
+import type { FilingStatus, TaxCore } from './taxCore';
+import { parseTaxMoney } from './taxMoney';
+
+export interface NjInputs {
+    residentStatus: FilingStatus | '';
+    gross: string;
+    taxable: string;
+}
+
+export const emptyNjInputs: NjInputs = { residentStatus: '', gross: '', taxable: '' };
+
+// NJ-1040 instructions, pages 20 and 23. Only offer years reviewed for this rule.
+export function supportsNjThreshold(year: number) {
+    return year === 2024 || year === 2025;
+}
+
+const thresholds: Record<FilingStatus, bigint> = {
+    single: 1_000_000n,
+    married_filing_separately: 1_000_000n,
+    married_filing_jointly: 2_000_000n,
+    head_of_household: 2_000_000n,
+    qualifying_surviving_spouse: 2_000_000n,
+};
+
+export function njResidentCheck(year: number, input: NjInputs) {
+    if (input.residentStatus === '') return null;
+    const threshold = thresholds[input.residentStatus];
+    if (!supportsNjThreshold(year) || typeof threshold !== 'bigint') {
+        throw new RangeError('Unsupported NJ-1040 year or filing status.');
+    }
+    // An incomplete edit must never qualify as zero gross income.
+    try {
+        const gross = parseTaxMoney(input.gross);
+        return { threshold, gross, skipTax: gross <= threshold };
+    } catch {
+        return { threshold, gross: null, skipTax: false };
+    }
+}
+
+export function estimateNjIncomeTax(core: TaxCore, year: number, federalStatus: FilingStatus, input: NjInputs) {
+    const check = njResidentCheck(year, input);
+    if (check?.gross === null) throw new RangeError('Enter valid NJ gross income for line 29. Enter 0 if none.');
+    if (check?.skipTax) return { tax: 0n, taxable: null, check };
+
+    if (check && !input.taxable) throw new RangeError('Enter NJ taxable income for line 42. Enter 0 if none.');
+    const taxable = parseTaxMoney(input.taxable);
+    if (check && taxable > check.gross) {
+        throw new RangeError('NJ taxable income on line 42 cannot exceed gross income on line 29.');
+    }
+    const tax = core.stateIncomeTaxCents(year, 'NJ', input.residentStatus || federalStatus, taxable);
+    return { tax, taxable, check };
+}
+
+export type NjEstimate = ReturnType<typeof estimateNjIncomeTax>;
