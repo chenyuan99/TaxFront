@@ -4,6 +4,7 @@ import { deleteDoc, doc, getDoc } from 'firebase/firestore';
 import { ref, deleteObject } from 'firebase/storage';
 import { RefreshCcw } from 'lucide-react';
 import { DocumentExtractionDetails } from './DocumentExtractionDetails';
+import type { FilingStatus } from '../services/taxCore';
 import { reviewFlags } from '../services/documentEvidence';
 import { DashboardUpload } from './DashboardUpload';
 import { Chat } from './Chat';
@@ -12,6 +13,14 @@ import { api, type AnalysisYear, FullAnalysisResponse, TaxDocument, TaxSummary }
 import { ReviewMode } from './ReviewMode';
 
 const analysisYears: readonly AnalysisYear[] = [2024, 2025, 2026, 2027];
+
+// Profile stores shorter names than the accountant's tax tools accept.
+const profileStatusAliases = new Map<string, FilingStatus>([
+    ['married_joint', 'married_filing_jointly'],
+    ['married_separate', 'married_filing_separately'],
+    ['head_household', 'head_of_household'],
+    ['qualifying_widow', 'qualifying_surviving_spouse'],
+]);
 
 export function Dashboard() {
     // State Management
@@ -26,15 +35,18 @@ export function Dashboard() {
     const [analysisYear, setAnalysisYear] = useState<AnalysisYear>();
     const [analysisError, setAnalysisError] = useState(false);
     const [isAiLoading, setIsAiLoading] = useState(false);
-    const [filingStatus, setFilingStatus] = useState<string>('single');
-    const [filingStatusMissing, setFilingStatusMissing] = useState(false);
+    const [profileFilingStatus, setProfileFilingStatus] = useState<string>();
 
     const flaggedDocuments = documents.filter(document => reviewFlags(document).length > 0);
     const visibleDocuments = flaggedOnly ? flaggedDocuments : documents;
 
     // Utility Functions
+    //= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+    //# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
     const handleRunAi = async () => {
         if (!analysisYear) return;
+        const savedStatus = profileFilingStatus || 'single';
+        const filingStatus = profileStatusAliases.get(savedStatus) ?? savedStatus;
         setIsAiLoading(true);
         setAiResponse(null);
         setAnalysisError(false);
@@ -60,13 +72,7 @@ export function Dashboard() {
             setSummary(summaryResponse);
             const profile = profileSnap?.exists() ? profileSnap.data() : undefined;
             setAnalysisYear(previous => previous ?? analysisYears.find(year => year === profile?.residencyTaxYear));
-            const profileFilingStatus = profile?.filingStatus;
-            if (profileFilingStatus) {
-                setFilingStatus(profileFilingStatus);
-                setFilingStatusMissing(false);
-            } else {
-                setFilingStatusMissing(true);
-            }
+            setProfileFilingStatus(profile?.filingStatus);
         } catch (error) {
             console.error('Error fetching data:', error);
         } finally {
@@ -172,7 +178,7 @@ export function Dashboard() {
 
                 <div className="bg-white rounded-lg shadow p-6 mb-8">
                     <h2 className="text-lg font-medium mb-4">AI Tax Analysis</h2>
-                    {filingStatusMissing && (
+                    {!profileFilingStatus && (
                         <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md flex items-center justify-between text-sm text-yellow-800">
                             <span>Filing status not set — defaulting to Single. <a href="/profile" className="underline font-medium">Complete your profile</a> for accurate analysis.</span>
                         </div>

@@ -90,3 +90,43 @@ it.each([[2025, '2025'], [2021, '']] as const)('prefills only a supported saved 
         await act(async () => root.unmount());
     }
 });
+
+//= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+//= type=test
+//# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
+it('uses the refreshed profile status for analysis and falls back to Single when it is cleared', async () => {
+    listDocs.mockResolvedValue({ documents: [] });
+    summary.mockResolvedValue({ totalDocuments: 0, documentTypes: {}, lastUpdated: null });
+    analyze.mockClear().mockResolvedValue({ accountant: 'Preparation report', auditor: 'Review report' });
+    const statuses = [
+        ['married_joint', 'married_filing_jointly'],
+        [undefined, 'single'],
+        ['head_household', 'head_of_household'],
+        ['married_separate', 'married_filing_separately'],
+        ['qualifying_widow', 'qualifying_surviving_spouse'],
+        ['single', 'single'],
+    ] as const;
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const click = (label: string) => act(async () => {
+        const button = Array.from(host.querySelectorAll('button')).find(b => b.textContent?.trim() === label);
+        if (!button) throw new Error(`Missing button: ${label}`);
+        button.click();
+    });
+    try {
+        for (const [index, [saved, expected]] of statuses.entries()) {
+            getProfile.mockResolvedValueOnce({
+                exists: () => true,
+                data: () => ({ residencyTaxYear: 2025, filingStatus: saved }),
+            });
+            if (index === 0) await act(async () => root.render(<Dashboard />));
+            else await click('Refresh');
+
+            expect(host.textContent?.includes('defaulting to Single')).toBe(saved === undefined);
+            await click('Analyze My Taxes');
+            expect(analyze).toHaveBeenNthCalledWith(index + 1, { filingStatus: expected, taxYear: 2025 });
+        }
+    } finally {
+        await act(async () => root.unmount());
+    }
+});
