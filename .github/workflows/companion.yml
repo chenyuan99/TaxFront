@@ -1,0 +1,44 @@
+name: Chrome companion
+on:
+  push:
+    branches: [main, 'feat/**', 'fix/**']
+    paths:
+      - 'extension/**'
+      - 'frontend/src/components/LinkExtension*'
+      - 'functions/src/extensionAuth.ts'
+      - '.github/workflows/companion.yml'
+  pull_request:
+    paths:
+      - 'extension/**'
+      - 'frontend/src/components/LinkExtension*'
+      - 'functions/src/extensionAuth.ts'
+      - '.github/workflows/companion.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright-core install chromium --with-deps --no-shell
+      - run: node smoke.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: taxfront-companion
+          path: extension/dist/
+          if-no-files-found: error

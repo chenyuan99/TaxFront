@@ -1,0 +1,150 @@
+name: Upgrade Documentation Dependencies
+
+on:
+  schedule:
+    # Run every Monday at 9:00 AM UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch: # Allow manual trigger
+  push:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'docs/**'
+      - 'scripts/refresh-mintlify-lock.mjs'
+      - '.github/workflows/upgrade-docs.yml'
+  pull_request:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'docs/**'
+      - 'scripts/refresh-mintlify-lock.mjs'
+      - '.github/workflows/upgrade-docs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    outputs:
+      updates: ${{ steps.check_updates.outputs.updates_available }}
+      current: ${{ steps.check_updates.outputs.current_version }}
+      latest: ${{ steps.check_updates.outputs.latest_version }}
+      workdir: ${{ steps.docs_workspace.outputs.workdir }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Locate docs workspace
+        id: docs_workspace
+        run: |
+          if [ -f docs/mint.json ]; then
+            echo "workdir=docs" >> "$GITHUB_OUTPUT"
+          else
+            echo "workdir=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check for Mintlify updates
+        id: check_updates
+        working-directory: ${{ steps.docs_workspace.outputs.workdir }}
+        run: |
+          # Read currently pinned local Mintlify version, if any.
+          if [ -f package.json ]; then
+            CURRENT_VERSION=$(node -e "const fs=require('fs');const p='package.json';const pkg=JSON.parse(fs.readFileSync(p,'utf8'));const v=(pkg.devDependencies&&pkg.devDependencies.mintlify)||(pkg.dependencies&&pkg.dependencies.mintlify)||'';process.stdout.write(v);")
+            if [ -z "$CURRENT_VERSION" ]; then
+              CURRENT_VERSION="not installed"
+            fi
+          else
+            CURRENT_VERSION="not installed"
+          fi
+
+          # Get latest Mintlify version from npm registry.
+          LATEST_VERSION=$(npm view mintlify version)
+
+          echo "current_version=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "latest_version=$LATEST_VERSION" >> "$GITHUB_OUTPUT"
+
+          if [ "$CURRENT_VERSION" != "$LATEST_VERSION" ]; then
+            echo "updates_available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "updates_available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Initialize package.json if not exists
+        if: steps.check_updates.outputs.updates_available == 'true'
+        working-directory: ${{ steps.docs_workspace.outputs.workdir }}
+        run: |
+          if [ ! -f package.json ]; then
+            npm init -y
+            npm pkg set scripts.dev="mintlify dev"
+            npm pkg set scripts.install="mintlify install"
+          fi
+
+      - name: Refresh and validate the Mintlify lockfile
+        if: steps.check_updates.outputs.updates_available == 'true'
+        working-directory: ${{ steps.docs_workspace.outputs.workdir }}
+        env:
+          MINTLIFY_VERSION: ${{ steps.check_updates.outputs.latest_version }}
+        run: |
+          node "$GITHUB_WORKSPACE/scripts/refresh-mintlify-lock.mjs"
+          npm ci --ignore-scripts
+
+      - name: Save validated manifests for the scheduled or manual update
+        if: >-
+          steps.check_updates.outputs.updates_available == 'true' &&
+          (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mintlify-manifests
+          path: |
+            ${{ steps.docs_workspace.outputs.workdir }}/package.json
+            ${{ steps.docs_workspace.outputs.workdir }}/package-lock.json
+          if-no-files-found: error
+
+  propose:
+    needs: upgrade
+    if: >-
+      needs.upgrade.outputs.updates == 'true' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mintlify-manifests
+          path: ${{ needs.upgrade.outputs.workdir }}
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          commit-message: 'chore: upgrade Mintlify CLI to ${{ needs.upgrade.outputs.latest }}'
+          title: 'chore: upgrade documentation dependencies'
+          body: |
+            ## Documentation Dependencies Update
+
+            This PR automatically upgrades the documentation dependencies.
+
+            ### Changes
+            - Mintlify CLI: `${{ needs.upgrade.outputs.current }}` -> `${{ needs.upgrade.outputs.latest }}`
+
+            ### Testing
+            Please verify the documentation builds correctly:
+            ```bash
+            npm run dev
+            ```
+
+            ---
+            *This PR was automatically created by the upgrade-docs workflow*
+          branch: chore/upgrade-docs-dependencies
+          delete-branch: true
+          labels: |
+            dependencies
+            documentation
+            automated

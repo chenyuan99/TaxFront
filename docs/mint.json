@@ -1,0 +1,64 @@
+{
+  "$schema": "https://mintlify.com/schema.json",
+  "name": "TaxFront Documentation",
+  "logo": {
+    "dark": "/logo/dark.svg",
+    "light": "/logo/light.svg"
+  },
+  "favicon": "/favicon.svg",
+  "colors": {
+    "primary": "#00395D",
+    "light": "#00AAFF",
+    "dark": "#00395D",
+    "anchors": {
+      "from": "#00395D",
+      "to": "#0088CC"
+    }
+  },
+  "topbarLinks": [
+    {
+      "name": "Support",
+      "url": "mailto:support@taxfront.io"
+    }
+  ],
+  "topbarCtaButton": {
+    "name": "Open TaxFront",
+    "url": "https://taxfront-1e142.web.app"
+  },
+  "tabs": [
+    {
+      "name": "API Reference",
+      "url": "api-reference"
+    }
+  ],
+  "navigation": [
+    {
+      "group": "Getting started",
+      "pages": [
+        "introduction"
+      ]
+    },
+    {
+      "group": "Guides",
+      "pages": [
+        "guides/ragie-tax-assistant",
+        "guides/tax-filing-skill"
+      ]
+    },
+    {
+      "group": "留学生报税",
+      "pages": [
+        "留学生报税/form-8843"
+      ]
+    },
+    {
+      "group": "API Documentation",
+      "pages": [
+        "api-reference/introduction"
+      ]
+    }
+  ],
+  "footerSocials": {
+    "github": "https://github.com/chenyuan99/TaxFront"
+  }
+}

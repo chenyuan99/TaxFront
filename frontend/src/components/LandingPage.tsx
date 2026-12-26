@@ -1,7 +1,8 @@
+import { HeroTitle, PublicFeature, TaxHeroPhoto } from './PublicPresentation';
 import { Link } from 'react-router-dom';
-import { Shield, ArrowRight, CheckCircle2, FileText, Cloud, Lock, ChartBar, Zap, Users, LayoutDashboard, Briefcase, Bug, Bell } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileText, Cloud, Lock, ChartBar, LayoutDashboard, Briefcase, Bug, Bell } from 'lucide-react';
 
-export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
+export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => void }>) {
     const navigation = [
         { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
         { name: 'Jobs', href: '/jobs', icon: Briefcase },
@@ -67,12 +68,12 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
     return (
         <div className="min-h-screen">
             {/* Navigation */}
-            <nav className="bg-white shadow fixed w-full z-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav className="public-header fixed">
+                <div className="public-nav">
                     <div className="flex justify-between h-16">
                         <div className="flex">
                             <div className="flex-shrink-0 flex items-center">
-                                <span className="text-xl font-bold text-[#00AAFF]">TaxFront</span>
+                                <span className="text-xl font-bold text-primary">TaxFront</span>
                             </div>
                             <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
                                 {navigation.map((item) => (
@@ -82,7 +83,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                                             href={item.href}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-[#00395D] hover:border-[#00AAFF]"
+                                            className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-dark hover:border-primary"
                                         >
                                             <item.icon className="w-4 h-4 mr-2" />
                                             {item.name}
@@ -91,7 +92,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                                         <Link
                                             key={item.name}
                                             to={item.href}
-                                            className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-[#00395D] hover:border-[#00AAFF]"
+                                            className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-dark hover:border-primary"
                                         >
                                             <item.icon className="w-4 h-4 mr-2" />
                                             {item.name}
@@ -104,7 +105,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         <div className="hidden sm:ml-6 sm:flex sm:items-center space-x-4">
                             <button
                                 type="button"
-                                className="p-1 rounded-full text-gray-400 hover:text-[#00395D] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]"
+                                className="p-1 rounded-full text-gray-400 hover:text-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
                             >
                                 <span className="sr-only">View notifications</span>
                                 <Bell className="h-6 w-6" />
@@ -112,7 +113,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
 
                             <button
                                 onClick={onGetStarted}
-                                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-[#00395D] hover:bg-[#002D4A] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]"
+                                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
                             >
                                 Sign In
                             </button>
@@ -126,12 +127,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                     <div className="max-w-7xl mx-auto">
                         <div className="lg:grid lg:grid-cols-12 lg:gap-8">
                             <div className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
-                                <h1>
-                                    <span className="mt-1 block text-4xl tracking-tight font-extrabold sm:text-5xl xl:text-6xl">
-                                        <span className="block text-gray-900">Smart Tax Filing</span>
-                                        <span className="block text-blue-600">For Young Professional</span>
-                                    </span>
-                                </h1>
+                                <HeroTitle title="Smart Tax Filing" accent="For Young Professional" />
                                 <p className="mt-3 text-base text-gray-500 sm:mt-5 sm:text-xl lg:text-lg xl:text-xl">
                                     Streamline your tax documentation process with intelligent organization, real-time professional support, and bank-level security.
                                 </p>
@@ -139,32 +135,25 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                                     <p className="text-base font-medium text-gray-900">
                                         Start your free trial today. No credit card required.
                                     </p>
-                                    <div className="mt-8 flex gap-x-4">
+                                    <div className="mt-8 flex flex-wrap gap-4">
                                         <Link
                                             to="/register"
-                                            className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-[#00395D] hover:bg-[#002D4A] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]"
+                                            className="public-primary"
                                         >
                                             Get Started
-                                            <ArrowRight className="ml-2 h-5 w-5" />
+                                            <ArrowRight className="h-5 w-5" />
                                         </Link>
                                         <Link
-                                            to="/demo"
-                                            className="inline-flex items-center px-6 py-3 border border-[#00395D] text-base font-medium rounded-md text-[#00395D] bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]"
+                                            to="/start"
+                                            className="public-secondary"
                                         >
-                                            Live Demo
+                                            Start in browser
                                         </Link>
                                     </div>
                                 </div>
                             </div>
                             <div className="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center">
-                                <div className="relative mx-auto w-full rounded-lg shadow-xl lg:max-w-md overflow-hidden group">
-                                    <img
-                                        className="w-full rounded-lg transform transition-transform group-hover:scale-105 duration-300"
-                                        src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=800&h=600"
-                                        alt="Professional tax management"
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-lg"></div>
-                                </div>
+                                <TaxHeroPhoto />
                             </div>
                         </div>
                     </div>
@@ -174,7 +163,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                 <div className="py-16 bg-white">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
-                            <h2 className="text-3xl font-bold text-[#00395D]">
+                            <h2 className="text-3xl font-bold text-dark">
                                 Powerful Features for Modern Tax Management
                             </h2>
                             <p className="mt-4 text-xl text-gray-600">
@@ -183,19 +172,8 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                            {features.map((feature, index) => (
-                                <div
-                                    key={index}
-                                    className="relative bg-white p-6 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
-                                >
-                                    <div className="absolute -top-4 -left-4 bg-[#00AAFF] rounded-xl p-3">
-                                        <feature.icon className="h-6 w-6 text-white" />
-                                    </div>
-                                    <h3 className="mt-4 text-xl font-semibold text-[#00395D]">
-                                        {feature.title}
-                                    </h3>
-                                    <p className="mt-2 text-gray-600">{feature.description}</p>
-                                </div>
+                            {features.map((feature) => (
+                                <PublicFeature key={feature.title} {...feature} />
                             ))}
                         </div>
                     </div>
@@ -205,7 +183,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                 <div className="bg-gray-50 py-16">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
-                            <h2 className="text-3xl font-bold text-[#00395D]">
+                            <h2 className="text-3xl font-bold text-dark">
                                 Trusted by Industry Leaders
                             </h2>
                             <p className="mt-4 text-xl text-gray-600">
@@ -214,9 +192,9 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid gap-8 grid-cols-1 md:grid-cols-3">
-                            {testimonials.map((testimonial, index) => (
+                            {testimonials.map((testimonial) => (
                                 <div
-                                    key={index}
+                                    key={testimonial.name}
                                     className="bg-white p-8 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300"
                                 >
                                     <div className="flex items-center">
@@ -226,7 +204,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                                             alt={testimonial.name}
                                         />
                                         <div className="ml-4">
-                                            <p className="text-lg font-semibold text-[#00395D]">
+                                            <p className="text-lg font-semibold text-dark">
                                                 {testimonial.name}
                                             </p>
                                             <p className="text-sm text-gray-500">{testimonial.role}</p>
@@ -243,7 +221,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                 <div className="bg-white py-16">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
-                            <h2 className="text-3xl font-bold text-[#00395D]">
+                            <h2 className="text-3xl font-bold text-dark">
                                 Why Choose TaxFront
                             </h2>
                             <p className="mt-4 text-xl text-gray-600">
@@ -252,12 +230,12 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                            {benefits.map((benefit, index) => (
+                            {benefits.map((benefit) => (
                                 <div
-                                    key={index}
+                                    key={benefit}
                                     className="flex items-start space-x-4 p-6 bg-gray-50 rounded-xl hover:shadow-md transition-all duration-300"
                                 >
-                                    <CheckCircle2 className="h-6 w-6 text-[#00AAFF] flex-shrink-0" />
+                                    <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0" />
                                     <span className="text-gray-700">{benefit}</span>
                                 </div>
                             ))}
@@ -266,23 +244,23 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                 </div>
 
                 {/* CTA Section */}
-                <div className="bg-[#00395D]">
+                <div className="bg-dark">
                     <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
                         <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                             <span className="block">Ready to get started?</span>
-                            <span className="block text-[#00AAFF]">Start your free trial today.</span>
+                            <span className="block text-primary">Start your free trial today.</span>
                         </h2>
                         <div className="mt-8 flex lg:mt-0 lg:flex-shrink-0 space-x-4">
                             <Link
                                 to="/register"
-                                className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-[#00395D] bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]"
+                                className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-dark bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
                             >
                                 Get Started
                                 <ArrowRight className="ml-2 h-5 w-5" />
                             </Link>
                             <Link
                                 to="/contact"
-                                className="inline-flex items-center px-6 py-3 border border-white text-base font-medium rounded-md text-white hover:bg-[#00395D]/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]"
+                                className="inline-flex items-center px-6 py-3 border border-white text-base font-medium rounded-md text-white hover:bg-dark/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
                             >
                                 Contact Sales
                             </Link>

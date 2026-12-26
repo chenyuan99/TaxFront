@@ -1,63 +1,54 @@
-import React, {useState, useEffect} from 'react';
-import {db, auth} from '../firebase';
-import {collection, query, where, orderBy, getDocs} from 'firebase/firestore';
-import {FileText, Users, Clock, Filter, Search, CheckCircle, AlertCircle, Calendar} from 'lucide-react';
-import type {TaxDocument} from '../types/document';
+import {useState, useEffect} from 'react';
+import {auth} from '../firebase';
+import { useAuthUser } from '../useAuthUser';
+import {Search, CheckCircle, Users, Clock} from 'lucide-react';
 import type {Client} from '../types/users';
 
+import { ReviewMode } from './ReviewMode';
+
+const clientStatusColors: Record<Client['status'], string> = {
+    active: 'bg-green-100 text-green-800',
+    pending: 'bg-yellow-100 text-yellow-800',
+    inactive: 'bg-gray-100 text-gray-800',
+};
+
 export function AccountantDashboard() {
+    const user = useAuthUser();
     const [clients, setClients] = useState<Client[]>([]);
-    const [documents, setDocuments] = useState<TaxDocument[]>([]);
-    const [selectedClient, setSelectedClient] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
     const [isLoading, setIsLoading] = useState(true);
 
+    const [selectedClient, setSelectedClient] = useState<Client | null>(null);
     const stats = {
         totalClients: clients.length,
-        pendingDocuments: documents.filter(d => d.status === 'pending').length,
-        processedToday: documents.filter(d => {
-            const today = new Date();
-            const docDate = new Date(d.uploadDate);
-            return d.status === 'processed' &&
-                docDate.getDate() === today.getDate() &&
-                docDate.getMonth() === today.getMonth() &&
-                docDate.getFullYear() === today.getFullYear();
-        }).length
+        pendingClients: clients.filter(client => client.status === 'pending').length,
+        documents: clients.reduce((sum, client) => sum + client.documentsCount, 0)
     };
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                // Simulated data fetch
-                const mockClients: Client[] = [
-                    {
-                        id: '1',
-                        name: 'John Smith',
-                        email: 'john@example.com',
-                        documentsCount: 5,
-                        lastActivity: new Date(),
-                        status: 'active'
-                    },
-                    {
-                        id: '2',
-                        name: 'Sarah Johnson',
-                        email: 'sarah@example.com',
-                        documentsCount: 3,
-                        lastActivity: new Date(Date.now() - 86400000),
-                        status: 'pending'
-                    },
-                    // Add more mock clients as needed
-                ];
-                setClients(mockClients);
-                setIsLoading(false);
-            } catch (error) {
-                console.error('Error fetching data:', error);
-                setIsLoading(false);
-            }
-        };
-
-        fetchData();
+        // Simulated data fetch
+        const mockClients: Client[] = [
+            {
+                id: '1',
+                name: 'John Smith',
+                email: 'john@example.com',
+                documentsCount: 5,
+                lastActivity: new Date(),
+                status: 'active'
+            },
+            {
+                id: '2',
+                name: 'Sarah Johnson',
+                email: 'sarah@example.com',
+                documentsCount: 3,
+                lastActivity: new Date(Date.now() - 86400000),
+                status: 'pending'
+            },
+            // Add more mock clients as needed
+        ];
+        setClients(mockClients);
+        setIsLoading(false);
     }, []);
 
     const filteredClients = clients.filter(client => {
@@ -78,11 +69,12 @@ export function AccountantDashboard() {
     return (
         <div className="min-h-screen bg-gray-50">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div className="mb-5 flex sm:justify-end"><ReviewMode /></div>
                 <div className="flex justify-between items-center mb-8">
                     <h1 className="text-3xl font-bold text-gray-900">Accountant Dashboard</h1>
                     <div className="flex items-center space-x-4">
             <span className="text-sm text-gray-500">
-              Welcome back, {auth.currentUser?.email}
+              Welcome back, {user?.email}
             </span>
                         <button
                             onClick={() => auth.signOut()}
@@ -109,8 +101,8 @@ export function AccountantDashboard() {
                         <div className="flex items-center">
                             <Clock className="h-8 w-8 text-yellow-600"/>
                             <div className="ml-4">
-                                <p className="text-sm font-medium text-gray-600">Pending Documents</p>
-                                <p className="text-2xl font-semibold text-gray-900">{stats.pendingDocuments}</p>
+                                <p className="text-sm font-medium text-gray-600">Pending Clients</p>
+                                <p className="text-2xl font-semibold text-gray-900">{stats.pendingClients}</p>
                             </div>
                         </div>
                     </div>
@@ -119,12 +111,21 @@ export function AccountantDashboard() {
                         <div className="flex items-center">
                             <CheckCircle className="h-8 w-8 text-green-600"/>
                             <div className="ml-4">
-                                <p className="text-sm font-medium text-gray-600">Processed Today</p>
-                                <p className="text-2xl font-semibold text-gray-900">{stats.processedToday}</p>
+                                <p className="text-sm font-medium text-gray-600">Client Documents</p>
+                                <p className="text-2xl font-semibold text-gray-900">{stats.documents}</p>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                {selectedClient && (
+                    <section className="mb-6 rounded-xl border bg-white p-5 text-dark">
+                        <button className="float-right text-sm underline" onClick={() => setSelectedClient(null)}>Close</button>
+                        <h2 className="font-semibold">{selectedClient.name}</h2>
+                        <p className="text-sm">{selectedClient.email} · {selectedClient.documentsCount} documents</p>
+                        <p className="text-sm">Last active {selectedClient.lastActivity.toLocaleString()}</p>
+                    </section>
+                )}
 
                 {/* Client List */}
                 <div className="bg-white rounded-lg shadow">
@@ -211,15 +212,13 @@ export function AccountantDashboard() {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full
-                        ${client.status === 'active' ? 'bg-green-100 text-green-800' :
-                          client.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                              'bg-gray-100 text-gray-800'}`}>
+                        ${clientStatusColors[client.status]}`}>
                         {client.status}
                       </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                         <button
-                                            onClick={() => setSelectedClient(client.id)}
+                                            onClick={() => setSelectedClient(client)}
                                             className="text-blue-600 hover:text-blue-900"
                                         >
                                             View Details

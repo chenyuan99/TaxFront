@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "module": "Node16",
+    "noImplicitReturns": true,
+    "outDir": "lib",
+    "sourceMap": true,
+    "strict": true,
+    "target": "es2021",
+    "skipLibCheck": true,
+    "moduleResolution": "Node16"
+  },
+  "compileOnSave": true,
+  "include": ["src"]
+}

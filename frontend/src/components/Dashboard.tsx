@@ -1,71 +1,78 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { db, storage, auth } from '../firebase';
-import { collection, query, orderBy, addDoc, deleteDoc, doc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { Upload, LogOut, RefreshCcw } from 'lucide-react';
+import { deleteDoc, doc, getDoc } from 'firebase/firestore';
+import { ref, deleteObject } from 'firebase/storage';
+import { RefreshCcw } from 'lucide-react';
+import { DocumentExtractionDetails } from './DocumentExtractionDetails';
+import type { FilingStatus } from '../services/taxCore';
+import { reviewFlags } from '../services/documentEvidence';
+import { DashboardUpload } from './DashboardUpload';
 import { Chat } from './Chat';
-import { DocumentList } from './DocumentList';
-import { api, TaxDocument, TaxSummary } from '../services/api';
+import { api, type AnalysisYear, FullAnalysisResponse, TaxDocument, TaxSummary } from '../services/api';
 
-// Types
-type UploadStatus = {
-    step: string;
-    success?: boolean;
-    error?: string;
-    details?: string;
-    timestamp?: string;
-};
+import { ReviewMode } from './ReviewMode';
 
-type UploadTask = {
-    id: string;
-    name: string;
-    file: File;
-    status: 'pending' | 'uploading' | 'processing' | 'completed' | 'error';
-    progress: number;
-    error?: string;
-    url?: string;
-    metadata?: any;
-};
+const analysisYears: readonly AnalysisYear[] = [2024, 2025, 2026, 2027];
+
+// Profile stores shorter names than the accountant's tax tools accept.
+const profileStatusAliases = new Map<string, FilingStatus>([
+    ['married_joint', 'married_filing_jointly'],
+    ['married_separate', 'married_filing_separately'],
+    ['head_household', 'head_of_household'],
+    ['qualifying_widow', 'qualifying_surviving_spouse'],
+]);
 
 export function Dashboard() {
     // State Management
+    const [flaggedOnly, setFlaggedOnly] = useState(false);
     const [documents, setDocuments] = useState<TaxDocument[]>([]);
     const [summary, setSummary] = useState<TaxSummary | null>(null);
-    const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
-    const [uploadStatus, setUploadStatus] = useState<UploadStatus[]>([]);
     const [loading, setLoading] = useState(true);
-    const [processingDocId, setProcessingDocId] = useState<string | null>(null);
     const [archivingDocId, setArchivingDocId] = useState<string | null>(null);
     const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
     const [selectedDocToArchive, setSelectedDocToArchive] = useState<TaxDocument | null>(null);
+    const [aiResponse, setAiResponse] = useState<FullAnalysisResponse | null>(null);
+    const [analysisYear, setAnalysisYear] = useState<AnalysisYear>();
+    const [analysisError, setAnalysisError] = useState(false);
+    const [isAiLoading, setIsAiLoading] = useState(false);
+    const [profileFilingStatus, setProfileFilingStatus] = useState<string>();
+
+    const flaggedDocuments = documents.filter(document => reviewFlags(document).length > 0);
+    const visibleDocuments = flaggedOnly ? flaggedDocuments : documents;
 
     // Utility Functions
-    const addUploadStatus = (status: UploadStatus) => {
-        setUploadStatus(prev => [...prev, { 
-            ...status, 
-            timestamp: new Date().toISOString() 
-        }]);
-        if (status.error) {
-            console.error(`Upload Error at ${status.step}:`, status.error);
+    //= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+    //# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
+    const handleRunAi = async () => {
+        if (!analysisYear) return;
+        const savedStatus = profileFilingStatus || 'single';
+        const filingStatus = profileStatusAliases.get(savedStatus) ?? savedStatus;
+        setIsAiLoading(true);
+        setAiResponse(null);
+        setAnalysisError(false);
+        try {
+            setAiResponse(await api.runFullAnalysis({ filingStatus, taxYear: analysisYear }));
+        } catch {
+            setAnalysisError(true);
+        } finally {
+            setIsAiLoading(false);
         }
-    };
-
-    const updateTaskStatus = (taskId: string, updates: Partial<UploadTask>) => {
-        setUploadTasks(prev => prev.map(task => 
-            task.id === taskId ? { ...task, ...updates } : task
-        ));
     };
 
     // Data Fetching
     const fetchData = async () => {
         try {
-            setLoading(true);
-            const [docsResponse, summaryResponse] = await Promise.all([
+            const user = auth.currentUser;
+            const [docsResponse, summaryResponse, profileSnap] = await Promise.all([
                 api.getTaxDocuments(),
-                api.getTaxSummary()
+                api.getTaxSummary(),
+                user ? getDoc(doc(db, 'userProfiles', user.uid)) : Promise.resolve(null),
             ]);
             setDocuments(docsResponse.documents);
             setSummary(summaryResponse);
+            const profile = profileSnap?.exists() ? profileSnap.data() : undefined;
+            setAnalysisYear(previous => previous ?? analysisYears.find(year => year === profile?.residencyTaxYear));
+            setProfileFilingStatus(profile?.filingStatus);
         } catch (error) {
             console.error('Error fetching data:', error);
         } finally {
@@ -74,171 +81,8 @@ export function Dashboard() {
     };
 
     useEffect(() => {
-        fetchData();
+        void fetchData();
     }, []);
-
-    // File Upload Pipeline
-    const createUploadTask = (file: File): UploadTask => ({
-        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        name: file.name,
-        file,
-        status: 'pending',
-        progress: 0
-    });
-
-    const uploadToStorage = async (task: UploadTask): Promise<string> => {
-        const user = auth.currentUser;
-        if (!user) throw new Error('User not authenticated');
-
-        const timestamp = Date.now();
-        const cleanFileName = task.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-        const path = `users/${user.uid}/${timestamp}_${cleanFileName}`;
-        
-        const storageRef = ref(storage, path);
-        const metadata = {
-            contentType: task.file.type,
-            customMetadata: {
-                originalName: task.name,
-                uploadedBy: user.uid,
-                uploadTime: new Date().toISOString()
-            }
-        };
-
-        const uploadResult = await uploadBytes(storageRef, task.file, metadata);
-        return await getDownloadURL(uploadResult.ref);
-    };
-
-    const createFirestoreDocument = async (task: UploadTask, url: string) => {
-        const user = auth.currentUser;
-        if (!user) throw new Error('User not authenticated');
-
-        return await addDoc(collection(db, 'taxDocuments'), {
-            name: task.name,
-            originalName: task.file.name,
-            type: task.file.type,
-            size: task.file.size,
-            uploadDate: new Date().toISOString(),
-            url,
-            userId: user.uid,
-            status: 'pending'
-        });
-    };
-
-    const processDocument = async (docId: string) => {
-        const result = await api.processDocument(docId);
-        if (!result.success) {
-            throw new Error(result.error || 'Processing failed');
-        }
-        return result;
-    };
-
-    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) {
-            addUploadStatus({
-                step: 'File Selection',
-                success: false,
-                error: 'No file selected'
-            });
-            return;
-        }
-
-        if (!auth.currentUser) {
-            addUploadStatus({
-                step: 'Authentication Check',
-                success: false,
-                error: 'User not authenticated'
-            });
-            return;
-        }
-
-        // Create new upload task
-        const task = createUploadTask(file);
-        setUploadTasks(prev => [...prev, task]);
-
-        try {
-            // Step 1: Prepare upload
-            addUploadStatus({
-                step: 'Preparing Upload',
-                success: true,
-                details: `File: ${file.name}, Size: ${(file.size / 1024).toFixed(2)}KB, Type: ${file.type}`
-            });
-            updateTaskStatus(task.id, { status: 'uploading', progress: 10 });
-
-            // Step 2: Upload to Storage
-            addUploadStatus({
-                step: 'Uploading to Storage',
-                details: 'Starting file upload to Firebase Storage'
-            });
-            const url = await uploadToStorage(task);
-            updateTaskStatus(task.id, { progress: 70 });
-            
-            addUploadStatus({
-                step: 'Storage Upload Complete',
-                success: true,
-                details: 'File uploaded successfully'
-            });
-
-            // Step 3: Create Firestore Document
-            addUploadStatus({
-                step: 'Creating Document Record',
-                details: 'Adding document metadata to Firestore'
-            });
-            const docRef = await createFirestoreDocument(task, url);
-            updateTaskStatus(task.id, { 
-                status: 'completed', 
-                progress: 100,
-                url: url
-            });
-
-            addUploadStatus({
-                step: 'Document Record Created',
-                success: true,
-                details: `Document ID: ${docRef.id}`
-            });
-
-            // Refresh document list
-            await fetchData();
-
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-            updateTaskStatus(task.id, { 
-                status: 'error', 
-                error: errorMessage 
-            });
-            addUploadStatus({
-                step: 'Upload Failed',
-                success: false,
-                error: errorMessage
-            });
-            console.error('Upload error:', error);
-        }
-    };
-
-    const handleProcessDocument = async (docId: string) => {
-        if (processingDocId) return; // Prevent multiple processing
-        
-        setProcessingDocId(docId);
-        try {
-            const result = await processDocument(docId);
-            addUploadStatus({
-                step: 'Processing Complete',
-                success: true,
-                details: 'Document processed successfully'
-            });
-            await fetchData(); // Refresh the document list
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-            addUploadStatus({
-                step: 'Processing Failed',
-                success: false,
-                error: errorMessage
-            });
-            console.error('Processing error:', error);
-        } finally {
-            setProcessingDocId(null);
-        }
-    };
 
     const handleArchiveClick = (doc: TaxDocument) => {
         setSelectedDocToArchive(doc);
@@ -274,9 +118,6 @@ export function Dashboard() {
         }
     };
 
-    const handleSignOut = () => {
-        auth.signOut();
-    };
 
     // Render Loading State
     if (loading) {
@@ -292,6 +133,7 @@ export function Dashboard() {
         <div className="min-h-screen bg-gray-50">
             {/* Header Section */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div className="mb-5 flex sm:justify-end"><ReviewMode /></div>
                 <div className="flex justify-between items-center mb-8">
                     <h1 className="text-3xl font-bold text-gray-900">Tax Documents</h1>
                     <div className="flex items-center space-x-4">
@@ -335,43 +177,76 @@ export function Dashboard() {
                 )}
 
                 <div className="bg-white rounded-lg shadow p-6 mb-8">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-lg font-medium">Upload Documents</h2>
-                        {uploadTasks.length > 0 && (
-                            <div className="flex items-center text-sm text-gray-500">
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2"></div>
-                                Uploading...
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="flex items-center justify-center w-full">
-                        <label className="w-full flex flex-col items-center px-4 py-6 bg-white rounded-lg shadow-lg tracking-wide border border-blue-200 cursor-pointer hover:bg-blue-50 transition-colors">
-                            <Upload className="w-8 h-8 text-blue-500" />
-                            <span className="mt-2 text-base leading-normal">
-                                {uploadTasks.length > 0 ? 'Uploading...' : 'Select a document to upload'}
-                            </span>
-                            <input
-                                type="file"
-                                className="hidden"
-                                onChange={handleFileUpload}
-                                accept=".pdf,.png,.jpg,.jpeg"
-                                disabled={uploadTasks.length > 0}
-                            />
+                    <h2 className="text-lg font-medium mb-4">AI Tax Analysis</h2>
+                    {!profileFilingStatus && (
+                        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md flex items-center justify-between text-sm text-yellow-800">
+                            <span>Filing status not set — defaulting to Single. <a href="/profile" className="underline font-medium">Complete your profile</a> for accurate analysis.</span>
+                        </div>
+                    )}
+                    <div className="flex flex-wrap items-end gap-3">
+                        <label className="text-sm font-medium text-gray-700">
+                            <span>Tax year</span>
+                            <select
+                                value={analysisYear ?? ''}
+                                disabled={isAiLoading}
+                                onChange={event => {
+                                    setAnalysisYear(analysisYears.find(year => String(year) === event.target.value));
+                                    setAiResponse(null);
+                                    setAnalysisError(false);
+                                }}
+                                className="mt-1 block rounded-md border border-gray-300 bg-white px-3 py-2 text-base"
+                            >
+                                <option value="">Select a year</option>
+                                {analysisYears.map(year => <option key={year} value={year}>{year}</option>)}
+                            </select>
                         </label>
+                        <button
+                            onClick={handleRunAi}
+                            disabled={isAiLoading || !analysisYear}
+                            className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 disabled:bg-indigo-300"
+                        >
+                            {isAiLoading ? 'Analyzing...' : 'Analyze My Taxes'}
+                        </button>
                     </div>
+                    <p className="mt-2 text-sm text-gray-600">
+                        Both reports use only documents for the selected year. Documents without a year are excluded.
+                    </p>
+                    {analysisError && (
+                        <p role="alert" className="mt-4 text-red-700">Tax analysis failed. Please try again.</p>
+                    )}
+                    {aiResponse && (
+                        <div className="mt-4 space-y-4" aria-live="polite">
+                            <section className="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                                <h3 className="font-semibold mb-2">Accountant Summary</h3>
+                                <div className="whitespace-pre-wrap">{aiResponse.accountant}</div>
+                            </section>
+                            <section className="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                                <h3 className="font-semibold mb-2">Auditor Findings</h3>
+                                <div className="whitespace-pre-wrap">{aiResponse.auditor}</div>
+                            </section>
+                        </div>
+                    )}
+                </div>
 
-                    {/* Document List with Process Button */}
+                <div className="bg-white rounded-lg shadow p-6 mb-8">
+                    <DashboardUpload onSubmitted={fetchData} />
+
                     <div className="mt-8">
                         <h3 className="text-lg font-medium mb-4">Uploaded Documents</h3>
+                        <label className="mb-4 flex items-center gap-2">
+                            <input type="checkbox" checked={flaggedOnly} onChange={event => setFlaggedOnly(event.target.checked)} />
+                            Show flagged documents ({flaggedDocuments.length})
+                        </label>
+                        {flaggedOnly && flaggedDocuments.length === 0 && <output className="block">No flagged documents in this list.</output>}
                         <div className="space-y-4">
-                            {documents.map((doc) => (
-                                <div key={doc.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                            {visibleDocuments.map((doc) => (
+                                <div key={doc.id} className="flex flex-wrap items-start justify-between gap-3 p-4 bg-gray-50 rounded-lg">
                                     <div>
                                         <p className="font-medium">{doc.name}</p>
                                         <p className="text-sm text-gray-500">
                                             Status: {doc.status}
                                         </p>
+                                        {doc.status === 'processed' && <DocumentExtractionDetails document={doc} />}
                                     </div>
                                     <div className="flex items-center space-x-2">
                                         {doc.url && (
@@ -381,7 +256,7 @@ export function Dashboard() {
                                                 rel="noopener noreferrer"
                                                 className="inline-flex items-center px-3 py-1 text-sm font-medium text-gray-700 bg-white rounded-md border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                                             >
-                                                <svg 
+                                                <svg aria-hidden="true" 
                                                     className="h-4 w-4 mr-1.5" 
                                                     fill="none" 
                                                     stroke="currentColor" 
@@ -403,65 +278,7 @@ export function Dashboard() {
                                                 View
                                             </a>
                                         )}
-                                        {doc.status === 'pending' && (
-                                            <button
-                                                onClick={() => handleProcessDocument(doc.id)}
-                                                disabled={processingDocId === doc.id}
-                                                className={`px-3 py-1 text-sm rounded-md ${
-                                                    processingDocId === doc.id
-                                                        ? 'bg-gray-300 cursor-not-allowed'
-                                                        : 'bg-indigo-600 text-white hover:bg-indigo-700'
-                                                } inline-flex items-center`}
-                                            >
-                                                {processingDocId === doc.id ? (
-                                                    <>
-                                                        <svg 
-                                                            className="animate-spin h-4 w-4 mr-1.5" 
-                                                            fill="none" 
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <circle 
-                                                                className="opacity-25" 
-                                                                cx="12" 
-                                                                cy="12" 
-                                                                r="10" 
-                                                                stroke="currentColor" 
-                                                                strokeWidth="4"
-                                                            />
-                                                            <path 
-                                                                className="opacity-75" 
-                                                                fill="currentColor" 
-                                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                            />
-                                                        </svg>
-                                                        Processing...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <svg 
-                                                            className="h-4 w-4 mr-1.5" 
-                                                            fill="none" 
-                                                            stroke="currentColor" 
-                                                            viewBox="0 0 24 24"
-                                                        >
-                                                            <path 
-                                                                strokeLinecap="round" 
-                                                                strokeLinejoin="round" 
-                                                                strokeWidth={2} 
-                                                                d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" 
-                                                            />
-                                                            <path 
-                                                                strokeLinecap="round" 
-                                                                strokeLinejoin="round" 
-                                                                strokeWidth={2} 
-                                                                d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" 
-                                                            />
-                                                        </svg>
-                                                        Process
-                                                    </>
-                                                )}
-                                            </button>
-                                        )}
+                                        {doc.status === 'pending' && <a className="text-indigo-700 underline" href="/jobs">Track processing in Jobs</a>}
                                         <button
                                             onClick={() => handleArchiveClick(doc)}
                                             disabled={archivingDocId === doc.id}
@@ -471,7 +288,7 @@ export function Dashboard() {
                                                     : 'text-red-600 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500'
                                             }`}
                                         >
-                                            <svg 
+                                            <svg aria-hidden="true" 
                                                 className="h-4 w-4 mr-1.5" 
                                                 fill="none" 
                                                 stroke="currentColor" 
@@ -489,9 +306,9 @@ export function Dashboard() {
                                     </div>
                                 </div>
                             ))}
-                            {documents.length === 0 && (
+                            {documents.length === 0 && !flaggedOnly && (
                                 <div className="text-center py-12 bg-gray-50 rounded-lg">
-                                    <svg
+                                    <svg aria-hidden="true"
                                         className="mx-auto h-12 w-12 text-gray-400"
                                         fill="none"
                                         stroke="currentColor"
@@ -519,7 +336,7 @@ export function Dashboard() {
                     <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
                         <div className="sm:flex sm:items-start">
                             <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
-                                <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg aria-hidden="true" className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                 </svg>
                             </div>
@@ -545,7 +362,7 @@ export function Dashboard() {
                             >
                                 {archivingDocId ? (
                                     <>
-                                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                                        <svg aria-hidden="true" className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
                                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                                         </svg>

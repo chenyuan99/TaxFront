@@ -64,7 +64,6 @@ wheels/
 *.egg
 venv/
 ENV/
-backend/venv/
 
 # Firebase
 .firebase/
@@ -86,6 +85,7 @@ ui-debug.log
 *.sw?
 
 # Build artifacts
+/firebase.deploy.json
 *.tsbuildinfo
 .next
 out
@@ -93,3 +93,7 @@ out
 # Cache
 .eslintcache
 .stylelintcache
+.vercel
+
+# Locally generated Duvet reports
+/duvet-report/
