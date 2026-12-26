@@ -1,3 +1,4 @@
+import { federalLine16, nyHouseholdCredit, nyTableTax } from "./formChecks";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { matchesDocumentYear } from "../../functions/src/agentYear";
@@ -9,9 +10,21 @@ import { summaryFormType } from "../../functions/src/semantic/extractionContract
 const taxYear = z.number().int().min(2024).max(2027);
 const filingStatus = z.enum(["single", "married_filing_jointly", "married_filing_separately",
   "head_of_household", "qualifying_surviving_spouse"]);
-const cents = z.number().int().min(0).max(1_000_000_000_000).describe("Whole US cents");
+const signedCents = z.number().int().min(-1_000_000_000_000).max(1_000_000_000_000).describe("Whole US cents");
+const cents = signedCents.min(0);
+const wholeDollars = cents.multipleOf(100).describe("Whole dollar amount expressed in cents");
+const signedDollars = signedCents.multipleOf(100);
+const taxMethod = z.union([
+  z.object({ kind: z.literal("ordinary_table") }).strict(),
+  z.object({
+    kind: z.literal("qualified_dividends_and_capital_gain"),
+    qualifiedDividendsCents: wholeDollars,
+    scheduleDLine15Cents: signedDollars.describe("Signed net long-term gain/loss after carryovers, in cents"),
+    scheduleDLine16Cents: signedDollars.describe("Signed total net gain/loss after carryovers, in cents"),
+  }).strict(),
+]);
 const taxable = { taxYear, filingStatus, taxableIncomeCents: cents };
-const schedule = { netProfitCents: cents.min(-1_000_000_000_000), coveredWagesCents: cents };
+const schedule = { netProfitCents: signedCents.describe("Signed net profit or loss in cents"), coveredWagesCents: cents };
 const federal = z.object({
   taxYear, filingStatus, ...schedule, wagesCents: cents, otherOrdinaryIncomeCents: cents,
   otherAdjustmentsCents: cents,
@@ -128,20 +141,36 @@ export function makeServer(account?: { uid: string; rows: Row[] }) {
   tool("base_deduction", "Base standard deduction, excluding eligibility and additional adjustments.",
     { taxYear, filingStatus }, async x => ({ taxYear: x.taxYear,
       baseCents: (await getTaxCore()).baseStandardDeductionCents(x.taxYear, x.filingStatus) }));
-  tool("ordinary_tax", "Federal ordinary rate schedule on taxable income, in cents.", taxable,
+  tool("ordinary_tax", "Federal rate schedule estimate in cents. For Form 1040 table tax use federal_line_16.", taxable,
     async x => {
       const core = await getTaxCore();
       const income = BigInt(x.taxableIncomeCents);
       return { taxYear: x.taxYear, taxCents: core.ordinaryTaxCents(x.taxYear, x.filingStatus, income),
         marginalRatePercent: core.marginalRatePercent(x.taxYear, x.filingStatus, income), limitation };
     });
+  tool("federal_line_16", "Form 1040 table tax below $100,000 or confirmed Qualified Dividends and Capital Gain Tax Worksheet with Schedule D inputs. Whole dollars in cents. Excludes special computations.",
+    { taxYear: z.union([z.literal(2024), z.literal(2025)]), filingStatus,
+      taxableIncomeCents: wholeDollars.max(9_999_900), method: taxMethod },
+    async x => federalLine16(await getTaxCore(), x.taxYear, x.filingStatus, x.taxableIncomeCents, x.method));
+  tool("ny_table_tax", "2025 NY IT-201 line 39 state tax before credits. Line 33 at most $107,650 and line 38 below $65,000. Whole dollars in cents.",
+    { taxYear: z.literal(2025), filingStatus,
+      nyAgiCents: signedDollars.max(10_765_000).describe("New York AGI on IT-201 line 33, in cents"),
+      taxableIncomeCents: wholeDollars.max(6_499_900).describe("New York taxable income on line 38, in cents") },
+    x => ({ taxYear: x.taxYear, taxCents: nyTableTax(x.filingStatus, x.taxableIncomeCents),
+      limitation: "State table only, before credits. Excludes NYC and Yonkers." }));
+  tool("ny_household_credit", "2025 full-year NY IT-201 line 40, tables 1 and 2. Excludes separate returns. Enter dependents only, the tool counts filers.",
+    { taxYear: z.literal(2025), filingStatus: filingStatus.exclude(["married_filing_separately"]),
+      federalAgiCents: signedDollars.describe("IT-201 line 19 in whole dollars expressed in cents, adjusted for code A6 if applicable"),
+      itemC: z.boolean().describe("True if item C is Yes (claimable as a dependent)"),
+      dependents: z.number().int().min(0).max(1_000).describe("Item H dependent count, excluding taxpayer and spouse") },
+    x => nyHouseholdCredit(x.filingStatus, x.federalAgiCents, x.itemC, x.dependents));
   tool("nj_income_tax", "NJ rate schedule on NJ taxable income in cents, before credits.", taxable,
     async x => ({ taxYear: x.taxYear, taxCents: (await getTaxCore()).stateIncomeTaxCents(
       x.taxYear, "NJ", x.filingStatus, BigInt(x.taxableIncomeCents)), limitation }));
   tool("self_employment", "Ordinary Schedule SE per person, excluding additional Medicare tax and optional methods.",
     { taxYear, ...schedule }, async x => ({ taxYear: x.taxYear,
       ...(await getTaxCore()).selfEmploymentTax(x.taxYear, BigInt(x.netProfitCents), BigInt(x.coveredWagesCents)) }));
-  tool("estimate_federal_return", "Limited ordinary federal estimate. Confirm deductions. All amounts in cents.",
+  tool("estimate_federal_return", "Ordinary rate-schedule estimate. Use federal_line_16 for table tax. Confirm deductions. All amounts in cents.",
     federal.shape, async x => ({ taxYear: x.taxYear, ...estimate(await getTaxCore(), x), limitation }));
   tool("compare_tax_scenarios", "Compare two ordinary federal estimates. Delta is proposed minus baseline in cents.",
     { baseline: federal, proposed: federal }, async x => {

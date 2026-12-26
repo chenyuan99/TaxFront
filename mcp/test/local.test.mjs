@@ -31,7 +31,10 @@ const base = { taxYear: 2025, filingStatus: 'single' };
 test('no account access by default, ordinary schedule detects a one-dollar discrepancy', async t => {
     const client = await connect(t);
     const names = (await client.listTools()).tools.map(tool => tool.name);
-    assert.equal(names.length, 7);
+    assert.deepEqual(names.toSorted(), [
+        'base_deduction', 'compare_tax_scenarios', 'create_worksheet', 'estimate_federal_return',
+        'federal_line_16', 'nj_income_tax', 'ny_household_credit', 'ny_table_tax', 'ordinary_tax', 'self_employment',
+    ]);
     assert.ok(!names.includes('get_tax_summary'));
     const run = args => client.callTool({ name: 'ordinary_tax', arguments: args });
     const result = await run({ ...base, taxableIncomeCents: 5000000 });
@@ -146,4 +149,116 @@ test('income coverage distinguishes absent amounts, explicit zero and missing wi
     const partial = await summary(2026);
     assert.equal(partial.totalsUSD.totalIncome, null);
     assert.equal(partial.totalsUSD.w2Wages, null);
+});
+
+test('Form 1040 line 16 uses IRS table intervals and leaves ordinary estimates unchanged', async t => {
+    const client = await connect(t);
+    const run = args => client.callTool({ name: 'federal_line_16', arguments: args });
+    const ordinary = { ...base, method: { kind: 'ordinary_table' } };
+    // Sampled independently from the two IRS tax tables.
+    for (const [taxYear, filingStatus, dollars, tax] of [
+        [2024, 'single', 0, 0], [2024, 'single', 4, 0], [2024, 'single', 5, 1],
+        [2024, 'single', 14, 1], [2024, 'single', 15, 2], [2024, 'single', 24, 2],
+        [2024, 'single', 25, 4], [2024, 'head_of_household', 2999, 299],
+        [2024, 'head_of_household', 3000, 303], [2024, 'married_filing_jointly', 50000, 5539],
+        [2025, 'single', 50000, 5920], [2025, 'married_filing_separately', 99999, 16909],
+        [2025, 'qualifying_surviving_spouse', 99999, 11823],
+    ]) {
+        const args = { ...ordinary, taxYear, filingStatus, taxableIncomeCents: dollars * 100 };
+        const result = await run(args);
+        assert.equal(result.structuredContent.taxCents, tax * 100);
+    }
+    const rate = await client.callTool({ name: 'ordinary_tax', arguments: { ...base, taxableIncomeCents: 5000000 } });
+    assert.equal(rate.structuredContent.taxCents, 591400);
+    for (const override of [
+        { taxableIncomeCents: 10000000 }, { taxableIncomeCents: 101 }, { taxableIncomeCents: -100 },
+        { taxYear: 2026 }, { method: undefined }, { method: { kind: 'ordinary_table', qualifiedDividendsCents: 500 } },
+    ]) assert.ok((await run({ ...ordinary, taxableIncomeCents: 100, ...override })).isError);
+});
+
+test('qualified worksheet reconciles signed Schedule D lines and uses table tax for ordinary income', async t => {
+    const client = await connect(t);
+    const method = { kind: 'qualified_dividends_and_capital_gain', qualifiedDividendsCents: 100000,
+        scheduleDLine15Cents: 400000, scheduleDLine16Cents: 800000 };
+    const run = (changes, taxableIncomeCents = 5500000) => client.callTool({ name: 'federal_line_16', arguments: {
+        ...base, taxableIncomeCents, method: { ...method, ...changes },
+    } });
+    for (const changes of [{}, { scheduleDLine15Cents: 700000, scheduleDLine16Cents: 400000 }]) {
+        const { structuredContent: r } = await run(changes);
+        assert.equal(r.eligibleNetCapitalGainCents, 400000);
+        assert.equal(r.ordinaryTaxableIncomeCents, 5000000);
+        assert.equal(r.taxCents, 592000 + 75000);
+        assert.equal(r.regularTaxCents, 702000);
+    }
+    for (const changes of [{ scheduleDLine15Cents: -50000 }, { scheduleDLine16Cents: -90000 }]) {
+        const { structuredContent: r } = await run({ ...changes, qualifiedDividendsCents: 0 });
+        assert.equal(r.eligibleNetCapitalGainCents, 0);
+        assert.equal(r.taxCents, r.regularTaxCents);
+    }
+    const crossing = (await run({ qualifiedDividendsCents: 0, scheduleDLine15Cents: 2500000,
+        scheduleDLine16Cents: 3000000 })).structuredContent;
+    assert.equal(crossing.zeroRateCents, 1835000);
+    assert.equal(crossing.taxCents, 336500 + 99800);
+    const capped = (await run({ qualifiedDividendsCents: 0, scheduleDLine15Cents: 10000 }, 4845000)).structuredContent;
+    assert.equal(capped.regularTaxIsLower, true);
+    assert.equal(capped.taxCents, 557900);
+    assert.equal(capped.taxCents, capped.regularTaxCents);
+    assert.ok((await run({ scheduleDLine16Cents: undefined })).isError);
+    assert.ok((await run({ qualifiedDividendsCents: -100 })).isError);
+});
+
+test('2025 IT-201 household credit counts joint spouses, respects caps and rejects missing evidence', async t => {
+    const client = await connect(t);
+    const run = changes => client.callTool({ name: 'ny_household_credit', arguments: {
+        taxYear: 2025, filingStatus: 'married_filing_jointly', dependents: 2,
+        itemC: false, federalAgiCents: 2000000, ...changes,
+    } });
+    const joint = (await run({})).structuredContent;
+    assert.equal(joint.householdCount, 4);
+    assert.equal(joint.creditCents, 10500);
+    for (const [args, expected] of [
+        [{ federalAgiCents: 2000100 }, 9000], [{ dependents: 7 }, 18000],
+        [{ filingStatus: 'head_of_household' }, 9000], [{ filingStatus: 'qualifying_surviving_spouse' }, 9000],
+        [{ filingStatus: 'single', dependents: 0, federalAgiCents: -100 }, 7500],
+        [{ filingStatus: 'single', dependents: 0, federalAgiCents: 2800100 }, 0],
+        [{ federalAgiCents: 3200000 }, 3500], [{ federalAgiCents: 3200100 }, 0], [{ itemC: true }, 0],
+    ]) assert.equal((await run(args)).structuredContent.creditCents, expected);
+    for (const args of [{ taxYear: 2024 }, { filingStatus: 'married_filing_separately' },
+        { dependents: -1 }, { dependents: 1.5 }, { itemC: undefined }, { federalAgiCents: 99 }]) {
+        assert.ok((await run(args)).isError);
+    }
+});
+
+test('a confirmed business loss reduces income once and produces zero ordinary SE tax', async t => {
+    const client = await connect(t);
+    const se = { taxYear: 2025, netProfitCents: -123456, coveredWagesCents: 3200000 };
+    const call = (name, args) => client.callTool({ name, arguments: args });
+    const loss = await call('self_employment', se);
+    assert.equal(loss.structuredContent.taxCents, 0);
+    assert.equal(loss.structuredContent.deductibleHalfCents, 0);
+    const federal = await call('estimate_federal_return', { ...base, ...se, wagesCents: 3200000,
+        otherOrdinaryIncomeCents: 0, otherAdjustmentsCents: 0, deduction: { kind: 'confirmed_base_standard' } });
+    assert.equal(federal.structuredContent.adjustedGrossIncomeCents, 3200000 - 123456);
+    assert.equal(federal.structuredContent.selfEmployment.taxCents, 0);
+    assert.ok((await call('self_employment', { ...se, coveredWagesCents: -1 })).isError);
+});
+
+test('NY IT-201 line 39 follows the state table and enforces both thresholds', async t => {
+    const client = await connect(t);
+    const run = changes => client.callTool({ name: 'ny_table_tax', arguments: {
+        ...base, nyAgiCents: 10765000, taxableIncomeCents: 0, ...changes,
+    } });
+    for (const [filingStatus, dollars, tax] of [
+        ['single', 12, 0], ['single', 13, 1], ['single', 25, 2], ['single', 50, 3],
+        ['married_filing_separately', 14000, 607], ['head_of_household', 18000, 750],
+        ['married_filing_jointly', 23600, 978], ['qualifying_surviving_spouse', 38275, 1773],
+        ['single', 64999, 3409],
+    ]) {
+        const r = await run({ filingStatus, taxableIncomeCents: dollars * 100 });
+        assert.equal(r.structuredContent.taxCents, tax * 100);
+    }
+    for (const args of [{ taxableIncomeCents: 6500000 }, { nyAgiCents: 10765100 },
+        { nyAgiCents: undefined }, { taxYear: 2024 }, { taxableIncomeCents: 150 }]) {
+        assert.ok((await run(args)).isError);
+    }
 });
