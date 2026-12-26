@@ -109,6 +109,25 @@ tax amounts in browser memory.
 
 Key routes and views include login, registration, dashboard, accountant dashboard, tax calculator, tax forms, jobs, profile, storage test, and static legal/info pages.
 
+### Checking the New Jersey resident threshold
+
+In [Calculator](https://taxfront.io/calculator), choose 2024 or 2025 and New Jersey.
+For a full year of NJ residency, choose your NJ filing status and enter NJ-1040
+line 29 gross income. Use 0 if none. Single and separate filers use a $10,000
+threshold. Joint filers, heads of household and qualifying surviving spouses
+use $20,000. At or below the threshold, ordinary NJ tax is zero. You may still
+need to file to recover withholding, estimated payments or credits.
+
+Above the threshold, enter line 42 taxable income separately. For example, a
+single filer with $10,000.01 on line 29 and $5,000 on line 42 gets a $70
+ordinary NJ estimate before credits. Re-enter line 42 after editing line 29.
+See the [2024 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2024/1040i.pdf#page=22)
+and [2025 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf#page=22).
+
+The default rate-only option, the 2026 and 2027 calculators and the guided
+worksheet use the federal filing status and omit this threshold. The check
+does not determine filing obligations, residency, credits or refunds.
+
 ### Shared Rust/WASM Tax Core (`crates/tax-core/`)
 
 The native Rust library implements federal ordinary income rate schedules,
