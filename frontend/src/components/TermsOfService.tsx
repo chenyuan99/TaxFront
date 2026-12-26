@@ -1,5 +1,3 @@
-import React from 'react';
-
 export function TermsOfService() {
     return (
         <div className="min-h-screen bg-gray-50">

@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { Chat } from './Chat';
 
 const stream = vi.hoisted(() => vi.fn());
-vi.mock('../firebase', () => ({ geminiModel: { startChat: () => ({ sendMessageStream: stream }) } }));
+const startChat = vi.hoisted(() => vi.fn(() => ({ sendMessageStream: stream })));
+vi.mock('../firebase', () => ({ geminiModel: { startChat } }));
 vi.mock('../useAuthUser', () => ({ useAuthUser: () => ({ uid: 'owner' }) }));
 
 it('keeps repeated messages and their streamed replies distinct when submitting with Enter', async () => {
@@ -15,6 +16,9 @@ it('keeps repeated messages and their streamed replies distinct when submitting 
     try {
         await act(async () => root.render(<Chat />));
         await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat with us"]')!.click());
+        expect(startChat).toHaveBeenCalledWith({
+            history: [], systemInstruction: expect.stringContaining('tax assistant'),
+        });
         const input = host.querySelector('input')!;
         const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
         for (const ending of ['first', 'second']) {
