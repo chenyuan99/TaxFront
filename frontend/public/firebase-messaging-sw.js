@@ -10,8 +10,8 @@
  * as query parameters on this script's own URL.
  */
 importScripts(
-    'https://www.gstatic.com/firebasejs/12.12.1/firebase-app-compat.js',
-    'https://www.gstatic.com/firebasejs/12.12.1/firebase-messaging-compat.js',
+    'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js',
+    'https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js',
 );
 
 const config = new URL(self.location.href).searchParams;
