@@ -4,6 +4,7 @@ import { deleteDoc, doc, getDoc } from 'firebase/firestore';
 import { ref, deleteObject } from 'firebase/storage';
 import { RefreshCcw } from 'lucide-react';
 import { DocumentExtractionDetails } from './DocumentExtractionDetails';
+import type { FilingStatus } from '../services/taxCore';
 import { reviewFlags } from '../services/documentEvidence';
 import { DashboardUpload } from './DashboardUpload';
 import { Chat } from './Chat';
@@ -12,6 +13,14 @@ import { api, type AnalysisYear, FullAnalysisResponse, TaxDocument, TaxSummary }
 import { ReviewMode } from './ReviewMode';
 
 const analysisYears: readonly AnalysisYear[] = [2024, 2025, 2026, 2027];
+
+// Profile stores shorter names than the accountant's tax tools accept.
+const profileStatusAliases = new Map<string, FilingStatus>([
+    ['married_joint', 'married_filing_jointly'],
+    ['married_separate', 'married_filing_separately'],
+    ['head_household', 'head_of_household'],
+    ['qualifying_widow', 'qualifying_surviving_spouse'],
+]);
 
 export function Dashboard() {
     // State Management
@@ -27,7 +36,6 @@ export function Dashboard() {
     const [analysisError, setAnalysisError] = useState(false);
     const [isAiLoading, setIsAiLoading] = useState(false);
     const [profileFilingStatus, setProfileFilingStatus] = useState<string>();
-    const filingStatus = profileFilingStatus || 'single';
 
     const flaggedDocuments = documents.filter(document => reviewFlags(document).length > 0);
     const visibleDocuments = flaggedOnly ? flaggedDocuments : documents;
@@ -37,6 +45,8 @@ export function Dashboard() {
     //# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
     const handleRunAi = async () => {
         if (!analysisYear) return;
+        const savedStatus = profileFilingStatus || 'single';
+        const filingStatus = profileStatusAliases.get(savedStatus) ?? savedStatus;
         setIsAiLoading(true);
         setAiResponse(null);
         setAnalysisError(false);

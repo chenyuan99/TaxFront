@@ -98,10 +98,14 @@ it('uses the refreshed profile status for analysis and falls back to Single when
     listDocs.mockResolvedValue({ documents: [] });
     summary.mockResolvedValue({ totalDocuments: 0, documentTypes: {}, lastUpdated: null });
     analyze.mockClear().mockResolvedValue({ accountant: 'Preparation report', auditor: 'Review report' });
-    getProfile
-        .mockResolvedValueOnce({ exists: () => true, data: () => ({ residencyTaxYear: 2025, filingStatus: 'married_joint' }) })
-        .mockResolvedValueOnce({ exists: () => true, data: () => ({ residencyTaxYear: 2025 }) })
-        .mockResolvedValueOnce({ exists: () => true, data: () => ({ residencyTaxYear: 2025, filingStatus: 'head_household' }) });
+    const statuses = [
+        ['married_joint', 'married_filing_jointly'],
+        [undefined, 'single'],
+        ['head_household', 'head_of_household'],
+        ['married_separate', 'married_filing_separately'],
+        ['qualifying_widow', 'qualifying_surviving_spouse'],
+        ['single', 'single'],
+    ] as const;
     const host = document.createElement('div');
     const root = createRoot(host);
     const click = (label: string) => act(async () => {
@@ -110,20 +114,18 @@ it('uses the refreshed profile status for analysis and falls back to Single when
         button.click();
     });
     try {
-        await act(async () => root.render(<Dashboard />));
-        await click('Analyze My Taxes');
-        expect(analyze).toHaveBeenLastCalledWith({ filingStatus: 'married_joint', taxYear: 2025 });
+        for (const [index, [saved, expected]] of statuses.entries()) {
+            getProfile.mockResolvedValueOnce({
+                exists: () => true,
+                data: () => ({ residencyTaxYear: 2025, filingStatus: saved }),
+            });
+            if (index === 0) await act(async () => root.render(<Dashboard />));
+            else await click('Refresh');
 
-        await click('Refresh');
-        expect(host.textContent).toContain('defaulting to Single');
-        await click('Analyze My Taxes');
-        expect(analyze).toHaveBeenLastCalledWith({ filingStatus: 'single', taxYear: 2025 });
-
-        await click('Refresh');
-        expect(host.textContent).not.toContain('defaulting to Single');
-        await click('Analyze My Taxes');
-        expect(analyze).toHaveBeenLastCalledWith({ filingStatus: 'head_household', taxYear: 2025 });
-        expect(analyze).toHaveBeenCalledTimes(3);
+            expect(host.textContent?.includes('defaulting to Single')).toBe(saved === undefined);
+            await click('Analyze My Taxes');
+            expect(analyze).toHaveBeenNthCalledWith(index + 1, { filingStatus: expected, taxYear: 2025 });
+        }
     } finally {
         await act(async () => root.unmount());
     }
