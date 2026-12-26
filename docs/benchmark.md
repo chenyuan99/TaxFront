@@ -1,6 +1,6 @@
 # TaxFront Core performance benchmark
 
-For federal return accuracy and coverage, see the [TaxCalcBench TY24 baseline](../tests/taxcalcbench/README.md).
+For federal return accuracy and coverage, see the [TaxCalcBench TY24 baseline](https://github.com/chenyuan99/TaxFront/blob/main/tests/taxcalcbench/README.md).
 
 ## Summary
 
@@ -65,7 +65,7 @@ The native path computes the SE result directly, whereas the WASM SDK currently 
 
 ## Reproduce
 
-See the [conformance harness README](../tests/tax-core-conformance/README.md) for the pinned reference installation and verified wheel hash. From the repository root, after installing the reference and Rust WASM target:
+See the [conformance harness README](https://github.com/chenyuan99/TaxFront/blob/main/tests/tax-core-conformance/README.md) for the pinned reference installation and verified wheel hash. From the repository root, after installing the reference and Rust WASM target:
 
 ```sh
 cargo build --locked --release --manifest-path crates/tax-core/Cargo.toml --target wasm32-unknown-unknown
@@ -73,7 +73,7 @@ cargo build --locked --release --manifest-path tests/tax-core-conformance/Cargo.
 python tests/tax-core-conformance/benchmark.py
 ```
 
-The [CI workflow](../.github/workflows/tax-core-conformance.yml) runs the conformance and benchmark checks; benchmark output contains median, min, max, throughput and checksum in machine-readable form. The workflow fails on checksum mismatches, not on absolute performance thresholds.
+The [CI workflow](https://github.com/chenyuan99/TaxFront/blob/main/.github/workflows/tax-core-conformance.yml) runs the conformance and benchmark checks; benchmark output contains median, min, max, throughput and checksum in machine-readable form. The workflow fails on checksum mismatches, not on absolute performance thresholds.
 
 ## Potential improvements
 
