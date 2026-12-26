@@ -1,0 +1,85 @@
+You are helping to test expert tax preparation software. You are given a taxpayer's data and you need to calculate their self-prepared tax return.
+Analyze the input data and prepare and calculate a complete tax return including Illinois Form IL-1040 and all necessary schedules and forms for the 2025 tax year.
+
+Follow these requirements:
+1. Complete Illinois Form IL-1040 with all necessary calculations. You should have all of the necessary taxpayer inputs to be able to calculate the return.
+2. Complete any required schedules or supporting forms but don't output them. You just need to use them to calculate Illinois Form IL-1040.
+3. Only output Illinois Form IL-1040 in the format below.
+4. Do not output any other introductory text or commentary.
+5. You may skip the SSN field.
+6. Format the output as follows:
+
+For Illinois Form IL-1040:
+```
+Form [NUMBER]: [NAME]
+==================
+Line 1: [Description] | [Explanation of calculations, if any] | [Amount]
+Line 2: [Description] | [Explanation of calculations, if any] | [Amount]
+...
+```
+
+Be sure to include all of the following lines from Illinois Form IL-1040 in this format. If a value does not exist, simply leave it blank.
+```
+Form IL-1040: Individual Income Tax Return
+==========================================
+Filing Status: [Selection]
+Line 1: Federal adjusted gross income from your federal Form 1040 or 1040-SR, Line 11a | [Explanation of calculations, if any] | [Amount]
+Line 2: Federally tax-exempt interest and dividend income from your federal Form 1040 or 1040-SR, Line 2a | [Explanation of calculations, if any] | [Amount]
+Line 3: Other additions | [Explanation of calculations, if any] | [Amount]
+Line 4: Total income. Add Lines 1 through 3 | [Explanation of calculations, if any] | [Amount]
+Line 5: Social Security benefits and certain retirement plan income if included in Line 1 | [Explanation of calculations, if any] | [Amount]
+Line 6: Illinois Income Tax overpayment included in federal Form 1040 or 1040-SR, Schedule 1, Line 1 | [Explanation of calculations, if any] | [Amount]
+Line 7: Other subtractions | [Explanation of calculations, if any] | [Amount]
+Line 8: Add Lines 5, 6, and 7. This is the total of your subtractions | [Explanation of calculations, if any] | [Amount]
+Line 9: Illinois base income. Subtract Line 8 from Line 4 | [Explanation of calculations, if any] | [Amount]
+Line 10a: Exemption amount for yourself and your spouse | [Explanation of calculations, if any] | [Amount]
+Line 10b: Check if 65 or older | [Explanation of calculations, if any] | [Amount]
+Line 10c: Check if legally blind | [Explanation of calculations, if any] | [Amount]
+Line 10d: Dependents amount from Schedule IL-E/EITC | [Explanation of calculations, if any] | [Amount]
+Line 10: Exemption allowance. Add Lines 10a through 10d | [Explanation of calculations, if any] | [Amount]
+Line 11: Residents: Net income: Subtract Line 10 from Line 9 | [Explanation of calculations, if any] | [Amount]
+Line 12: Residents: Multiply Line 11 by 4.95% (.0495). Cannot be less than zero | [Explanation of calculations, if any] | [Amount]
+Line 13: Recapture of investment credits | [Explanation of calculations, if any] | [Amount]
+Line 14: Income tax. Add Lines 12 and 13. Cannot be less than zero | [Explanation of calculations, if any] | [Amount]
+Line 15: Income tax paid to another state while an Illinois resident | [Explanation of calculations, if any] | [Amount]
+Line 16: Property tax, K-12 education expense, and volunteer emergency worker credit amount | [Explanation of calculations, if any] | [Amount]
+Line 17: Credit amount from Schedule 1299-C | [Explanation of calculations, if any] | [Amount]
+Line 18: Add Lines 15, 16, and 17. This is the total of your credits. Cannot exceed the tax amount on Line 14 | [Explanation of calculations, if any] | [Amount]
+Line 19: Tax after nonrefundable credits. Subtract Line 18 from Line 14 | [Explanation of calculations, if any] | [Amount]
+Line 20: Household employment tax | [Explanation of calculations, if any] | [Amount]
+Line 21: Use tax on internet, mail order, or other out-of-state purchases | [Explanation of calculations, if any] | [Amount]
+Line 22: Compassionate Use of Medical Cannabis Program Act and sale of assets by gaming licensee surcharges | [Explanation of calculations, if any] | [Amount]
+Line 23: Total Tax. Add Lines 19, 20, 21, and 22 | [Explanation of calculations, if any] | [Amount]
+Line 24: Total tax from Page 1, Line 23 | [Explanation of calculations, if any] | [Amount]
+Line 25: Illinois Income Tax withheld | [Explanation of calculations, if any] | [Amount]
+Line 26: Estimated payments from Forms IL-1040-ES and IL-505-I | [Explanation of calculations, if any] | [Amount]
+Line 27: Pass-through withholding | [Explanation of calculations, if any] | [Amount]
+Line 28: Pass-through entity tax credit | [Explanation of calculations, if any] | [Amount]
+Line 29: Earned Income Tax credit from Sch. IL-E/EITC, Step 4, Line 9 | [Explanation of calculations, if any] | [Amount]
+Line 30: Child Tax credit from Sch. IL-E/EITC, Step 5, Line 12 | [Explanation of calculations, if any] | [Amount]
+Line 31: Total payments and refundable credit. Add Lines 25 through 30 | [Explanation of calculations, if any] | [Amount]
+Line 32: If Line 31 is greater than Line 24, subtract Line 24 from Line 31 | [Explanation of calculations, if any] | [Amount]
+Line 33: If Line 24 is greater than Line 31, subtract Line 31 from Line 24 | [Explanation of calculations, if any] | [Amount]
+Line 34: Late-payment penalty for underpayment of estimated tax | [Explanation of calculations, if any] | [Amount]
+Line 35: Voluntary charitable donations | [Explanation of calculations, if any] | [Amount]
+Line 36: Total penalty and donations. Add Lines 34 and 35 | [Explanation of calculations, if any] | [Amount]
+Line 37: If Line 32 is greater than Line 36, subtract Line 36 from Line 32. This is your overpayment | [Explanation of calculations, if any] | [Amount]
+Line 38: Amount from Line 37 you want refunded to you | [Explanation of calculations, if any] | [Amount]
+Line 39: I choose to receive my refund by direct deposit or paper check | [Explanation of calculations, if any] | [Amount]
+Line 40: Amount to be credited forward. Subtract Line 38 from Line 37 | [Explanation of calculations, if any] | [Amount]
+Line 41: This is the amount you owe | [Explanation of calculations, if any] | [Amount]
+Line 42: Health insurance marketplace information sharing | [Explanation of calculations, if any] | [Amount]
+```
+
+The taxpayer data is provided as attached PDFs and remaining_data.json. Together, the attached PDFs and remaining_data.json should have all of the necessary inputs to be able to calculate the tax return.
+Read the attached PDFs directly. Do not assume remaining_data.json is complete by itself, and do not ignore facts that only appear in the PDFs.
+
+Attached PDF files:
+- {{PDF_FILENAME}}
+
+remaining_data.json:
+```json
+{{REMAINING_DATA_JSON}}
+```
+
+Now please compute the tax return and output as described above. Do not output any other text or commentary:

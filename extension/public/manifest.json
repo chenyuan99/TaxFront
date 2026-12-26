@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "name": "TaxFront Companion",
+  "version": "0.1.0",
+  "description": "Send selected tax documents to TaxFront and follow processing in Chrome.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxGWs0Yjb8dsN1KqVI4T0cy9fN5s/fZ21NOD6yT7NJzlnL9qNiJdJfn3WtJVA/RCoj0vz5PBiigRH3wszx/OwkRk8o7I5c3jCpwWqVqnmDT1WGENGOpyTou8AJOM/nKfif+3Mgy+vXlgpdlIC8MQ6jAxKjXRbswP/eWpIglBM1EZW5oBhzErNUdgjKqLo2+m0LemREYOmxZ8iGrWldVYhYot+ukbvvjv2yK/xJx8x1eHgBuwM8K87aAEh4hwYwNctyhChkEUCc87cAAwq6LbFQcRqxxzkJSBz+6XVo+9B48JMXeWsyxuxp7KDpAKI4B5ahGnloJVEHnylATBwUOA6lwIDAQAB",
+  "icons": { "128": "icon.png" },
+  "action": { "default_title": "TaxFront Companion", "default_popup": "index.html", "default_icon": "icon.png" },
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "permissions": ["activeTab", "contextMenus", "storage", "alarms", "notifications"],
+  "host_permissions": [
+    "https://identitytoolkit.googleapis.com/*",
+    "https://securetoken.googleapis.com/*",
+    "https://firebasestorage.googleapis.com/*",
+    "https://firestore.googleapis.com/*",
+    "https://us-central1-taxfront-1e142.cloudfunctions.net/*"
+  ],
+  "externally_connectable": { "matches": ["https://taxfront.io/*"] }
+}

@@ -7,7 +7,13 @@ interface DocumentListProps {
     onArchive: (id: string) => void;
 }
 
-export function DocumentList({ documents, onArchive }: DocumentListProps) {
+function statusColor(status: TaxDocument['status']) {
+    if (status === 'processed') return 'bg-green-100 text-green-800';
+    if (status === 'error') return 'bg-red-100 text-red-800';
+    return 'bg-yellow-100 text-yellow-800';
+}
+
+export function DocumentList({ documents, onArchive }: Readonly<DocumentListProps>) {
     return (
         <div className="bg-white shadow overflow-hidden sm:rounded-md">
             <ul className="divide-y divide-gray-200">
@@ -26,13 +32,7 @@ export function DocumentList({ documents, onArchive }: DocumentListProps) {
                                             {doc.type}
                                         </h3>
                                         <div className="mt-1 flex items-center">
-                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                                doc.status === 'processed' 
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : doc.status === 'error'
-                                                        ? 'bg-red-100 text-red-800'
-                                                        : 'bg-yellow-100 text-yellow-800'
-                                            }`}>
+                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor(doc.status)}`}>
                                                 {doc.status.charAt(0).toUpperCase() + doc.status.slice(1)}
                                             </span>
                                             <span className="ml-2 flex-shrink-0 text-sm text-gray-500">

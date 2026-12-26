@@ -1,0 +1,4 @@
+interface:
+  display_name: "TaxFront"
+  short_description: "Local worksheets and Accountant/Auditor review"
+  default_prompt: "Use $taxfront to prepare an Accountant estimate and run an Auditor self-review."

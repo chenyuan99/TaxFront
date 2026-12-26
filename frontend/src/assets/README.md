@@ -1,0 +1,1 @@
+The homepage and worksheet use [the existing TaxFront hero photo](https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=800&h=600) under the [Unsplash License](https://unsplash.com/license). The bundled 800 × 600 JPEG lets the public worksheet render without a third-party image request.

@@ -1,19 +1,22 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { auth } from '../firebase';
-import { User, LogOut, LayoutDashboard, Briefcase, Bug, Menu, X, Bell } from 'lucide-react';
+import { useAuthUser } from '../useAuthUser';
+import { User, LogOut, LayoutDashboard, Briefcase, Bug, Menu, X, FileText } from 'lucide-react';
+import { NotificationBell } from './NotificationBell';
 
 export function Navbar() {
     const [isOpen, setIsOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const location = useLocation();
-    const user = auth.currentUser;
+    const user = useAuthUser();
 
     const navigation = [
         { name: 'Dashboard', href: '/', icon: LayoutDashboard },
         { name: 'Jobs', href: '/jobs', icon: Briefcase },
         { name: 'Calculator', href: '/calculator', icon: null },
+        { name: 'Start worksheet', href: '/start', icon: FileText },
         { name: 'Forms', href: '/forms', icon: null },
     ];
 
@@ -44,11 +47,12 @@ export function Navbar() {
                         <div className="flex-shrink-0 flex items-center">
                             <span className="text-xl font-bold text-primary">TaxFront</span>
                         </div>
-                        <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <div className="hidden lg:ml-6 lg:flex lg:space-x-4 xl:space-x-8">
                             {navigation.map((item) => (
                                 <Link
                                     key={item.name}
                                     to={item.href}
+                                    aria-current={location.pathname === item.href ? 'page' : undefined}
                                     className={`inline-flex items-center px-1 pt-1 text-sm font-medium ${
                                         location.pathname === item.href
                                             ? 'text-dark border-b-2 border-dark'
@@ -58,7 +62,7 @@ export function Navbar() {
                                     {item.icon ? (
                                         <item.icon className="w-4 h-4 mr-2" />
                                     ) : (
-                                        <svg
+                                        <svg aria-hidden="true"
                                             className="w-4 h-4 mr-2"
                                             fill="none"
                                             stroke="currentColor"
@@ -100,23 +104,17 @@ export function Navbar() {
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-dark hover:border-primary"
                             >
-                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <svg aria-hidden="true" className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                 </svg>
-                                Changelog
+                                <span>Changelog</span>
                             </a>
                         </div>
                     </div>
 
                     {/* Right side menu */}
-                    <div className="hidden sm:ml-6 sm:flex sm:items-center space-x-4">
-                        <button
-                            type="button"
-                            className="p-1 rounded-full text-gray-400 hover:text-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
-                        >
-                            <span className="sr-only">View notifications</span>
-                            <Bell className="h-6 w-6" />
-                        </button>
+                    <div className="hidden lg:ml-6 lg:flex lg:items-center space-x-4">
+                        <NotificationBell />
 
                         {/* Profile dropdown */}
                         <div className="relative" ref={dropdownRef}>
@@ -172,7 +170,8 @@ export function Navbar() {
                     </div>
 
                     {/* Mobile menu button */}
-                    <div className="flex items-center sm:hidden">
+                    <div className="flex items-center space-x-2 lg:hidden">
+                        <NotificationBell />
                         <button
                             onClick={() => setIsOpen(!isOpen)}
                             className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-dark hover:bg-light-bg focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary"
@@ -190,12 +189,13 @@ export function Navbar() {
 
             {/* Mobile menu */}
             {isOpen && (
-                <div className="sm:hidden">
+                <div className="lg:hidden">
                     <div className="pt-2 pb-3 space-y-1">
                         {navigation.map((item) => (
                             <Link
                                 key={item.name}
                                 to={item.href}
+                                aria-current={location.pathname === item.href ? 'page' : undefined}
                                 className={`block pl-3 pr-4 py-2 text-base font-medium ${
                                     location.pathname === item.href
                                         ? 'bg-light-bg border-dark text-dark'
@@ -207,7 +207,7 @@ export function Navbar() {
                                     {item.icon ? (
                                         <item.icon className="h-5 w-5 mr-2" />
                                     ) : (
-                                        <svg
+                                        <svg aria-hidden="true"
                                             className="w-5 h-5 mr-2"
                                             fill="none"
                                             stroke="currentColor"

@@ -1,7 +1,8 @@
+import { HeroTitle, PublicFeature, TaxHeroPhoto } from './PublicPresentation';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, FileText, Cloud, Lock, ChartBar, LayoutDashboard, Briefcase, Bug, Bell } from 'lucide-react';
 
-export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
+export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => void }>) {
     const navigation = [
         { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
         { name: 'Jobs', href: '/jobs', icon: Briefcase },
@@ -67,8 +68,8 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
     return (
         <div className="min-h-screen">
             {/* Navigation */}
-            <nav className="bg-white shadow fixed w-full z-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav className="public-header fixed">
+                <div className="public-nav">
                     <div className="flex justify-between h-16">
                         <div className="flex">
                             <div className="flex-shrink-0 flex items-center">
@@ -126,12 +127,7 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                     <div className="max-w-7xl mx-auto">
                         <div className="lg:grid lg:grid-cols-12 lg:gap-8">
                             <div className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
-                                <h1>
-                                    <span className="mt-1 block text-4xl tracking-tight font-extrabold sm:text-5xl xl:text-6xl">
-                                        <span className="block text-gray-900">Smart Tax Filing</span>
-                                        <span className="block text-blue-600">For Young Professional</span>
-                                    </span>
-                                </h1>
+                                <HeroTitle title="Smart Tax Filing" accent="For Young Professional" />
                                 <p className="mt-3 text-base text-gray-500 sm:mt-5 sm:text-xl lg:text-lg xl:text-xl">
                                     Streamline your tax documentation process with intelligent organization, real-time professional support, and bank-level security.
                                 </p>
@@ -139,32 +135,25 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                                     <p className="text-base font-medium text-gray-900">
                                         Start your free trial today. No credit card required.
                                     </p>
-                                    <div className="mt-8 flex gap-x-4">
+                                    <div className="mt-8 flex flex-wrap gap-4">
                                         <Link
                                             to="/register"
-                                            className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                            className="public-primary"
                                         >
                                             Get Started
-                                            <ArrowRight className="ml-2 h-5 w-5" />
+                                            <ArrowRight className="h-5 w-5" />
                                         </Link>
                                         <Link
-                                            to="/demo"
-                                            className="inline-flex items-center px-6 py-3 border border-dark text-base font-medium rounded-md text-dark bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                            to="/start"
+                                            className="public-secondary"
                                         >
-                                            Live Demo
+                                            Start in browser
                                         </Link>
                                     </div>
                                 </div>
                             </div>
                             <div className="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center">
-                                <div className="relative mx-auto w-full rounded-lg shadow-xl lg:max-w-md overflow-hidden group">
-                                    <img
-                                        className="w-full rounded-lg transform transition-transform group-hover:scale-105 duration-300"
-                                        src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&q=80&w=800&h=600"
-                                        alt="Professional tax management"
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-indigo-600/20 rounded-lg"></div>
-                                </div>
+                                <TaxHeroPhoto />
                             </div>
                         </div>
                     </div>
@@ -183,19 +172,8 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                            {features.map((feature, index) => (
-                                <div
-                                    key={index}
-                                    className="relative bg-white p-6 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
-                                >
-                                    <div className="absolute -top-4 -left-4 bg-primary rounded-xl p-3">
-                                        <feature.icon className="h-6 w-6 text-white" />
-                                    </div>
-                                    <h3 className="mt-4 text-xl font-semibold text-dark">
-                                        {feature.title}
-                                    </h3>
-                                    <p className="mt-2 text-gray-600">{feature.description}</p>
-                                </div>
+                            {features.map((feature) => (
+                                <PublicFeature key={feature.title} {...feature} />
                             ))}
                         </div>
                     </div>
@@ -214,9 +192,9 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid gap-8 grid-cols-1 md:grid-cols-3">
-                            {testimonials.map((testimonial, index) => (
+                            {testimonials.map((testimonial) => (
                                 <div
-                                    key={index}
+                                    key={testimonial.name}
                                     className="bg-white p-8 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300"
                                 >
                                     <div className="flex items-center">
@@ -252,9 +230,9 @@ export function LandingPage({ onGetStarted }: { onGetStarted: () => void }) {
                         </div>
 
                         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                            {benefits.map((benefit, index) => (
+                            {benefits.map((benefit) => (
                                 <div
-                                    key={index}
+                                    key={benefit}
                                     className="flex items-start space-x-4 p-6 bg-gray-50 rounded-xl hover:shadow-md transition-all duration-300"
                                 >
                                     <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0" />
