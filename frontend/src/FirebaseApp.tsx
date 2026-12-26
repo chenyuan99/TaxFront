@@ -7,6 +7,7 @@ import { AccountantDashboard } from './components/AccountantDashboard.tsx';
 import { TermsOfService } from './components/TermsOfService.tsx';
 import { Privacy } from './components/Privacy.tsx';
 import { Contact } from './components/Contact.tsx';
+import { TaxQuestionnaire } from './components/TaxQuestionnaire';
 import { Profile } from './components/Profile.tsx';
 import { About } from './components/About.tsx';
 import { TaxForms } from './components/TaxForms.tsx';
@@ -58,6 +59,9 @@ function FirebaseRoutes({ tool }: Readonly<{ tool: ReactNode }>) {
                         <Suspense fallback={<output>Loading Private Mode…</output>}>
                             <PrivateReview key={user.uid} />
                         </Suspense> : <Auth />} />
+                    <Route path="questionnaire" element={user
+                        ? <TaxQuestionnaire key={user.uid} uid={user.uid} />
+                        : <Auth />} />
                     <Route path="profile" element={user ? <Profile /> : <Auth />} />
                     <Route path="*" element={dashboard} />
                 </Routes>

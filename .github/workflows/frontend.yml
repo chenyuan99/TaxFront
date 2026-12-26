@@ -2,7 +2,7 @@ name: Frontend CI
 
 on:
   push:
-    branches: ['feat/**', 'fix/**']
+    branches: [develop, 'feat/**', 'fix/**']
     paths:
       - 'frontend/**'
       - 'sample/ustaxes_save*.json'
@@ -10,7 +10,7 @@ on:
       - 'crates/tax-core/**'
       - '.github/workflows/frontend.yml'
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'frontend/**'
       - 'sample/ustaxes_save*.json'

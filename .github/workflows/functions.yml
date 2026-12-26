@@ -2,12 +2,12 @@ name: Functions CI
 
 on:
   push:
-    branches: ['feat/**', 'fix/**']
+    branches: [develop, 'feat/**', 'fix/**']
     paths:
       - 'functions/**'
       - '.github/workflows/functions.yml'
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'tests/taxcalcbench/**'
       - 'harness/**'
