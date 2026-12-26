@@ -1,81 +1,32 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Auth } from './components/Auth.tsx';
-import { Register } from './components/Register.tsx';
-import { Dashboard } from './components/Dashboard.tsx';
-import { AccountantDashboard } from './components/AccountantDashboard.tsx';
-import { TermsOfService } from './components/TermsOfService.tsx';
-import { Privacy } from './components/Privacy.tsx';
-import { Contact } from './components/Contact.tsx';
-import { Profile } from './components/Profile.tsx';
-import { About } from './components/About.tsx';
-import { TaxCalculator } from './components/TaxCalculator.tsx';
-import { TaxForms } from './components/TaxForms.tsx';
-import { CookieBanner } from './components/CookieBanner.tsx';
-import { auth } from './firebase.ts';
-import { User } from 'firebase/auth';
-import { Chat }  from "./components/Chat.tsx";
-import {Footer} from "./components/Footer.tsx";
-import { StorageTest } from "./components/StorageTest.tsx";
-import { Jobs } from './components/Jobs.tsx';
-import { Navbar } from './components/Navbar.tsx';
+import { lazy, Suspense, useState } from 'react';
+import { BrowserRouter, useMatch } from 'react-router-dom';
+
+// Keep Firebase initialization, documents and AI clients out of the public
+// calculator route. React and the browser WASM asset are sufficient there.
+const CalculatorPage = lazy(() => import('./components/CalculatorPage'));
+const TaxWorksheetPage = lazy(() => import('./components/TaxWorksheetPage'));
+const FirebaseApp = lazy(() => import('./FirebaseApp'));
 
 export default function App() {
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [isAccountant, setIsAccountant] = useState(false);
-
-    useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(async (user) => {
-            setUser(user);
-            setIsAccountant(user?.email?.includes('accountant') || false);
-            setLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
-
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-            </div>
-        );
-    }
-
     return (
         <BrowserRouter>
-            <div className="min-h-screen bg-gray-50">
-                {user && <Navbar />}
-                <main className="pb-8">
-                    <Routes>
-                        <Route path="/login" element={<Auth />} />
-                        <Route path="/register" element={<Register />} />
-                        <Route path="terms" element={<TermsOfService />} />
-                        <Route path="privacy" element={<Privacy />} />
-                        <Route path="contact" element={<Contact />} />
-                        <Route path="about" element={<About />} />
-                        <Route path="calculator" element={<TaxCalculator />} />
-                        <Route path="forms" element={<TaxForms />} />
-                        <Route path="storage-test" element={<StorageTest />} />
-                        <Route path="jobs" element={user ? <Jobs /> : <Auth />} />
-                        <Route path="profile" element={user ? <Profile /> : <Auth />} />
-                        <Route
-                            path="*"
-                            element={
-                                user ? (
-                                    isAccountant ? <AccountantDashboard /> : <Dashboard />
-                                ) : (
-                                    <Auth />
-                                )
-                            }
-                        />
-                    </Routes>
-                </main>
-                <Chat />
-                <Footer />
-                <CookieBanner />
-            </div>
+            <Suspense fallback={<output className="block p-6 text-center text-dark">Loading TaxFront…</output>}>
+                <AppRoutes />
+            </Suspense>
         </BrowserRouter>
     );
+}
+
+function AppRoutes() {
+    // Only an already mounted account session opts into the dashboard shell.
+    // Direct tool visits must work without loading or checking Firebase.
+    const [signedIn, setSignedIn] = useState(false);
+    const calculator = useMatch('/calculator');
+    const worksheet = useMatch('/start');
+    let tool = null;
+    if (calculator) tool = <CalculatorPage dashboard={signedIn} />;
+    if (worksheet) tool = <TaxWorksheetPage dashboard={signedIn} />;
+
+    if (tool && !signedIn) return tool;
+    return <FirebaseApp onSignedInChange={setSignedIn}>{tool}</FirebaseApp>;
 }

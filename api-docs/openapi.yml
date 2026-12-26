@@ -29,6 +29,52 @@ components:
       description: Firebase ID token from Firebase Authentication
 
   schemas:
+    WorksheetDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [action, expectedUid, year]
+      properties:
+        action: { type: string, enum: [save, open, delete] }
+        expectedUid: { type: string, description: Must match the signed-in account }
+        year: { type: integer, enum: [2024, 2025, 2026, 2027] }
+        draft:
+          type: string
+          maxLength: 16384
+          description: Required only for save. Strict taxfront-worksheet JSON for the requested year, up to 16 KiB.
+    WorksheetDraftResponse:
+      type: object
+      required: [draft]
+      properties:
+        draft:
+          type: [string, "null"]
+          description: Input-only JSON for open when a copy exists, otherwise null.
+    PrivateReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [review, form, year, topic, question]
+      properties:
+        review: { type: string, enum: [Accountant, Auditor] }
+        form: { type: string, enum: [Unspecified, W-2, 1099-NEC, 1099-INT, 1099-DIV, "1098", "1040", Schedule C] }
+        year: { type: string, enum: [Unspecified, "2023", "2024", "2025", "2026"] }
+        topic: { type: string, enum: [General review, Reporting income, Deductions, Credits, Withholding, Missing information, Duplicate forms, Inconsistent amounts, Record keeping] }
+        question:
+          type: string
+          maxLength: 800
+          description: Approved pseudonymous tax question using the restricted review vocabulary.
+    PrivateReviewResponse:
+      type: object
+      required: [output]
+      properties:
+        output:
+          type: object
+          required: [answer, checks]
+          properties:
+            answer: { type: string }
+            checks:
+              type: array
+              items: { type: string }
+              minItems: 1
+              maxItems: 2
     UserProfile:
       type: object
       required: [name, taxId, businessType]
@@ -176,13 +222,20 @@ components:
         error:
           type: string
 
+    AnalysisYear:
+      type: integer
+      enum: [2024, 2025, 2026, 2027]
+      description: Selected tax year for both agents and combined analysis.
+
     AgentRequest:
       type: object
-      required: [user_id]
+      required: [userId, taxYear]
       properties:
-        user_id:
+        userId:
           type: string
           description: Firebase user ID
+        taxYear:
+          $ref: "#/components/schemas/AnalysisYear"
         task:
           type: string
           description: Custom instruction for the agent (optional — defaults to a full analysis)
@@ -192,23 +245,73 @@ components:
         - $ref: "#/components/schemas/AgentRequest"
         - type: object
           properties:
-            filing_status:
+            filingStatus:
               type: string
               enum: [single, married_filing_jointly, married_filing_separately, head_of_household]
               default: single
 
+    AgentReport:
+      type: object
+      description: Versioned dashboard report. Findings are model-generated and require review. Only the server supplies the tax year and cross-form checklist.
+      required: [schemaVersion, role, taxYear, summary, findings, actions, limitations, disclaimer]
+      additionalProperties: false
+      properties:
+        schemaVersion: { type: integer, enum: [1] }
+        role: { type: string, enum: [accountant, auditor] }
+        taxYear:
+          $ref: "#/components/schemas/AnalysisYear"
+        summary: { type: string, minLength: 1, maxLength: 4000 }
+        findings:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, detail]
+            properties:
+              title: { type: string, minLength: 1, maxLength: 120 }
+              detail: { type: string, minLength: 1, maxLength: 4000 }
+        actions:
+          type: array
+          maxItems: 30
+          items: { type: string, minLength: 1, maxLength: 4000 }
+        limitations:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 4000 }
+        disclaimer: { type: string, minLength: 1, maxLength: 4000 }
+        checklist:
+          type: object
+          description: Auditor only. An empty document list indicates profile evidence.
+          required: [taxYear, warnings]
+          properties:
+            taxYear:
+              $ref: "#/components/schemas/AnalysisYear"
+            warnings:
+              type: array
+              items:
+                type: object
+                required: [form, documents, message]
+                properties:
+                  form: { type: string }
+                  documents: { type: array, items: { type: string } }
+                  message: { type: string }
+
     AgentResponse:
       type: object
-      required: [status, user_id, output]
+      required: [status, userId, output]
       properties:
         status:
           type: string
           example: ok
-        user_id:
+        userId:
           type: string
         output:
           type: string
           description: Agent's analysis output (Markdown text)
+        report:
+          $ref: "#/components/schemas/AgentReport"
 
     HealthResponse:
       type: object
@@ -570,6 +673,51 @@ paths:
           $ref: "#/components/responses/InternalServerError"
         "503":
           description: Firebase not configured
+
+  /worksheetDraft:
+    post:
+      operationId: worksheetDraft
+      summary: Save, open or delete a single account worksheet by year via Firebase callable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorksheetDraftRequest" }
+      responses:
+        "200":
+          description: Completed the requested action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorksheetDraftResponse" }
+        "400":
+          description: Invalid worksheet or request
+        "401":
+          description: Sign-in required
+        "403":
+          description: Account changed
+
+  /runPrivateReview:
+    post:
+      operationId: runPrivateReview
+      summary: Answer an approved private question via authenticated Firebase callable
+      tags: [Agents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrivateReviewRequest"
+      responses:
+        "200":
+          description: Plain text answer and checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateReviewResponse"
+        "400":
+          description: Invalid or unapproved content
+        "401":
+          description: Authentication required
 
   /agents/accountant:
     post:

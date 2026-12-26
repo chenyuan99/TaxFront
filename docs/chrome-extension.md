@@ -1,189 +1,44 @@
-# TaxFront Companion Chrome Extension — Design
+# TaxFront Companion for Chrome
 
-Status: **proposed, not built.** This document is the design to argue with before any code exists.
+The MVP includes account linking, explicit document capture, a summary popup and polling for job outcomes. Chrome Web Store distribution and extension FCM registration are outside this release. The [original proposal](https://github.com/chenyuan99/TaxFront/blob/ded420263f91eaab587487c61e53f1eb5c918cfa/docs/chrome-extension.md) records the design alternatives.
 
-## The problem worth solving
+## Try it
 
-Tax documents do not start life on a user's disk. They live behind logins — a payroll portal, a brokerage, a bank, a university bursar. Getting one into TaxFront today means: find the download link, save it, remember where it went, open taxfront.io, drag it in. Every step is a place to give up, and the tab that would have shown the result is not the tab the user is in.
+Use Chrome 120 or later. Download and unzip the **taxfront-companion** artifact from the Chrome companion workflow, or use Node 22 from the repository root.
 
-An extension collapses that to one click from the page the document is already on, and puts processing results in front of the user wherever they are browsing.
-
-## Goals
-
-1. **Capture** a tax document from any page — a PDF being viewed, or a link to one — into TaxFront, with the extraction pipeline running exactly as it does for a drag-and-drop upload.
-2. **Surface** job outcomes (`Document processed` / `Document processing failed`) without a TaxFront tab open.
-3. **Glance** at the current tax picture — document count, unread notifications, in-flight jobs — from the toolbar.
-
-## Non-goals
-
-- **Not a second frontend.** No tax calculator, no agent chat, no document browser. Those live in the web app; the extension deep-links to them.
-- **No scraping of portal pages.** The extension does not log into anyone's payroll provider or walk a DOM looking for wage figures. It captures files the user points at. Anything else is a support and liability problem disproportionate to the benefit.
-- **No form filling.** See `TASKS.md`.
-
-## The central design claim
-
-**The extension should be a pure client of infrastructure that already exists.** No new Cloud Functions, no new collections, no changes to the extraction pipeline.
-
-This is achievable because the web app's upload path is already just two client-side writes:
-
-```
-1. PUT   file  → Storage at users/{uid}/{timestamp}_{cleanFileName}
-2. CREATE doc  → taxDocuments/ with { name, type, size, uploadDate, url, userId, status: 'pending' }
+```sh
+cd extension
+npm ci --ignore-scripts
+npm test
+npm run build
 ```
 
-`processNewTaxDocument` fires on step 2 and everything downstream — Gemini extraction, the `jobs` record, the `notifications` row, FCM fan-out — happens with no knowledge of what created the document. An extension that performs those same two writes inherits the entire pipeline for free.
+1. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the folder containing the built manifest (`extension/dist` for a local build). Pin TaxFront Companion.
+2. Open the popup and choose **Connect TaxFront**. Sign in on taxfront.io, verify the account and approve **Connect extension**. This requires the matching web and Functions deployment.
+3. Open a synthetic HTTPS PDF, PNG or JPEG and choose **Send current file to TaxFront**. Alternatively, right-click a same-origin link, image or document page and choose **Send to TaxFront**.
+4. A check mark means submitted. Open Jobs for the actual extraction outcome. The popup shows recent activity and lets you select a 1–15 minute interval, initially five minutes. Desktop notifications open Jobs.
+5. Choose **Disconnect** to clear this Chrome profile. Signing out of the website alone leaves the companion connected. Disconnect before changing accounts or sharing the browser.
 
-Any design that requires backend changes should be treated as suspect and re-derived.
+Chrome may suppress notifications at the OS level. Polling resumes when Chrome runs. The summary uses the existing getTaxSummary limit of 100, shown as 100+ at the limit. Active and unread counts use the latest 50 jobs and 50 notifications respectively.
 
-## Architecture
+## Deployment and verification
 
-```
-┌──────────────────────────────────────────────┐
-│ Chrome (MV3)                                 │
-│                                              │
-│  content script ──┐                          │
-│  (detect PDFs)    │                          │
-│                   ▼                          │
-│  service worker (chrome.alarms driven)       │
-│    ├── capture: fetch blob → upload → create │
-│    ├── poll:    notifications since cursor   │
-│    └── notify:  chrome.notifications         │
-│                   │                          │
-│  popup (React)    │  chrome.storage.session  │
-│    └── summary, recent activity, deep links  │
-└───────────────────┼──────────────────────────┘
-                    │  HTTPS, user's own ID token
-                    ▼
-     Firebase Storage · Firestore REST · Identity Toolkit
-                    │
-                    ▼
-     processNewTaxDocument (unchanged)
-```
+The existing Firebase workflow deploys the web page and callable together on main. The extension never needs service credentials or a build-time Firebase environment file. The manifest pins the unpacked ID to `cfhehfhemkbchgieikbkpggglhkipmbe`. Change the public key, web allowlist and tests together if switching to a store-assigned ID.
 
-### Why REST, not the Firebase JS SDK
+- Create the dedicated service account `taxfront-companion-signer@<project-id>.iam.gserviceaccount.com` without project roles or user-managed keys. On that account alone, grant the function runtime principal a custom role containing only `iam.serviceAccounts.signBlob`. In production the role is `projects/taxfront-1e142/roles/taxfrontCompanionBlobSigner`. Every workload sharing that principal can use the signer. Keep this binding off the project itself.
+- The named Admin app uses the deployment project ID for signing. The default app continues to verify sessions and handle revocation. Verify the project is taxfront-1e142 and its Storage bucket uses the default appspot.com or firebasestorage.app name.
+- Verify the deployed rules allow owner-only Storage writes and pending taxDocuments creation with the source field, and owner-only jobs and notifications reads. Reuse the checked-in indexes. Never relax rules, App Check or API key restrictions to make a test pass. Confirm the extension origin can use the project's Auth APIs before rollout.
+- Run `npx --no-install playwright-core install chromium --no-shell` and `node smoke.mjs` in extension after building. The smoke test loads the packaged popup, verifies the link handshake and checks a synthetic grant, summary, capture and disconnect with simulated network responses. It never authenticates to production.
+- With a designated test account and synthetic document, verify one Storage object, one pending record, one automatic processing job and one terminal notification. Close the web tab while waiting. Verify a second poll does not repeat the result, then disconnect and confirm capture stops. Repeat with a rejected input and verify no write.
 
-The Firebase JS SDK expects a DOM and IndexedDB. An MV3 service worker has neither, and the documented workaround — an `chrome.offscreen` document hosting the SDK — adds a second runtime, its lifecycle, and message-passing between them, to obtain persistence the extension does not need.
+## Access and privacy
 
-The extension makes perhaps five distinct API calls. Against Firestore REST, Storage REST, and Identity Toolkit's `token` endpoint, that is a few hundred lines with no bundled SDK, no offscreen document, and no MV3 friction. **Use REST.**
+The extension opens a ten-minute request bound to a random nonce and the originating tab. The first-party page checks the pinned ID and asks the worker to confirm readiness before requesting a custom token. The callable checks the caller and revocation status, ignores supplied owner IDs and rejects grants from custom-token sessions. The worker consumes a request once, exchanges the token and verifies the returned user ID. The grant signs the extension into the Firebase account with its normal user permissions.
 
-The cost is real and should be acknowledged: hand-rolled Firestore value encoding (`{stringValue: …}`, `{integerValue: …}`) is tedious and easy to get subtly wrong. Confine it to one module with tests, mirroring the shapes in `functions/src/jobs.ts`.
+The refresh token, public configuration, UID, polling interval and notification cursor are held in chrome.storage.local. Local Chrome profile access can expose these values. The short-lived ID token and pending request are session-only. Disconnect clears local state, alarms, notifications and the badge. For a lost device use [Revoke all TaxFront sessions](https://taxfront.io/link-extension) on the website after signing in. This affects every device. Existing ID tokens may remain valid until expiry.
 
-## Authentication
+Capture uses activeTab access and a credentialed, no-store HTTPS fetch limited to the active origin. No persistent content script, portal scraping, cookie API, analytics or signed-out queue is used. Cross-origin links must be opened in their own tab first. Redirects, local files, blob URLs, POST downloads and some embedded viewers or cookie policies can prevent capture. Use the regular dashboard upload if a direct URL is unavailable.
 
-The hard problem, and the one most likely to be got wrong.
+The worker validates MIME, signature and streamed size up to 10 MiB. It assigns a generic dated name to avoid copying signed URLs or account numbers from the path. A Firebase Storage multipart upload stores owner and source metadata. A create-only Firestore write uses the same random ID and a pending status. The existing trigger handles extraction. If the second write cannot be confirmed, check Jobs before retrying. A failed handoff can leave a Storage object without a document record.
 
-**Rejected — a second Google sign-in** via `chrome.identity.launchWebAuthFlow`. It works, but it asks the user to authenticate to a thing they just authenticated to, and creates an identity path that can drift from the web app's.
-
-**Rejected — reading the web app's session.** Firebase Auth persists to IndexedDB under the taxfront.io origin. An extension cannot reach another origin's IndexedDB without injecting a script into that page, which is a fragile dependency on internal SDK storage layout.
-
-**Proposed — a custom-token handshake, mediated by the web app.**
-
-```
-1. Extension opens https://taxfront.io/link-extension?ext=<extension id>
-2. Page requires an existing signed-in session (normal web app auth)
-3. User clicks "Connect extension" — an explicit, revocable grant
-4. Page calls a new callable, createExtensionToken, which returns a
-   Firebase custom token minted for request.auth.uid
-5. Page hands it to the extension via chrome.runtime.sendMessage,
-   permitted by "externally_connectable": ["https://taxfront.io/*"]
-6. Extension exchanges it at Identity Toolkit signInWithCustomToken
-   for an ID token + refresh token, stores the refresh token, and
-   refreshes on demand
-```
-
-This is the one place the claim of *no backend changes* does not hold: `createExtensionToken` is new. It is ~15 lines using `getAuth().createCustomToken(uid)` and is the smallest possible surface for the problem.
-
-Its security properties deserve stating: the custom token is short-lived and single-use, it is minted only for the caller's own uid, and the grant is an explicit user action on a first-party page. A revocation path — clearing the extension's stored tokens and, if needed, `revokeRefreshTokens(uid)` — must ship with it, not after.
-
-**Token storage.** The refresh token goes in `chrome.storage.local`; ID tokens are cached in `chrome.storage.session` and never persisted. `chrome.storage.local` is readable by anyone with filesystem access to the Chrome profile — no worse than the web app's IndexedDB session, and worth saying plainly in the store listing rather than implying otherwise.
-
-## Notifications
-
-`pushNewNotification` already fans a notification row out to every token under `users/{uid}/fcmTokens/*` and prunes dead ones. Registering the extension as another device is the obvious move — and the design should **not** do it yet.
-
-Chrome extensions obtain FCM registration tokens through `chrome.gcm.register()`, whose relationship to the modern FCM HTTP v1 `token` target is not something to assume works. Building the notification story on that, discovering it does not, and having to retrofit polling is the expensive order to find out.
-
-**Ship polling first.** A `chrome.alarms` tick (default 5 minutes, user-configurable 1–15) queries:
-
-```
-notifications where userId == {uid} and createdAt > {cursor} order by createdAt
-```
-
-New rows become `chrome.notifications` entries; clicking one opens `/jobs`. The cursor lives in `chrome.storage.local`. This reuses the composite index that already exists on (`userId` asc, `createdAt` desc) — no new index, no new backend.
-
-The tradeoff is latency: up to five minutes rather than seconds. For "your W-2 finished processing" that is acceptable, and it is honest about MV3, where a service worker terminates after ~30 seconds idle and a long-lived listener is not available regardless.
-
-**Then evaluate FCM as a follow-up**, with polling as the fallback that already works. If `chrome.gcm` proves viable, the extension registers a token into `users/{uid}/fcmTokens/{token}` and the existing backend delivers to it with no change — including dead-token pruning, since `sendPushToUser` already handles `registration-token-not-registered`.
-
-## Capture flow
-
-Three entry points, all user-initiated:
-
-| Trigger | Behavior |
-|---|---|
-| Toolbar click on a PDF tab | Capture the document being viewed |
-| Right-click a link → "Send to TaxFront" | Capture the link target |
-| Right-click page → "Send to TaxFront" | Capture the current URL |
-
-Then:
-
-1. `fetch(url, { credentials: 'include' })` in the service worker, so portal session cookies apply and the download works exactly as it would for the user.
-2. Validate: `application/pdf` or `image/{png,jpeg}`, under 10MB — matching `DocumentUpload.tsx`.
-3. `PUT` to Storage at `users/{uid}/{timestamp}_{cleanFileName}`, with `customMetadata.uploadedBy = uid` and, additionally, `source: 'extension'`.
-4. `POST` the `taxDocuments` row with `status: 'pending'`.
-5. Badge the toolbar icon; the poller reports the outcome.
-
-Step 1 is where this earns its keep: the file never touches the user's disk, and no download-then-upload dance is required.
-
-**`source: 'extension'` is worth adding** even though nothing reads it yet. When someone later asks whether the extension is used, the answer should be a query rather than a guess.
-
-## Permissions
-
-Minimal, and each justified in the store listing:
-
-| Permission | Why |
-|---|---|
-| `storage` | Tokens, cursor, settings |
-| `alarms` | Notification polling |
-| `notifications` | Surfacing job outcomes |
-| `contextMenus` | The capture entry points |
-| `activeTab` | Read the current tab's URL, only on user click |
-| `host_permissions` | `firestore.googleapis.com`, `firebasestorage.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` |
-| `externally_connectable` | `https://taxfront.io/*` only |
-
-**Deliberately excluded:** `<all_urls>`, `tabs`, `webRequest`, `cookies`, and any persistent content script. `activeTab` grants access only in response to a click, which is the correct shape for a capture action and keeps the extension out of every page the user visits.
-
-A permissions review will ask why a tax product wants to read pages. The answer must be "it doesn't" — and the manifest has to back that up.
-
-## Privacy
-
-This handles W-2s and 1099s. The bar is higher than for a normal extension.
-
-- Captured files go to the user's own Firebase Storage and nowhere else. No extension-operated server exists.
-- No page content is read, transmitted, or stored. Only the URL of a file the user explicitly selected.
-- No analytics in v1. If added later, no URLs and no document metadata.
-- Disconnecting clears all local state and revokes the refresh token.
-
-## Phasing
-
-**Phase 1 — capture.** Auth handshake, `createExtensionToken`, context menus, upload, badge feedback. Shippable and independently useful; a user who never opens the popup still gets the main benefit.
-
-**Phase 2 — awareness.** Alarm-driven polling, `chrome.notifications`, popup with summary and recent activity via `getTaxSummary`.
-
-**Phase 3 — evaluate FCM.** Only after 1 and 2 work.
-
-## Repository layout
-
-A new top-level `extension/` workspace, sibling to `frontend/` and `functions/`, with its own `package.json`, Vite + `@crxjs/vite-plugin` build, and Vitest suite. It shares no build with the frontend; `chrome-types` moves from `frontend/package.json` (where it is currently an unused devDependency) to `extension/`.
-
-## Open questions
-
-1. **Does `chrome.gcm` interoperate with FCM HTTP v1 token targets?** Determines whether Phase 3 exists. Answer with a spike, not a reading of the docs.
-2. **Should capture be allowed while signed out**, queuing locally until connected? Better first-run experience, but means holding tax documents in `chrome.storage` — probably not worth it.
-3. **Does the extension need its own App Check story?** The web app uses reCAPTCHA Enterprise, which does not apply to an extension origin. If App Check enforcement is ever turned on for Firestore, extension requests would be rejected. This must be settled before enforcement, not after — see the note in `CLAUDE.md` about App Check being effectively inert in production today.
-4. **Chrome Web Store review.** A tax-document extension requesting host permissions should expect scrutiny and a possible privacy-policy requirement. Budget for a review cycle.
-
-## Relationship to existing docs
-
-- `DESIGN.md` describes the system, but its backend sections are stale — they document the Python Flask backend removed in `71a6563`. Do not use it as the reference for how uploads work; `CLAUDE.md` and the code are current.
-- `docs/open-policy-agent.md` is the model for this document's format: a proposal with its rejection criteria stated.
+Only generic outcomes appear on the desktop. The worker reads notification timestamps as ISO strings and tracks IDs at the cursor timestamp to handle ties. It never mutates jobs or marks messages read. The original website continues to handle web push.

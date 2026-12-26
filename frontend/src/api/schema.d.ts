@@ -196,7 +196,7 @@ export interface paths {
         };
         /**
          * Serve sample file (dev only)
-         * @description Returns a static sample file from the backend/sample directory.
+         * @description Returns a static sample file from the repository `sample/` directory. Not currently implemented — this was served by the removed Flask dev server.
          */
         get: operations["getSampleFile"];
         put?: never;
@@ -226,6 +226,40 @@ export interface paths {
          *     - Produces a structured risk report (LOW / MODERATE / ELEVATED / HIGH)
          */
         post: operations["runAuditorAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/worksheetDraft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save, open or delete a single account worksheet by year via Firebase callable */
+        post: operations["worksheetDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runPrivateReview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer an approved private question via authenticated Firebase callable */
+        post: operations["runPrivateReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -263,6 +297,38 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        WorksheetDraftRequest: {
+            /** @enum {string} */
+            action: "save" | "open" | "delete";
+            /** @description Must match the signed-in account */
+            expectedUid: string;
+            /** @enum {integer} */
+            year: 2024 | 2025 | 2026 | 2027;
+            /** @description Required only for save. Strict taxfront-worksheet JSON for the requested year, up to 16 KiB. */
+            draft?: string;
+        };
+        WorksheetDraftResponse: {
+            /** @description Input-only JSON for open when a copy exists, otherwise null. */
+            draft: string | null;
+        };
+        PrivateReviewRequest: {
+            /** @enum {string} */
+            review: "Accountant" | "Auditor";
+            /** @enum {string} */
+            form: "Unspecified" | "W-2" | "1099-NEC" | "1099-INT" | "1099-DIV" | "1098" | "1040" | "Schedule C";
+            /** @enum {string} */
+            year: "Unspecified" | "2023" | "2024" | "2025" | "2026";
+            /** @enum {string} */
+            topic: "General review" | "Reporting income" | "Deductions" | "Credits" | "Withholding" | "Missing information" | "Duplicate forms" | "Inconsistent amounts" | "Record keeping";
+            /** @description Approved pseudonymous tax question using the restricted review vocabulary. */
+            question: string;
+        };
+        PrivateReviewResponse: {
+            output: {
+                answer: string;
+                checks: string[];
+            };
+        };
         UserProfile: {
             /**
              * @description User's full name
@@ -357,9 +423,15 @@ export interface components {
             metadata?: components["schemas"]["DocumentMetadata"];
             error?: string;
         };
+        /**
+         * @description Selected tax year for both agents and combined analysis.
+         * @enum {integer}
+         */
+        AnalysisYear: 2024 | 2025 | 2026 | 2027;
         AgentRequest: {
             /** @description Firebase user ID */
-            user_id: string;
+            userId: string;
+            taxYear: components["schemas"]["AnalysisYear"];
             /** @description Custom instruction for the agent (optional — defaults to a full analysis) */
             task?: string;
         };
@@ -368,14 +440,40 @@ export interface components {
              * @default single
              * @enum {string}
              */
-            filing_status: "single" | "married_filing_jointly" | "married_filing_separately" | "head_of_household";
+            filingStatus: "single" | "married_filing_jointly" | "married_filing_separately" | "head_of_household";
+        };
+        /** @description Versioned dashboard report. Findings are model-generated and require review. Only the server supplies the tax year and cross-form checklist. */
+        AgentReport: {
+            /** @enum {integer} */
+            schemaVersion: 1;
+            /** @enum {string} */
+            role: "accountant" | "auditor";
+            taxYear: components["schemas"]["AnalysisYear"];
+            summary: string;
+            findings: {
+                title: string;
+                detail: string;
+            }[];
+            actions: string[];
+            limitations: string[];
+            disclaimer: string;
+            /** @description Auditor only. An empty document list indicates profile evidence. */
+            checklist?: {
+                taxYear: components["schemas"]["AnalysisYear"];
+                warnings: {
+                    form: string;
+                    documents: string[];
+                    message: string;
+                }[];
+            };
         };
         AgentResponse: {
             /** @example ok */
             status: string;
-            user_id: string;
+            userId: string;
             /** @description Agent's analysis output (Markdown text) */
             output: string;
+            report?: components["schemas"]["AgentReport"];
         };
         HealthResponse: {
             /** @example ok */
@@ -739,6 +837,89 @@ export interface operations {
             500: components["responses"]["InternalServerError"];
             /** @description Firebase not configured */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    worksheetDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorksheetDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Completed the requested action */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorksheetDraftResponse"];
+                };
+            };
+            /** @description Invalid worksheet or request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign-in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account changed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    runPrivateReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivateReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Plain text answer and checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateReviewResponse"];
+                };
+            };
+            /** @description Invalid or unapproved content */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

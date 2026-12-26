@@ -17,7 +17,7 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
     if (IS_DEV) {
-        self.skipWaiting();
+        event.waitUntil(self.skipWaiting());
         return;
     }
     event.waitUntil(
@@ -37,6 +37,33 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+async function storeResponse(key, copy) {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(key, copy);
+}
+
+async function fetchAndCache(event, key) {
+    const response = await fetch(event.request);
+    if (response.ok) {
+        // Keep the worker alive for the write while returning the response immediately.
+        event.waitUntil(storeResponse(key, response.clone()));
+    }
+    return response;
+}
+
+async function navigate(event) {
+    try {
+        return await fetchAndCache(event, '/index.html');
+    } catch {
+        return (await caches.match('/index.html')) ?? Response.error();
+    }
+}
+
+async function cachedAsset(event) {
+    const cached = await caches.match(event.request);
+    return cached ?? fetchAndCache(event, event.request);
+}
+
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
@@ -47,30 +74,12 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (request.mode === 'navigate') {
-        event.respondWith(
-            fetch(request)
-                .then((response) => {
-                    const copy = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
-                    return response;
-                })
-                .catch(() => caches.match('/index.html')),
-        );
+        event.respondWith(navigate(event));
         return;
     }
 
     const cacheableDestinations = new Set(['style', 'script', 'image', 'font']);
-    if (!cacheableDestinations.has(request.destination)) {
-        return;
+    if (cacheableDestinations.has(request.destination)) {
+        event.respondWith(cachedAsset(event));
     }
-
-    event.respondWith(
-        caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-            if (response.ok) {
-                const copy = response.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return response;
-        })),
-    );
 });

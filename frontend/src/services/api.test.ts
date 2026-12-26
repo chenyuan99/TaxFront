@@ -22,6 +22,9 @@ const { callAnalysis, createCallable } = vi.hoisted(() => {
 vi.mock('firebase/functions', () => ({ httpsCallable: createCallable }));
 
 describe('api.runFullAnalysis', () => {
+    //= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+    //= type=test
+    //# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
     it('returns both reports from one callable request', async () => {
         const analysis = {
             status: 'ok',
@@ -31,10 +34,20 @@ describe('api.runFullAnalysis', () => {
         };
         callAnalysis.mockResolvedValueOnce({ data: analysis });
 
-        await expect(api.runFullAnalysis({ filingStatus: 'single' })).resolves.toEqual(analysis);
+        await expect(api.runFullAnalysis({ filingStatus: 'single', taxYear: 2025 })).resolves.toEqual(analysis);
         expect(createCallable).toHaveBeenCalledWith({}, 'runFullAnalysis', { timeout: 300_000 });
-        expect(callAnalysis).toHaveBeenCalledExactlyOnceWith({ filingStatus: 'single' });
+        expect(callAnalysis).toHaveBeenCalledExactlyOnceWith({ filingStatus: 'single', taxYear: 2025 });
     });
+});
+
+it('forwards the analysis year to both single-agent callables', async () => {
+    callAnalysis.mockResolvedValue({ data: { status: 'ok' } });
+    await api.runAccountant({ filingStatus: 'single', task: 'Summarize', taxYear: 2025 });
+    await api.runAuditor({ task: 'Review', taxYear: 2026 });
+    expect(createCallable).toHaveBeenNthCalledWith(1, {}, 'runAccountant');
+    expect(createCallable).toHaveBeenNthCalledWith(2, {}, 'runAuditor');
+    expect(callAnalysis).toHaveBeenNthCalledWith(1, expect.objectContaining({ taxYear: 2025 }));
+    expect(callAnalysis).toHaveBeenNthCalledWith(2, expect.objectContaining({ taxYear: 2026 }));
 });
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -84,12 +97,10 @@ const taxDocumentFixture: components['schemas']['TaxDocument'] = {
     },
 };
 
-const taxSummaryFixture: components['schemas']['TaxSummary'] = {
+const taxSummaryFixture = {
     totalDocuments: 3,
     lastUpdated: '2024-04-01T12:00:00Z',
     documentTypes: { 'application/pdf': 3 },
-    processingStatus: { processed: 2, pending: 1, error: 0 },
-    recentDocuments: [taxDocumentFixture],
 };
 
 const processingResultFixture: components['schemas']['ProcessingResult'] = {
@@ -132,44 +143,20 @@ describe('api.createUserProfile', () => {
     });
 });
 
-describe('api.getTaxDocuments', () => {
-    it('GETs /get_tax_documents and returns documents array', async () => {
-        mockFetch({ documents: [taxDocumentFixture] });
-
-        const result = await api.getTaxDocuments();
-
-        const { url, options } = lastFetchCall();
-        expect(url).toBe(`${BASE}/get_tax_documents`);
-        expect(options.method).toBe('GET');
-        expect(result.documents).toHaveLength(1);
-        expect(result.documents[0].id).toBe('doc-001');
-        expect(result.documents[0].status).toBe('processed');
+describe('dashboard reads', () => {
+    it('reads signed-in documents and preserves extraction evidence', async () => {
+        const documents = [{ ...taxDocumentFixture, extractionEvidence: { reviewReasons: ['discarded_fields'] } }];
+        callAnalysis.mockResolvedValueOnce({ data: { documents } });
+        await expect(api.getTaxDocuments()).resolves.toEqual({ documents });
+        expect(createCallable).toHaveBeenCalledWith({}, 'getTaxDocuments');
+        expect(callAnalysis).toHaveBeenCalledExactlyOnceWith({});
     });
 
-    it('document metadata fields are correctly typed and returned', async () => {
-        mockFetch({ documents: [taxDocumentFixture] });
-
-        const result = await api.getTaxDocuments();
-        const doc = result.documents[0];
-
-        expect(doc.metadata?.income).toBe(85000);
-        expect(doc.metadata?.tax_year).toBe('2024');
-        expect(doc.metadata?.extraction_success).toBe(true);
-    });
-});
-
-describe('api.getTaxSummary', () => {
-    it('GETs /get_tax_summary and returns summary', async () => {
-        mockFetch(taxSummaryFixture);
-
-        const result = await api.getTaxSummary();
-
-        const { url } = lastFetchCall();
-        expect(url).toBe(`${BASE}/get_tax_summary`);
-        expect(result.totalDocuments).toBe(3);
-        expect(result.processingStatus.processed).toBe(2);
-        expect(result.processingStatus.pending).toBe(1);
-        expect(result.recentDocuments).toHaveLength(1);
+    it('reads the summary using the deployed callable', async () => {
+        callAnalysis.mockResolvedValueOnce({ data: taxSummaryFixture });
+        await expect(api.getTaxSummary()).resolves.toEqual(taxSummaryFixture);
+        expect(createCallable).toHaveBeenCalledWith({}, 'getTaxSummary');
+        expect(callAnalysis).toHaveBeenCalledExactlyOnceWith({});
     });
 });
 
@@ -239,7 +226,7 @@ describe('error handling', () => {
             text: () => Promise.resolve('Unauthorized'),
         } as Response);
 
-        await expect(api.getTaxDocuments()).rejects.toThrow('API call failed: Unauthorized');
+        await expect(api.getDocumentStatus('doc-001')).rejects.toThrow('API call failed: Unauthorized');
     });
 
     it('throws timeout error when request is aborted', async () => {
@@ -247,7 +234,7 @@ describe('error handling', () => {
             Object.assign(new Error('The user aborted a request.'), { name: 'AbortError' }),
         );
 
-        await expect(api.getTaxDocuments()).rejects.toThrow('Request timeout after 30 seconds');
+        await expect(api.getDocumentStatus('doc-001')).rejects.toThrow('Request timeout after 30 seconds');
     });
 
     it('throws when no user is logged in', async () => {
@@ -256,7 +243,7 @@ describe('error handling', () => {
         const original = auth.currentUser;
         (auth as { currentUser: typeof auth.currentUser | null }).currentUser = null;
 
-        await expect(api.getTaxDocuments()).rejects.toThrow('No user logged in');
+        await expect(api.getDocumentStatus('doc-001')).rejects.toThrow('No user logged in');
 
         (auth as { currentUser: typeof auth.currentUser | null }).currentUser = original;
     });

@@ -1,0 +1,50 @@
+name: Frontend container smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'frontend/Dockerfile'
+      - 'frontend/nginx.conf'
+      - 'scripts/check-hosting.mjs'
+      - 'docker/frontend/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/frontend-containers.yml'
+permissions:
+  contents: read
+
+jobs:
+  container-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and check both frontend images
+        run: |
+          echo 'FIREBASE_API_KEY=taxfront-ci-public-web-key' > .env
+          docker compose build --print frontend | jq -e '
+            .target.frontend as $build
+            | (($build.args // {}) | has("VITE_FIREBASE_API_KEY") | not)
+          '
+          docker compose build frontend
+          docker compose create frontend
+          compose_image=$(docker compose images -q frontend)
+          docker run --rm --entrypoint sh "$compose_image" -ec '
+            grep -Fqlr taxfront-ci-public-web-key /usr/share/nginx/html/assets
+            test ! -e /run/secrets/firebase_web_api_key
+          '
+          docker build --tag taxfront-standalone:ci frontend
+          for image in "$(docker compose images -q frontend)" taxfront-standalone:ci; do
+            docker run --detach --name frontend-smoke --add-host backend:127.0.0.1 -p 127.0.0.1:8080:80 "$image"
+            for attempt in {1..15}; do
+              if docker exec frontend-smoke wget -qO /dev/null http://127.0.0.1:80/; then break; fi
+              sleep 1
+            done
+            docker exec frontend-smoke sh -ec '
+              test "$(id -u)" != 0
+              test ! -w /usr/share/nginx/html/index.html
+              wget -qO /dev/null http://127.0.0.1:80/
+            '
+            assets=$(mktemp -d)
+            docker cp frontend-smoke:/usr/share/nginx/html/assets/. "$assets"
+            (cd "$assets" && node "$GITHUB_WORKSPACE/scripts/check-hosting.mjs" --container)
+            docker rm --force frontend-smoke
+          done

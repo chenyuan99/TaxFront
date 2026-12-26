@@ -1,17 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { createTaxCore, dollarCents, type TaxCore } from "../tax-core/index.mjs";
-
-let engine: Promise<TaxCore> | undefined;
+import { loadTaxCore, dollarCents } from "@taxfront/core/node";
+import type { TaxCore } from "@taxfront/core" with { "resolution-mode": "import" };
 
 export function getTaxCore(): Promise<TaxCore> {
-  engine ??= readFile(join(__dirname, "../tax-core/tax_core.wasm"))
-    .then(createTaxCore)
-    .catch((error: unknown) => {
-      engine = undefined;
-      throw error;
-    });
-  return engine;
+  return loadTaxCore();
 }
 
 export function amountCents(amount: number): bigint {

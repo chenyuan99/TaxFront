@@ -41,20 +41,25 @@ docker/
    FIREBASE_APP_ID=your_app_id
    ```
 
-   These are build arguments baked into the bundle at build time. The app reaches the
-   backend through Firebase callable functions, so no API URL is configured here.
+   Compose passes `FIREBASE_API_KEY` to the Vite build through a BuildKit secret mount.
+   The browser receives this Firebase web key in the compiled JavaScript. Use a key
+   restricted to the Firebase APIs your app uses. Keep service account credentials
+   out of frontend configuration.
 
 2. Build and start:
    ```bash
-   docker-compose up --build
+   docker compose up --build
    ```
+
+   After changing only `FIREBASE_API_KEY`, run `docker compose build --no-cache frontend`
+   and `docker compose up -d frontend`. Docker excludes secret values from its build cache key.
 
 3. Access the application at http://localhost:80
 
 ## Maintenance
 
-- **Logs**: View container logs with `docker-compose logs frontend`
-- **Updates**: Rebuild the image with `docker-compose build`
+- **Logs**: View container logs with `docker compose logs frontend`
+- **Updates**: Rebuild the image with `docker compose build`
 - **Cleanup**: Remove unused resources with `docker system prune`
 
 ## Health Checks
@@ -68,4 +73,4 @@ The frontend container checks that Nginx is serving the application.
 - Security headers in Nginx
 - Network isolation
 - Environment variable management
-- No sensitive data in images
+- BuildKit supplies the Firebase web key only to the frontend build step

@@ -38,6 +38,23 @@ const HOUSEHOLD_DEDUCTION: [i64; 4] = [21_900, 23_625, 24_150, 24_925];
 
 pub(crate) fn for_year(year: u32, filing_status: FilingStatus) -> Result<Rules, TaxError> {
     use FilingStatus::*;
+    // IRS Rev. Proc. 2022-38, sections 3.01 and 3.15.
+    if year == 2023 {
+        let (upper_bounds, base_deduction) = match filing_status {
+            Single => ([11_000, 44_725, 95_375, 182_100, 231_250, 578_125], 13_850),
+            MarriedFilingJointly | QualifyingSurvivingSpouse => {
+                ([22_000, 89_450, 190_750, 364_200, 462_500, 693_750], 27_700)
+            }
+            MarriedFilingSeparately => {
+                ([11_000, 44_725, 95_375, 182_100, 231_250, 346_875], 13_850)
+            }
+            HeadOfHousehold => ([15_700, 59_850, 95_350, 182_100, 231_250, 578_100], 20_800),
+        };
+        return Ok(Rules {
+            upper_bounds,
+            base_deduction,
+        });
+    }
     let index = year
         .checked_sub(FIRST_YEAR)
         .filter(|&offset| offset < SINGLE_BOUNDS.len() as u32)

@@ -10,7 +10,7 @@ import { getAccountantTools } from "../src/tools/accountantTools";
 import { getAuditTools } from "../src/tools/auditTools";
 
 const { buildTaxSummary, suggestDeductions } = getAccountantTools();
-const { checkAuditTriggers, crossReferenceIncome, calculateAuditRiskScore } = getAuditTools();
+const { checkAuditTriggers, crossReferenceIncome, calculateAuditRiskScore } = getAuditTools(2024);
 
 /** A realistic multi-form set, with money written both as numbers and as strings. */
 const DOCUMENTS = [
@@ -22,7 +22,7 @@ const DOCUMENTS = [
   { id: "diveeeee", name: "div.pdf", documentType: "1099-DIV", extractedData: { total_dividends: 800 } },
 ];
 
-const documentsJson = JSON.stringify(DOCUMENTS);
+const documentsJson = JSON.stringify(DOCUMENTS.map(doc => ({ ...doc, taxYear: 2024 })));
 
 type Summary = {
   status: string;
@@ -135,7 +135,7 @@ describe("check_audit_triggers", () => {
       extractedData: JSON.stringify({ wages: 1_500_000, federal_tax_withheld: 400000, state_wages: 1_500_000, employer_ein: "11-1111111" }),
       documentType: "W-2",
     })) as Triggers;
-    expect(result.triggers.some((t) => t.trigger.includes("High-income return (>$1M)"))).toBe(true);
+    expect(result.triggers.some((t) => t.trigger.includes("High-income document (>$1M)"))).toBe(true);
   });
 
   it("fires the high-income trigger when wages arrive as a money string", async () => {
@@ -143,7 +143,7 @@ describe("check_audit_triggers", () => {
       extractedData: JSON.stringify({ wages: "$1,500,000.00" }),
       documentType: "W-2",
     })) as Triggers;
-    expect(result.triggers.some((t) => t.trigger.includes("High-income return (>$1M)"))).toBe(true);
+    expect(result.triggers.some((t) => t.trigger.includes("High-income document (>$1M)"))).toBe(true);
   });
 
   it("uses the medium tier between $500K and $1M", async () => {
@@ -193,23 +193,37 @@ describe("check_audit_triggers", () => {
       documentType: "W-2",
     })) as Triggers;
     const missing = result.triggers.filter((t) => t.trigger.startsWith("Missing W-2 field"));
-    expect(missing.map((t) => t.field).sort()).toEqual(["employer_ein", "federal_tax_withheld", "state_wages"]);
+    expect(missing.map((t) => t.field).sort()).toEqual(["employer_ein", "federal_tax_withheld"]);
   });
 
-  it("rejects malformed input", async () => {
-    const result = (await checkAuditTriggers({ extractedData: "not json", documentType: "W-2" })) as { status: string };
-    expect(result.status).toBe("error");
+  it("accepts zero and legacy W-2 federal fields without requiring state wages", async () => {
+    const result = (await checkAuditTriggers({
+      extractedData: JSON.stringify({ gross_wages: 0, federal_income_tax: "$0.00", ein: "11-1111111" }),
+      documentType: "W-2",
+    })) as Triggers;
+    expect(result.triggers.filter(t => t.trigger.startsWith("Missing W-2 field"))).toEqual([]);
+  });
+
+  it("flags malformed extraction evidence and non-object inputs", async () => {
+    const result = (await checkAuditTriggers({
+      extractedData: JSON.stringify({ wages: "123oops", federal_tax_withheld: true, employer_ein: "" }),
+      documentType: "W-2",
+    })) as Triggers;
+    expect(result.triggers.filter(t => t.trigger.startsWith("Missing W-2 field"))).toHaveLength(3);
+    for (const extractedData of ["not json", "null", "[]", "123"]) {
+      expect(await checkAuditTriggers({ extractedData, documentType: "W-2" })).toMatchObject({ status: "error" });
+    }
   });
 });
 
 describe("cross_reference_income", () => {
   it("detects a duplicate employer EIN across two W-2s", async () => {
     const dupes = JSON.stringify([
-      { id: "first123", documentType: "W-2", extractedData: { wages: 50000, employer_ein: "11-1111111" } },
-      { id: "second45", documentType: "W-2", extractedData: { wages: 60000, employer_ein: "11-1111111" } },
+      { taxYear: 2024, id: "first123", documentType: "W-2", extractedData: { wages: 50000, employer_ein: "11-1111111" } },
+      { taxYear: 2024, id: "second45", documentType: "W-2", extractedData: { wages: 60000, employer_ein: "11-1111111" } },
     ]);
     const result = (await crossReferenceIncome({ documentsJson: dupes })) as CrossRef;
-    expect(result.findings.some((f) => f.type === "DUPLICATE_EIN")).toBe(true);
+    expect(result.findings.find((f) => f.type === "DUPLICATE_EIN")).toMatchObject({ severity: "LOW" });
   });
 
   it("does not flag distinct employers", async () => {
@@ -217,31 +231,44 @@ describe("cross_reference_income", () => {
     expect(result.findings.some((f) => f.type === "DUPLICATE_EIN")).toBe(false);
   });
 
-  /** Regression: interest and dividends were computed but never counted. */
-  it("requires Schedule B once interest and dividends clear $1,500 together", async () => {
+  it("does not add interest and dividend amounts for the Schedule B threshold", async () => {
     const result = (await crossReferenceIncome({ documentsJson })) as CrossRef;
-    expect(result.findings.some((f) => f.type === "SCHEDULE_B_REQUIRED")).toBe(true);
+    expect(result.findings.some(f => f.type === "SCHEDULE_B_REVIEW")).toBe(false);
   });
 
-  it("leaves Schedule B alone below the threshold", async () => {
-    const small = JSON.stringify([
-      { id: "int", documentType: "1099-INT", extractedData: { interest_income: 400 } },
-      { id: "div", documentType: "1099-DIV", extractedData: { total_dividends: 300 } },
+  it.each([
+    [1500, 1500, false],
+    [1500.01, 0, true],
+    [0, 1500.01, true],
+    [0, 0, false],
+    [1200, 800, false],
+  ])("reviews Schedule B threshold for interest %s and ordinary dividends %s", async (interest, dividends, expected) => {
+    const docs = JSON.stringify([
+      { taxYear: 2024, id: "int", documentType: "1099-INT", extractedData: { interest_income: interest } },
+      { taxYear: 2024, id: "div", documentType: "1099-DIV", extractedData: { ordinary_dividends: dividends } },
     ]);
-    const result = (await crossReferenceIncome({ documentsJson: small })) as CrossRef;
-    expect(result.findings.some((f) => f.type === "SCHEDULE_B_REQUIRED")).toBe(false);
+    const result = (await crossReferenceIncome({ documentsJson: docs })) as CrossRef;
+    expect(result.findings.some(f => f.type === "SCHEDULE_B_REVIEW")).toBe(expected);
+  });
+
+  it("uses explicitly extracted ordinary dividends instead of a broader total", async () => {
+    const docs = JSON.stringify([
+      { taxYear: 2024, id: "div", documentType: "1099-DIV", extractedData: { ordinary_dividends: 1500, total_dividends: 3000 } },
+    ]);
+    const result = (await crossReferenceIncome({ documentsJson: docs })) as CrossRef;
+    expect(result.findings.some(f => f.type === "SCHEDULE_B_REVIEW")).toBe(false);
   });
 
   it("reports total self-employment income including Schedule C", async () => {
     const result = (await crossReferenceIncome({ documentsJson })) as CrossRef;
-    const info = result.findings.find((f) => f.message.includes("nonemployee compensation"));
+    const info = result.findings.find((f) => f.message.includes("Self-employment amounts in uploads"));
     expect(info?.message).toContain("34,000");
   });
 
-  it("rejects malformed input", async () => {
-    const result = (await crossReferenceIncome({ documentsJson: "not json" })) as { status: string };
-    expect(result.status).toBe("error");
-  });
+  it.each(["not json", "null", "{}", "[null]", '{"documents":{}}', '[{"extractedData":[]}]'])
+    ("rejects malformed document input %s", async (documentsJson) => {
+      expect(await crossReferenceIncome({ documentsJson })).toMatchObject({ status: "error" });
+    });
 });
 
 describe("calculate_audit_risk_score", () => {
@@ -270,8 +297,45 @@ describe("calculate_audit_risk_score", () => {
     expect(result.riskScore).toBe(45);
   });
 
-  it("rejects malformed input", async () => {
-    const result = (await calculateAuditRiskScore({ triggersJson: "not json" })) as { status: string };
-    expect(result.status).toBe("error");
+  it.each([
+    "not json", "null", "123", "{}", '{"triggers":null}', '{"findings":{}}',
+    '{"triggers":[null]}', '{"findings":[{}]}', '{"findings":[{"severity":"UNKNOWN"}]}',
+    '{"status":"error","triggers":[]}', '[{"triggers":[]},null]',
+  ])("returns an error for invalid findings %s", async triggersJson => {
+    expect(await calculateAuditRiskScore({ triggersJson })).toMatchObject({ status: "error" });
+  });
+
+  it("labels an empty verified findings list without claiming compliance", async () => {
+    const result = await calculateAuditRiskScore({ triggersJson: "[]" });
+    expect(result).toMatchObject({
+      status: "ok",
+      riskScore: 0,
+      recommendation: expect.stringContaining("does not establish"),
+      disclaimer: expect.stringContaining("audit probability"),
+    });
+  });
+});
+
+describe("year-specific audit evidence", () => {
+  const document = { taxYear: 2025, documentType: "1099-INT", extractedData: { interest_income: 1600 } };
+  it("cites only the reviewed year for Schedule B and W-2 findings", async () => {
+    const tools = getAuditTools(2025);
+    expect(await tools.crossReferenceIncome({ documentsJson: JSON.stringify([document]) })).toMatchObject({
+      taxYear: 2025, findings: [{ type: "SCHEDULE_B_REVIEW", authority: expect.stringContaining("i1040sb--2025.pdf") }],
+    });
+    expect(await tools.checkAuditTriggers({ documentType: "W-2", extractedData: "{}" })).toMatchObject({
+      triggers: expect.arrayContaining([expect.objectContaining({ authority: expect.stringContaining("iw2w3--2025.pdf") })]),
+    });
+  });
+
+  it("declines mixed or undated evidence and reports an unsupported Schedule B screen", async () => {
+    for (const other of [{ taxYear: 2024 }, {}]) {
+      expect(await getAuditTools(2025).crossReferenceIncome({
+        documentsJson: JSON.stringify([document, other]),
+      })).toMatchObject({ status: "error" });
+    }
+    expect(await getAuditTools(2026).crossReferenceIncome({
+      documentsJson: JSON.stringify([{ ...document, taxYear: 2026 }]),
+    })).toMatchObject({ taxYear: 2026, findings: [], limitation: expect.stringContaining("2026") });
   });
 });

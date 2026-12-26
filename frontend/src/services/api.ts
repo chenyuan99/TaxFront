@@ -1,6 +1,6 @@
 import { auth, functions } from '../firebase';
 import { httpsCallable } from 'firebase/functions';
-import type { components, operations } from '../api/schema.d.ts';
+import type { components } from '../api/schema.d.ts';
 
 const FUNCTIONS_BASE_URL = 'https://us-central1-taxfront-1e142.cloudfunctions.net';
 const REQUEST_TIMEOUT = 30000;
@@ -8,13 +8,25 @@ let cachedToken: { value: string; expiry: number } | null = null;
 
 // Re-export generated types for use across the app
 export type UserProfile = components['schemas']['UserProfile'];
-export type TaxDocument = components['schemas']['TaxDocument'];
-export type TaxSummary = components['schemas']['TaxSummary'];
+export type TaxDocument = components['schemas']['TaxDocument'] & {
+    documentType?: string;
+    taxYear?: number | null;
+    extractedData?: Record<string, unknown>;
+    extractionEvidence?: {
+        model?: string;
+        schemaVersion?: number;
+        reviewReasons?: string[];
+        discardedFieldCount?: number;
+    };
+};
+export type TaxSummary = Pick<components['schemas']['TaxSummary'], 'totalDocuments' | 'lastUpdated' | 'documentTypes'>;
 export type ProcessingResult = components['schemas']['ProcessingResult'];
 export type DocumentMetadata = components['schemas']['DocumentMetadata'];
 export type DocumentStatusResponse = components['schemas']['DocumentStatusResponse'];
 export type AgentRequest = components['schemas']['AgentRequest'];
+export type AnalysisYear = components['schemas']['AnalysisYear'];
 export type AccountantAgentRequest = components['schemas']['AccountantAgentRequest'];
+export type AgentReport = components['schemas']['AgentReport'];
 export type AgentResponse = components['schemas']['AgentResponse'];
 
 async function getIdToken(): Promise<string> {
@@ -53,7 +65,7 @@ async function callFunction<T>(endpoint: string, method: 'GET' | 'POST' = 'GET',
             credentials: 'include',
             mode: 'cors',
             signal: controller.signal,
-            ...(data && { body: JSON.stringify(data) }),
+            ...(data ? { body: JSON.stringify(data) } : {}),
         });
 
         if (!response.ok) {
@@ -80,11 +92,23 @@ export interface FullAnalysisResponse {
     userId: string;
     accountant: string;
     auditor: string;
+    reports?: { accountant: AgentReport; auditor: AgentReport };
 }
 
 export const api = {
-    runFullAnalysis: async (data: { filingStatus: string }) => {
-        const callable = httpsCallable<{ filingStatus: string }, FullAnalysisResponse>(functions, 'runFullAnalysis', {
+    worksheetDraft: async (data: components['schemas']['WorksheetDraftRequest']) => {
+        if (auth.currentUser?.uid !== data.expectedUid) throw new Error('Account changed.');
+        const callable = httpsCallable<typeof data, components['schemas']['WorksheetDraftResponse']>(
+            functions, 'worksheetDraft');
+        return (await callable(data)).data;
+    },
+    runPrivateReview: async (data: components['schemas']['PrivateReviewRequest']) => {
+        const callable = httpsCallable<typeof data, components['schemas']['PrivateReviewResponse']>(
+            functions, 'runPrivateReview');
+        return (await callable(data)).data;
+    },
+    runFullAnalysis: async (data: { filingStatus: string; taxYear: AnalysisYear }) => {
+        const callable = httpsCallable<typeof data, FullAnalysisResponse>(functions, 'runFullAnalysis', {
             timeout: 300_000,
         });
         return (await callable(data)).data;
@@ -93,13 +117,15 @@ export const api = {
     createUserProfile: (profile: UserProfile) =>
         callFunction<string>('/create_user_profile', 'POST', profile),
 
-    getTaxDocuments: () =>
-        callFunction<operations['getTaxDocuments']['responses'][200]['content']['application/json']>(
-            '/get_tax_documents',
-        ),
+    getTaxDocuments: async () => {
+        const callable = httpsCallable<Record<string, never>, { documents: TaxDocument[] }>(functions, 'getTaxDocuments');
+        return (await callable({})).data;
+    },
 
-    getTaxSummary: () =>
-        callFunction<TaxSummary>('/get_tax_summary'),
+    getTaxSummary: async () => {
+        const callable = httpsCallable<Record<string, never>, TaxSummary>(functions, 'getTaxSummary');
+        return (await callable({})).data;
+    },
 
     processDocument: (documentId: string) =>
         callFunction<ProcessingResult>('/process_document', 'POST', { documentId }),
@@ -107,7 +133,7 @@ export const api = {
     getDocumentStatus: (documentId: string) =>
         callFunction<DocumentStatusResponse>(`/get_document_status?documentId=${encodeURIComponent(documentId)}`),
 
-    runAccountant: async (data: { filingStatus: string; task: string }) => {
+    runAccountant: async (data: { filingStatus: string; task: string; taxYear: AnalysisYear }) => {
         const callable = httpsCallable(functions, 'runAccountant');
         const result = await callable({
             ...data,
@@ -116,7 +142,7 @@ export const api = {
         return result.data as AgentResponse;
     },
 
-    runAuditor: async (data: { task: string }) => {
+    runAuditor: async (data: { task: string; taxYear: AnalysisYear }) => {
         const callable = httpsCallable(functions, 'runAuditor');
         const result = await callable({
             ...data,

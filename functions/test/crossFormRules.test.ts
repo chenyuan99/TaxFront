@@ -17,6 +17,9 @@ function mockFirestore(documents: Record<string, unknown>[], profile: Record<str
 }
 
 describe("cross-form auditor checklist", () => {
+  //= openspec/specs/tax-filing/spec.md#requirement-cross-form-checklist
+  //= type=test
+  //# The auditor SHALL generate evidence-based checklist findings for documents in the supported review year and cite the corresponding upload or profile evidence.
   it("finds legacy fields and cites only matching-year evidence", async () => {
     const { db, where, doc } = mockFirestore([
       { name: "contract.pdf", documentType: "1099-NEC", tax_year: "2024", metadata: { income: "$550.00" } },

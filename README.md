@@ -7,33 +7,86 @@
 
 TaxFront is an AI-assisted tax document management platform for individual filers and accountants. Users upload tax documents, Firebase stores and tracks them, Cloud Functions extract structured tax data, and specialized AI agents produce preparation and compliance reports.
 
+## Private Mode
+
+Sign in and choose **Private Mode** on the dashboard. In supported desktop Chrome on HTTPS or localhost, Gemini Nano prepares an English question and optional local PNG, JPEG or PDF (up to three pages and 10 MB). The first use may require a model download. If Chrome cannot prepare the preview, no cloud review starts.
+
+Check the read-only preview for mistakes, names and context that could identify you. **Back to question** keeps the original input. **Answer on device** uses the local model. **Send to cloud Gemini** shares the displayed question, role, topic, form and year through the authenticated `runPrivateReview` callable. Firebase also receives normal authentication and connection metadata. The review does not access saved documents or automatically retry a failed cloud request.
+
+**Show original names** substitutes recognized aliases in the answer and checks in browser memory. Clearing or leaving discards the review. A sent question cannot be recalled. Pseudonymization can miss details, and AI can mix up parties or misread amounts. Check the original records.
+
+Run `npm --prefix frontend test -- src/privacy` and `npm --prefix functions test -- test/privateReview.test.ts` from the repository root. The functions test and build scripts copy the shared question policy from the frontend before compiling or running. For end-to-end checks use synthetic cases only. Compare the approved preview with both the callable data and the provider request.
+
 ## Current Architecture
 
-```text
-Browser
-  React 18 + TypeScript + Vite + TailwindCSS
-  Firebase SDK for Auth, Storage, Firestore, callable Functions
-    |
-    v
-Firebase / Google Cloud
-  Firebase Auth             user identity
-  Firebase Storage          uploaded PDFs and images
-  Cloud Firestore           profiles, document metadata, extractedData
-  Firebase Cloud Functions  production API, extraction, agent runtime
-    |
-    v
-Genkit + Gemini 2.5 Flash
-  document extraction
-  accountant and auditor agents
+TaxFront has two runtime paths: a **browser-first tax worksheet and calculator** and the
+Firebase-backed document management and AI workflow. Both use the same
+deterministic Rust tax engine where tax computation is needed. The public worksheet
+also uses a separate Rust/WASM PDF engine for optional, browser-local draft exports.
 
-Self-hosting
-  Docker Compose builds and serves the frontend behind Nginx
+```mermaid
+flowchart TD
+    subgraph Browser["Browser — React 18 / TypeScript / Vite / TailwindCSS"]
+        Calculator["Public /calculator"] --> BrowserWasm["tax-core WASM instance"]
+        Worksheet["Public /start worksheet"] --> BrowserWasm
+        Worksheet -->|Review and explicit download| PdfWasm["PDF Oxide WASM — lazy-loaded"]
+        PdfWasm --> DraftPdf["Local draft PDF download"]
+        App["Document and AI application"]
+    end
+    subgraph Cloud["Firebase / Google Cloud"]
+        Auth["Firebase Auth"]
+        Data["Storage + Firestore"]
+        Functions["Cloud Functions — Node 22"]
+        Agents["Genkit + Gemini"]
+        NodeWasm["Accountant WASM instance"]
+    end
+    App --> Auth
+    App --> Data
+    App --> Functions
+    Data -->|New document| Functions
+    Functions --> Agents
+    Functions --> NodeWasm
+    Core["Rust tax-core — crates/tax-core"] --> Artifact["Shared WASM + JS adapter"]
+    Artifact -.-> BrowserWasm
+    Artifact -.-> NodeWasm
 ```
 
-All server-side work runs in the root `functions/` TypeScript Cloud Functions.
+| Layer | Responsibility |
+| --- | --- |
+| Browser worksheet and calculator | Public, guided worksheet and local federal ordinary and limited qualified-dividend/net-capital-gain estimates, New Jersey ordinary income tax estimates, and ordinary Schedule SE estimates for tax years 2024–2027. No calculator input is submitted to a calculation server; the route does not initialize Firebase. |
+| Browser PDF export | PDF Oxide (`pdf-oxide-wasm`) generates a draft worksheet PDF from the reviewed estimates. Loaded only on download; no account, upload, or backend request for generation. |
+| Shared calculation engine | Dependency-free Rust, integer-cent inputs and outputs, tax-year rules and explicit unsupported-year errors. Compiled WASM and one JS/TypeScript adapter are shared across React and Node. |
+| Firebase application | Authentication, uploads, document status, profiles, jobs, and authenticated callable Functions. |
+| Cloud Functions | Document extraction, accountant/auditor orchestration and semantic field aggregation. Accountant calculation tools call the same WASM engine. |
+| Deployment | Firebase Hosting serves static frontend assets, including WASM. Firebase Cloud Functions remains the production backend. Docker/Nginx is a separate self-hosting configuration. |
+
+The browser route is loaded independently from the Firebase application.
+The installed, version-pinned SDK supplies `tax_core.wasm` for the frontend;
+the calculation engine does not require a separate HTTP service. Spin or
+other standalone WASM runtimes are not part of the current deployment.
+
+### Frontend caching
+
+Firebase Hosting and both Nginx containers serve Vite's hashed JS, CSS and WASM
+files with `Cache-Control: public, max-age=31536000, immutable`. Reserve
+`/assets/` for versioned build output. Keep HTML, service workers and other
+stable URLs outside this rule.
+
+After each `npm run build --prefix frontend`, run `node scripts/prepare-hosting.mjs`
+before a manual Firebase deployment. Use `--config firebase.deploy.json` for
+Hosting, as the deployment workflow does. The generated config limits the
+header to existing files in that build, preventing long-lived 404 responses
+for retired bundles. To check it locally, run
+
+```sh
+firebase emulators:exec --only hosting --project demo-taxfront --config firebase.deploy.json "node scripts/check-hosting.mjs"
+```
 
 ## Main Capabilities
 
+- Guided [browser tax worksheet](https://taxfront.io/start) with tax basics, ordinary income, confirmed qualified dividends and limited eligible net capital gain, deductions, optional NJ estimate and review. Download a draft worksheet PDF locally using the open-source PDF Oxide Rust/WASM engine; it is not an official tax form. No account or document upload is required. Save an optional unencrypted JSON input draft to your device and reopen it from /start; keep the file private and reconfirm eligibility before recalculating. Editing either preferential amount also clears its confirmation, even when the combined amount stays the same.
+- **UsTaxes compatibility** — In [the worksheet](https://taxfront.io/start), choose **Open worksheet file** to review a UsTaxes JSON save (up to 1 MiB) locally. Select a year and download the original unchanged, including unrecognized data. Both repository samples open in review mode because their years predate the tax engine. For a supported year with a recognized filing status, explicitly transfer W-2 wages and federal withholding, 1099-INT income, ordinary and qualified 1099-DIV amounts and estimated payments. Check skipped forms, capital gains, deductions, state amounts and other missing inputs manually. Worksheet edits export as a separate TaxFront draft (16 KiB limit). Both files are unencrypted.
+- Browser-local Rust/WASM tax calculators for 2024–2027: federal ordinary income, New Jersey ordinary income, and separate self-employment estimates.
 - Firebase Authentication with separate user and accountant experiences.
 - Direct document upload from the browser to Firebase Storage.
 - Firestore-backed document status, summaries, profile data, and extracted fields.
@@ -46,9 +99,49 @@ All server-side work runs in the root `functions/` TypeScript Cloud Functions.
 
 ### Frontend (`frontend/`)
 
-The frontend is a React 18, TypeScript, Vite, TailwindCSS application. It initializes Firebase in `frontend/src/firebase.ts`, routes in `frontend/src/App.tsx`, uploads documents from dashboard components, and calls Cloud Functions through `frontend/src/services/api.ts`.
+The frontend is a React 18, TypeScript, Vite, TailwindCSS application.
+`frontend/src/App.tsx` routes to either the public worksheet/calculator or
+`frontend/src/FirebaseApp.tsx`. The latter initializes Firebase through
+`frontend/src/firebase.ts`, uploads documents from dashboard components,
+and calls Cloud Functions through `frontend/src/services/api.ts`.
+The calculator loads its JS and WASM assets independently and keeps entered
+tax amounts in browser memory.
 
 Key routes and views include login, registration, dashboard, accountant dashboard, tax calculator, tax forms, jobs, profile, storage test, and static legal/info pages.
+
+### Shared Rust/WASM Tax Core (`crates/tax-core/`)
+
+The native Rust library implements federal ordinary income rate schedules,
+New Jersey Table A/B rate schedules, and ordinary Schedule SE estimates.
+All calculations are estimates, not full tax-return preparation. The frontend
+loads the versioned WASM asset through `frontend/src/services/taxCore.ts`;
+Functions load the same version of the WASM SDK from the locked npm dependency
+using `functions/src/taxCore.ts`. The legacy checked-in binary is not used by
+those consumers; native/WASM CI validates the new candidate independently. The Rust crate, WASM ABI, and test fixtures are maintained together.
+
+See [tax-core documentation](crates/tax-core/README.md) for supported rules,
+official sources, exclusions, and the reproducible WASM build commands.
+
+### Browser PDF engine (PDF Oxide)
+
+[PDF Oxide](https://github.com/yfedoseev/pdf_oxide) is an independent Rust/WASM
+PDF library, integrated through the pinned `pdf-oxide-wasm@0.3.77` npm package
+(MIT OR Apache-2.0; [license notices](frontend/public/licenses/pdf-oxide/)).
+It is separate from `tax-core`: the calculation engine produces integer-cent
+estimates, and the PDF engine renders the same worksheet review summary without
+recalculating taxes. `frontend/src/components/WorksheetPdfDownload.tsx` imports
+`frontend/src/services/taxPdf.ts` on demand, initializes the browser WASM binding,
+and downloads the PDF through a local Blob URL. The separate WASM asset is not
+loaded during normal calculator or worksheet navigation.
+
+The PDF is labeled **DRAFT — NOT FOR FILING** and is not a populated IRS or NJ
+return. `frontend/src/services/taxPdf.test.ts` exercises the actual browser WASM
+binary, verifies report content, and tests synthetic text-field round-trips on
+both pages of a blank 2025 Form 1040. Official form mappings, checkbox/radio
+behavior, visual appearances, and filing-specific calculation rules require
+further validation before exposing populated official forms. See the [browser
+PDF OpenSpec change](openspec/changes/add-browser-tax-pdf/) and the separate
+[filing PDF proposal](openspec/changes/add-filing-pdf-output/).
 
 ### Production Cloud Functions (`functions/`)
 
@@ -70,7 +163,15 @@ Firestore trigger:
 | --- | --- |
 | `processNewTaxDocument` on `taxDocuments/{documentId}` | Downloads the uploaded file URL, calls Gemini extraction, writes `documentType`, `taxYear`, `extractedData`, `status`, and `processedAt`. |
 
-AI model standard: agent and extraction flows use `googleai/gemini-2.5-flash` with Genkit. Agent prompts live in `functions/prompts/` and are copied into `functions/lib/prompts/` during build.
+The Accountant and Auditor request `googleai/gemini-4-carbon` through Genkit. Document extraction still requests `googleai/gemini-2.5-flash`. Dashboard agent prompts live in `functions/prompts/` and are copied into `functions/lib/prompts/` during build.
+
+The [evaluation harness](harness/README.md) runs the engine, Accountant, review strategies and practice exams. Existing commands under `tests/taxcalcbench/` remain supported.
+
+The [Accountant evaluation baseline](tests/taxcalcbench/prompts/README.md) uses TaxCalcBench’s TY2025 federal prompt and synthetic PDFs. It runs separately from authenticated preparation.
+
+The [paired review experiment](tests/taxcalcbench/EXPERIMENT.md#paired-review-experiment) compares a shared draft, self-review, independent verification and verification with TY25 Rust tools. Its offline demo requires no API key.
+
+The [Enrolled Agent practice benchmark](tests/taxcalcbench/SEE.md) tests Accountant knowledge on 60 public IRS questions across all three SEE parts.
 
 ### Semantic Layer (`functions/src/semantic/`)
 
@@ -78,7 +179,9 @@ AI model standard: agent and extraction flows use `googleai/gemini-2.5-flash` wi
 
 ### Docs And Design Assets
 
-Project-authored Markdown lives across the root, `.kiro/steering/`, `docker/`, `docs/`, `frontend/`, and `functions/prompts/`. The large design-system docs in `frontend/` define the current UI palette, component patterns, and implementation conventions.
+Use [OpenSpec](openspec/config.yaml) for behavior changes. Check the [accepted requirements](openspec/specs/) and [change proposals](openspec/changes/) before starting. [AGENTS.md](AGENTS.md) covers development commands, validation and test conventions.
+
+The [Mintlify documentation workspace](docs/README.md) contains published TaxFront guides and API documentation. The design-system docs in `frontend/` define the UI palette, component patterns and implementation conventions.
 
 ## Data Model
 
@@ -174,8 +277,10 @@ Required runtime configuration includes Firebase project credentials and Google 
 
 ## Docker
 
+> The browser WASM build uses the version-pinned SDK installed by npm.
+
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 Default services:

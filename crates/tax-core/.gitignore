@@ -1,1 +1,4 @@
 /target/
+/js/tax_core.wasm
+/js/LICENSE
+/js/*.tgz

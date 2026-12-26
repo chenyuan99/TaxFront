@@ -85,6 +85,7 @@ ui-debug.log
 *.sw?
 
 # Build artifacts
+/firebase.deploy.json
 *.tsbuildinfo
 .next
 out
@@ -93,3 +94,6 @@ out
 .eslintcache
 .stylelintcache
 .vercel
+
+# Locally generated Duvet reports
+/duvet-report/

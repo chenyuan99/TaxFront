@@ -9,6 +9,10 @@ import { extractTaxDocument } from "./flows/extractor";
 import { NOTIFICATIONS_COLLECTION, completeJob, createJob, failJob, markJobProcessing } from "./jobs";
 import { sendPushToUser } from "./push";
 import { readAgentInput } from "./agentInput";
+import { summaryFormType } from "./semantic/extractionContract";
+
+export { worksheetDraft } from "./worksheet/account";
+export { runPrivateReview } from "./flows/privateReview";
 
 initializeApp();
 
@@ -21,17 +25,17 @@ export const runAccountant = onCall(
   async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Must be authenticated");
 
-    const { userId, filingStatus, task } = readAgentInput(request.data, "accountant");
+    const { userId, taxYear, filingStatus, task } = readAgentInput(request.data, "accountant");
 
     if (userId !== request.auth.uid) throw new HttpsError("permission-denied", "Access denied");
 
     const db = getFirestore();
 
     try {
-      const output = await runAccountantAgent(db, { userId, filingStatus, task });
-      return { status: "ok", userId, output };
-    } catch (err) {
-      throw new HttpsError("internal", (err as Error).message);
+      const result = await runAccountantAgent(db, { userId, taxYear, filingStatus, task });
+      return { status: "ok", userId, ...result };
+    } catch {
+      throw new HttpsError("internal", "Could not complete accountant analysis");
     }
   }
 );
@@ -41,35 +45,43 @@ export const runAuditor = onCall(
   async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Must be authenticated");
 
-    const { userId, task } = readAgentInput(request.data, "auditor");
+    const { userId, taxYear, task } = readAgentInput(request.data, "auditor");
 
     if (userId !== request.auth.uid) throw new HttpsError("permission-denied", "Access denied");
 
     const db = getFirestore();
 
     try {
-      const output = await runAuditorAgent(db, { userId, task });
-      return { status: "ok", userId, output };
-    } catch (err) {
-      throw new HttpsError("internal", (err as Error).message);
+      const result = await runAuditorAgent(db, { userId, taxYear, task });
+      return { status: "ok", userId, ...result };
+    } catch {
+      throw new HttpsError("internal", "Could not complete auditor analysis");
     }
   }
 );
 
+//= openspec/specs/tax-filing/spec.md#requirement-document-extraction-and-combined-analysis
+//# TaxFront SHALL process eligible uploads and provide a single dashboard action that returns separate accountant and auditor reports.
 export const runFullAnalysis = onCall(
   { memory: "1GiB", timeoutSeconds: 300, cors: true },
   async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Must be authenticated");
 
     const userId = request.auth.uid;
-    const { filingStatus } = readAgentInput({ userId, filingStatus: request.data?.filingStatus }, "accountant");
+    const { filingStatus, taxYear } = readAgentInput({
+      userId, filingStatus: request.data?.filingStatus, taxYear: request.data?.taxYear,
+    }, "accountant");
     const db = getFirestore();
     try {
       const [accountant, auditor] = await Promise.all([
-        runAccountantAgent(db, { userId, filingStatus }),
-        runAuditorAgent(db, { userId }),
+        runAccountantAgent(db, { userId, taxYear, filingStatus }),
+        runAuditorAgent(db, { userId, taxYear }),
       ]);
-      return { status: "ok", userId, accountant, auditor };
+      return {
+        status: "ok", userId,
+        accountant: accountant.output, auditor: auditor.output,
+        reports: { accountant: accountant.report, auditor: auditor.report },
+      };
     } catch {
       throw new HttpsError("internal", "Could not complete tax analysis");
     }
@@ -121,19 +133,19 @@ export const getTaxSummary = onCall({ cors: true }, async (request) => {
     .get();
 
   let totalDocuments = 0;
-  const documentTypes: Record<string, number> = {};
+  const documentTypes = new Map<string, number>();
   let lastUpdated: string | null = null;
 
   for (const doc of snapshot.docs) {
     const data = doc.data();
     totalDocuments++;
-    const docType: string = data.type ?? "unknown";
-    documentTypes[docType] = (documentTypes[docType] ?? 0) + 1;
+    const docType = summaryFormType(data);
+    documentTypes.set(docType, (documentTypes.get(docType) ?? 0) + 1);
     const uploadDate: string = data.uploadDate;
     if (uploadDate && (!lastUpdated || uploadDate > lastUpdated)) lastUpdated = uploadDate;
   }
 
-  return { totalDocuments, documentTypes, lastUpdated };
+  return { totalDocuments, documentTypes: Object.fromEntries(documentTypes), lastUpdated };
 });
 
 // ---------------------------------------------------------------------------
@@ -223,3 +235,5 @@ export const pushNewNotification = onDocumentCreated(
     }
   }
 );
+
+export { createExtensionToken } from "./extensionAuth";
