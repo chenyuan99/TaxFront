@@ -7,6 +7,9 @@
   "overrides": {
     "ignore-walk": {
       "minimatch": "11.0.22"
+    },
+    "clawhub": {
+      "fflate": "0.8.4"
     }
   }
 }
