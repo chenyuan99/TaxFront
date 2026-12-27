@@ -44,6 +44,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Restore pinned Duvet binary
         id: cache
         uses: actions/cache@v4
@@ -64,6 +66,11 @@ jobs:
           if-no-files-found: error
       - name: Summarize citation gaps (advisory)
         run: python3 .duvet/summary.py < duvet-report/snapshot.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Check filing obligations (advisory) and exercise extraction controls
+        if: "!cancelled()"
+        run: |
+          export PATH="$HOME/.local/duvet/bin:$PATH"
+          bash .duvet/requirements.sh --test
       - name: Exercise the pilot negative control in an isolated worktree
         if: inputs.exercise_negative_control
         run: |
