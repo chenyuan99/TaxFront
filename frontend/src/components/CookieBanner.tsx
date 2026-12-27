@@ -1,15 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Cookie, X } from 'lucide-react';
 
 export function CookieBanner() {
-    const [isVisible, setIsVisible] = useState(false);
-
-    useEffect(() => {
-        const consent = localStorage.getItem('cookie-consent');
-        if (!consent) {
-            setIsVisible(true);
-        }
-    }, []);
+    const [isVisible, setIsVisible] = useState(() => !localStorage.getItem('cookie-consent'));
 
     const handleAccept = () => {
         localStorage.setItem('cookie-consent', 'accepted');

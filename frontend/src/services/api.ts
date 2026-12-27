@@ -77,11 +77,11 @@ async function callFunction<T>(endpoint: string, method: 'GET' | 'POST' = 'GET',
     } catch (error) {
         if (error instanceof Error) {
             if (error.name === 'AbortError') {
-                throw new Error(`Request timeout after ${REQUEST_TIMEOUT / 1000} seconds`);
+                throw new Error(`Request timeout after ${REQUEST_TIMEOUT / 1000} seconds`, { cause: error });
             }
             throw error;
         }
-        throw new Error('Unknown error occurred');
+        throw new Error('Unknown error occurred', { cause: error });
     } finally {
         clearTimeout(timeoutId);
     }
