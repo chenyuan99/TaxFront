@@ -34,9 +34,9 @@ function DocumentDropArea({ busy, onFiles }: Readonly<{ busy: boolean; onFiles: 
             }} />
         <label htmlFor="document-upload" onDragOver={dragOver} onDragLeave={() => setDragging(false)} onDrop={drop}
             className={`w-full flex flex-col items-center px-4 py-6 rounded-lg shadow-lg tracking-wide border cursor-pointer transition-colors
-                peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-4 peer-disabled:cursor-wait
-                ${active ? 'border-blue-500 bg-blue-50' : 'border-blue-200 bg-white hover:bg-blue-50'}`}>
-            <Upload aria-hidden="true" className="pointer-events-none w-8 h-8 text-blue-500" />
+                peer-focus-visible:ring-2 peer-focus-visible:ring-dark peer-focus-visible:ring-offset-4 peer-disabled:cursor-wait
+                ${active ? 'border-dark bg-light-bg' : 'border-light-bg-hover bg-white hover:bg-light-bg'}`}>
+            <Upload aria-hidden="true" className="pointer-events-none w-8 h-8 text-dark" />
             <span className="pointer-events-none mt-2 text-base leading-normal">
                 {busy ? 'Uploading...' : prompt}
             </span>
@@ -114,7 +114,7 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="text-lg font-medium">Upload Documents</h2>
             {busy && <div className="flex items-center text-sm text-gray-500">
-                <span aria-hidden="true" className="motion-safe:animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2" />
+                <span aria-hidden="true" className="motion-safe:animate-spin rounded-full h-4 w-4 border-b-2 border-dark mr-2" />
                 <span>Uploading...</span>
             </div>}
         </div>
@@ -124,10 +124,10 @@ export function DashboardUpload({ onSubmitted }: Readonly<{ onSubmitted: () => P
             {outcomes.length > 0 && <ul className="mt-4 divide-y divide-gray-100 text-sm">{outcomes.map(row => <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <strong className="min-w-0 break-words font-medium text-gray-900">{row.name}</strong>
                 <span className="text-gray-600">{row.message}</span>
-                {row.retry && <button type="button" disabled={busy} className="break-all font-medium text-blue-700 underline disabled:opacity-50"
+                {row.retry && <button type="button" disabled={busy} className="break-all font-medium text-dark underline disabled:opacity-50"
                     onClick={() => row.retry && void send([row.retry])}>Retry {row.name}</button>}
             </li>)}</ul>}
         </div>
-        {outcomes.length > 0 && <a className="mt-2 inline-block text-sm font-medium text-blue-700 hover:underline" href="/jobs">View extraction jobs</a>}
+        {outcomes.length > 0 && <a className="mt-2 inline-block text-sm font-medium text-dark hover:underline" href="/jobs">View extraction jobs</a>}
     </section>;
 }

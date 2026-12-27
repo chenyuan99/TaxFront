@@ -54,7 +54,7 @@ export function SelfEmploymentCalculator({ engine, loadError, dashboard }: Reado
                 <div>
                     <label htmlFor="se-tax-year" className="block text-sm font-medium text-gray-700 mb-2">Tax year</label>
                     <select id="se-tax-year" value={year} onChange={e => { clearResult(); setYear(Number(e.target.value)); }}
-                        className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-primary focus:border-primary">
+                        className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark">
                         {[2024, 2025, 2026, 2027].map(value => <option key={value} value={value}>{value}</option>)}
                     </select>
                 </div>
@@ -64,7 +64,7 @@ export function SelfEmploymentCalculator({ engine, loadError, dashboard }: Reado
                         <input id="se-net-profit" type="text" inputMode="text" value={profit}
                             onChange={e => { clearResult(); setProfit(formatTaxInput(e.target.value)); }}
                             placeholder="0.00" aria-describedby="se-profit-help" autoComplete="off"
-                            className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-primary focus:border-primary" />
+                            className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark" />
                         <p id="se-profit-help" className="mt-1 text-xs text-gray-600">After business expenses. Enter a negative amount for a net loss.</p>
                     </div>
                     <div>
@@ -72,7 +72,7 @@ export function SelfEmploymentCalculator({ engine, loadError, dashboard }: Reado
                         <input id="se-covered-wages" type="text" inputMode="decimal" value={wages}
                             onChange={e => { clearResult(); setWages(formatTaxInput(e.target.value)); }}
                             placeholder="0.00" aria-describedby="se-wages-help" autoComplete="off"
-                            className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-primary focus:border-primary" />
+                            className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark" />
                         <p id="se-wages-help" className="mt-1 text-xs text-gray-600">For this individual, not a spouse. Leave blank only if there are no covered wages.</p>
                     </div>
                 </div>

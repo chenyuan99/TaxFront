@@ -51,7 +51,7 @@ export function Auth() {
 
                 <button
                     onClick={handleGoogleSignIn}
-                    className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                    className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                 >
                     <img
                         src="https://www.google.com/favicon.ico"
@@ -90,7 +90,7 @@ export function Auth() {
                                     id="auth-email" type="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500"
+                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:ring-dark focus:border-dark"
                                     required
                                 />
                             </div>
@@ -108,7 +108,7 @@ export function Auth() {
                                     id="auth-password" type="password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500"
+                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:ring-dark focus:border-dark"
                                     required
                                 />
                             </div>
@@ -118,7 +118,7 @@ export function Auth() {
                     <div>
                         <button
                             type="submit"
-                            className="w-full flex justify-center items-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                            className="w-full flex justify-center items-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                         >
                             <LogIn className="w-5 h-5 mr-2" />
                             {isLogin ? 'Sign in' : 'Create account'}
@@ -129,7 +129,7 @@ export function Auth() {
                         <button
                             type="button"
                             onClick={() => setIsLogin(!isLogin)}
-                            className="text-sm text-indigo-600 hover:text-indigo-500"
+                            className="text-sm text-dark hover:text-dark-hover"
                         >
                             {isLogin ? 'Need an account? Sign up' : 'Already have an account? Sign in'}
                         </button>

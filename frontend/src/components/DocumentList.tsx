@@ -43,7 +43,7 @@ export function DocumentList({ documents, onArchive }: Readonly<DocumentListProp
                                 <div>
                                     <button
                                         onClick={() => onArchive(doc.id)}
-                                        className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-700 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                                        className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-700 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                                     >
                                         <Archive className="h-4 w-4 mr-2" />
                                         Archive
