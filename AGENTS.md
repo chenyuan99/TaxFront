@@ -208,13 +208,14 @@ Security rules must let a user read their own `jobs` and `notifications` rows, u
 
 ## Key Dependencies & Versions
 
-- **Frontend**: React 18.3, Vite 8.2, TailwindCSS 3.4, TypeScript 5.7
+- **Frontend**: React 18.3, Vite 8.4, TailwindCSS 3.4, TypeScript 5.7
 - **Rust/WASM**: shared `tax-core` for calculations; `pdf-oxide-wasm@0.3.77` for browser-local draft PDF creation
-- **Cloud Functions**: Node 22, TypeScript 5.6, Genkit 1.41, `@genkit-ai/google-genai` 1.41, firebase-admin 13
+- **Cloud Functions**: Node 22, TypeScript 5.6, Genkit 1.45, `@genkit-ai/google-genai` 1.42.0, firebase-admin 14
 
 ## AI Model Standards
 
 - Use `TAX_AGENT_MODEL` from `functions/src/ai.ts` for the Accountant, Auditor and isolated Gemini benchmark. The model is `googleai/gemini-4-carbon`.
 - Keep authenticated agents at `maxTurns: 5` and use `@genkit-ai/google-genai` so tool history preserves thought signatures.
+- The Google plugin is pinned to 1.42.0 to preserve the Carbon `generateContent` request and signed tool history. When upgrading it, build Functions and run the offline Node tests in `.github/workflows/taxcalcbench.yml`.
 - Before changing models, test a live synthetic tool round trip as documented in [the experiment guide](tests/taxcalcbench/EXPERIMENT.md).
 - Extraction and browser chat have separate model settings.

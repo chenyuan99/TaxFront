@@ -17,7 +17,7 @@
   },
   "main": "lib/index.js",
   "dependencies": {
-    "@genkit-ai/google-genai": "^1.45.0",
+    "@genkit-ai/google-genai": "1.42.0",
     "@taxfront/core": "0.3.0",
     "firebase-admin": "^14.7.0",
     "firebase-functions": "^7.4.1",
