@@ -81,17 +81,9 @@ it('clears dependent inputs on scope changes and preserves the later-year schedu
         expect(total()).toBeUndefined();
         expect(field('nj-gross-income')?.value).toBe('');
         change('nj-gross-income', '10000');
-        change('filing-status', 'head_of_household');
-        expect(field('nj-gross-income')).toBeNull();
-        change('nj-resident-status', 'single');
-        change('nj-gross-income', '10000');
         click('button');
         expect(field('nj-resident-status')?.value).toBe('');
         expect(field('taxable-income')?.value).toBe('');
-        change('nj-resident-status', 'single');
-        change('state-of-residence', '');
-        change('state-of-residence', 'NJ');
-        expect(field('nj-resident-status')?.value).toBe('');
         change('nj-resident-status', 'single');
         change('nj-gross-income', '9000');
         change('tax-year', '2027');
@@ -102,6 +94,68 @@ it('clears dependent inputs on scope changes and preserves the later-year schedu
         click('submit');
         expect(summary()).toContain('$70.00');
         expect(container.textContent).toContain('threshold was not applied');
+    } finally {
+        cleanup();
+    }
+}, 20_000);
+
+it('changes the NJ schedule independently at an income where the federal rates differ', async () => {
+    const { click, change, field, summary, total, cleanup } = await openCalculator();
+    try {
+        // 2025 IRS single schedule: $5,578.50 + 22% of $1,525 = $5,914.
+        change('taxable-income', '50000');
+        change('nj-resident-status', 'married_filing_jointly');
+        change('nj-gross-income', '60000');
+        change('state-taxable-income', '50000');
+        click('submit');
+        expect(summary()).toContain('$805.00');
+        expect(total()).toBe('$6,719.00');
+
+        change('nj-resident-status', 'single');
+        expect(field('filing-status')?.value).toBe('single');
+        expect(field('nj-gross-income')?.value).toBe('');
+        change('nj-gross-income', '60000');
+        change('state-taxable-income', '50000');
+        click('submit');
+        expect(summary()).toContain('$1,270.00');
+        expect(total()).toBe('$7,184.00');
+
+        change('filing-status', 'head_of_household');
+        expect(total()).toBeUndefined();
+        expect(summary()).toBeUndefined();
+        expect(field('nj-resident-status')?.value).toBe('');
+        expect(field('nj-gross-income')).toBeNull();
+        expect(field('state-taxable-income')?.value).toBe('');
+    } finally {
+        cleanup();
+    }
+}, 20_000);
+
+it('describes the selected year and forgets a completed 2024 estimate when leaving NJ', async () => {
+    const { container, click, change, field, summary, total, cleanup } = await openCalculator();
+    try {
+        for (const year of ['2025', '2024']) {
+            change('tax-year', year);
+            const description = field('nj-resident-status')?.getAttribute('aria-describedby');
+            const help = container.querySelector('#' + description);
+            expect(help?.textContent).toContain('lived in NJ all year');
+            expect(help?.querySelector('a')?.href).toContain('/' + year + '/1040i.pdf');
+        }
+        change('taxable-income', '0');
+        change('nj-resident-status', 'single');
+        change('nj-gross-income', '10000.01');
+        change('state-taxable-income', '5000');
+        click('submit');
+        expect(total()).toBe('$70.00');
+
+        change('state-of-residence', '');
+        expect(summary()).toBeUndefined();
+        expect(total()).toBeUndefined();
+        change('state-of-residence', 'NJ');
+        expect(field('nj-resident-status')?.value).toBe('');
+        expect(field('state-taxable-income')?.value).toBe('');
+        change('nj-resident-status', 'single');
+        expect(field('nj-gross-income')?.value).toBe('');
     } finally {
         cleanup();
     }

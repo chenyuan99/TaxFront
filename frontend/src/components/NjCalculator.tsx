@@ -2,7 +2,7 @@ import { Percent } from 'lucide-react';
 import { emptyNjInputs, njResidentCheck, supportsNjThreshold, type NjEstimate, type NjInputs } from '../services/njResident';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
 
-const field = 'w-full bg-white border border-gray-300 rounded-md py-2.5 px-3';
+const field = 'w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark';
 const label = 'block text-sm font-medium text-gray-700 mb-2';
 
 export function NjCalculatorInputs({ year, input, onChange }: Readonly<{
@@ -15,7 +15,7 @@ export function NjCalculatorInputs({ year, input, onChange }: Readonly<{
         <legend className="font-medium text-gray-900">New Jersey income</legend>
         {supportsNjThreshold(year) && <div>
             <label className={label} htmlFor="nj-resident-status">Full-year NJ resident filing status (optional)</label>
-            <select className={field} id="nj-resident-status" value={input.residentStatus}
+            <select className={field} id="nj-resident-status" aria-describedby="nj-status-help" value={input.residentStatus}
                 onChange={event => onChange({ ...emptyNjInputs, residentStatus: event.target.value as NjInputs['residentStatus'] })}>
                 <option value="">Rate schedule only · use federal status</option>
                 <option value="single">Single</option>
@@ -24,7 +24,7 @@ export function NjCalculatorInputs({ year, input, onChange }: Readonly<{
                 <option value="head_of_household">Head of household</option>
                 <option value="qualifying_surviving_spouse">Qualifying widow(er) / surviving civil union partner</option>
             </select>
-            <p className="mt-1 text-sm text-gray-600">Choose your NJ status to check the income threshold if you lived in NJ all year. See the{' '}
+            <p id="nj-status-help" className="mt-1 text-sm text-gray-600">Choose your NJ status to check the income threshold if you lived in NJ all year. See the{' '}
                 <a className="underline" target="_blank" rel="noreferrer"
                     href={`https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/${year}/1040i.pdf#page=22`}>{year} NJ-1040 instructions</a>.
             </p>

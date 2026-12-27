@@ -175,7 +175,7 @@ function UserNotificationBell({ uid }: Readonly<{ uid: string }>) {
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? panelId : undefined}
                 onClick={() => setIsOpen(!isOpen)}
-                className="relative p-1 rounded-full text-gray-400 hover:text-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                className="relative p-1 rounded-full text-gray-400 hover:text-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                 aria-label={
                     unreadCount > 0
                         ? `View notifications, ${unreadCount} unread`
@@ -198,7 +198,7 @@ function UserNotificationBell({ uid }: Readonly<{ uid: string }>) {
                             <button
                                 disabled={markState === 'pending'}
                                 onClick={handleMarkAllRead}
-                                className="text-xs text-indigo-600 hover:text-indigo-900"
+                                className="text-xs text-dark hover:text-dark-hover"
                             >
                                 {markState === 'pending' ? 'Marking read…' : 'Mark recent notifications read'}
                             </button>
@@ -223,7 +223,7 @@ function UserNotificationBell({ uid }: Readonly<{ uid: string }>) {
                             <button
                                 onClick={handleEnablePush}
                                 disabled={enablingPush}
-                                className="w-full inline-flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                                className="w-full inline-flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md text-white bg-dark hover:bg-dark-hover disabled:bg-gray-300 disabled:cursor-not-allowed"
                             >
                                 <Bell className="h-4 w-4 mr-2" />
                                 {enablingPush ? 'Enabling…' : 'Notify me when jobs finish'}

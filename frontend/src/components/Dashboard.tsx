@@ -123,7 +123,7 @@ export function Dashboard() {
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-dark"></div>
             </div>
         );
     }
@@ -139,7 +139,7 @@ export function Dashboard() {
                     <div className="flex items-center space-x-4">
                         <button
                             onClick={fetchData}
-                            className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                            className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                         >
                             <RefreshCcw className="h-4 w-4 mr-2" />
                             Refresh
@@ -203,7 +203,7 @@ export function Dashboard() {
                         <button
                             onClick={handleRunAi}
                             disabled={isAiLoading || !analysisYear}
-                            className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 disabled:bg-indigo-300"
+                            className="bg-dark text-white px-4 py-2 rounded-md hover:bg-dark-hover disabled:bg-gray-300"
                         >
                             {isAiLoading ? 'Analyzing...' : 'Analyze My Taxes'}
                         </button>
@@ -254,7 +254,7 @@ export function Dashboard() {
                                                 href={doc.url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center px-3 py-1 text-sm font-medium text-gray-700 bg-white rounded-md border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                                                className="inline-flex items-center px-3 py-1 text-sm font-medium text-gray-700 bg-white rounded-md border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                                             >
                                                 <svg aria-hidden="true" 
                                                     className="h-4 w-4 mr-1.5" 
@@ -278,7 +278,7 @@ export function Dashboard() {
                                                 View
                                             </a>
                                         )}
-                                        {doc.status === 'pending' && <a className="text-indigo-700 underline" href="/jobs">Track processing in Jobs</a>}
+                                        {doc.status === 'pending' && <a className="text-dark underline hover:text-dark-hover" href="/jobs">Track processing in Jobs</a>}
                                         <button
                                             onClick={() => handleArchiveClick(doc)}
                                             disabled={archivingDocId === doc.id}
@@ -378,7 +378,7 @@ export function Dashboard() {
                                     setShowArchiveConfirm(false);
                                     setSelectedDocToArchive(null);
                                 }}
-                                className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:w-auto sm:text-sm"
+                                className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark sm:mt-0 sm:w-auto sm:text-sm"
                             >
                                 Cancel
                             </button>

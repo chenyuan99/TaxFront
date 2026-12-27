@@ -8,10 +8,13 @@ on:
         default: false
   pull_request:
     paths:
+      - 'openspec/config.yaml'
       - 'openspec/specs/tax-filing/spec.md'
       - 'frontend/src/**'
       - 'functions/src/**'
       - 'functions/test/**'
+      - 'extension/src/**'
+      - 'extension/tests/**'
       - '.duvet/**'
       - '.github/workflows/duvet.yml'
 
@@ -19,6 +22,23 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Validate the accepted filing specification
+        env:
+          OPENSPEC_TELEMETRY: '0'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/openspec" --ignore-scripts --no-audit --no-fund --no-save @fission-ai/openspec@2.4.2
+          "$RUNNER_TEMP/openspec/node_modules/.bin/openspec" validate tax-filing --strict
+
   trace:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -42,6 +62,8 @@ jobs:
           name: openspec-traceability
           path: duvet-report/
           if-no-files-found: error
+      - name: Summarize citation gaps (advisory)
+        run: python3 .duvet/summary.py < duvet-report/snapshot.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise the pilot negative control in an isolated worktree
         if: inputs.exercise_negative_control
         run: |
@@ -53,3 +75,4 @@ jobs:
           status=0
           diff -u "$GITHUB_WORKSPACE/duvet-report/snapshot.txt" duvet-report/snapshot.txt || status=$?
           test "$status" = 1
+          python3 .duvet/summary.py < duvet-report/snapshot.txt | grep -F 'Profile-based federal form guidance — missing test'

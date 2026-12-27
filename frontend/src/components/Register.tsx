@@ -74,7 +74,7 @@ export function Register() {
                 </h2>
                 <p className="mt-2 text-center text-sm text-gray-600">
                     Already have an account?{' '}
-                    <Link to="/login" className="font-medium text-primary hover:text-primary-dark">
+                    <Link to="/login" className="font-medium text-dark hover:text-dark-hover">
                         Sign in
                     </Link>
                 </p>
@@ -99,7 +99,7 @@ export function Register() {
                                     required
                                     value={formData.name}
                                     onChange={handleChange}
-                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
+                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-dark focus:border-dark sm:text-sm"
                                     placeholder="John Doe"
                                 />
                             </div>
@@ -122,7 +122,7 @@ export function Register() {
                                     required
                                     value={formData.email}
                                     onChange={handleChange}
-                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
+                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-dark focus:border-dark sm:text-sm"
                                     placeholder="you@example.com"
                                 />
                             </div>
@@ -145,7 +145,7 @@ export function Register() {
                                     required
                                     value={formData.password}
                                     onChange={handleChange}
-                                    className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
+                                    className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-dark focus:border-dark sm:text-sm"
                                 />
                                 <button
                                     type="button"
@@ -178,7 +178,7 @@ export function Register() {
                                     required
                                     value={formData.confirmPassword}
                                     onChange={handleChange}
-                                    className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
+                                    className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-dark focus:border-dark sm:text-sm"
                                 />
                             </div>
                         </div>
@@ -193,7 +193,7 @@ export function Register() {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className={`w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary ${
+                                className={`w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark ${
                                     loading ? 'opacity-50 cursor-not-allowed' : ''
                                 }`}
                             >

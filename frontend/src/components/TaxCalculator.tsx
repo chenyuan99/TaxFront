@@ -153,7 +153,7 @@ export function TaxCalculator({ dashboard = false }: Readonly<{ dashboard?: bool
                                         resetNjInputs();
                                         setTaxYear(Number(e.target.value));
                                     }}
-                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3">
+                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark">
                                     {[2024, 2025, 2026, 2027].map(year => <option key={year} value={year}>{year}</option>)}
                                 </select>
                             </div>
@@ -165,7 +165,7 @@ export function TaxCalculator({ dashboard = false }: Readonly<{ dashboard?: bool
                                     id="filing-status"
                                     value={filingStatus}
                                     onChange={(e) => { resetNjInputs(); setFilingStatus(e.target.value as FilingStatus); }}
-                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500"
+                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark"
                                 >
                                     <option value="single">Single</option>
                                     <option value="married_filing_jointly">Married Filing Jointly</option>
@@ -183,7 +183,7 @@ export function TaxCalculator({ dashboard = false }: Readonly<{ dashboard?: bool
                                     id="state-of-residence"
                                     value={selectedState}
                                     onChange={(e) => { resetNjInputs(); setSelectedState(e.target.value as StateCode | ''); }}
-                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500"
+                                    className="w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark"
                                 >
                                     <option value="">Federal only</option>
                                     {(Object.entries(stateNames) as [StateCode, string][]).map(([code, name]) => {
@@ -210,7 +210,7 @@ export function TaxCalculator({ dashboard = false }: Readonly<{ dashboard?: bool
                                     value={income}
                                     onChange={handleIncomeChange}
                                     placeholder="0.00"
-                                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-md focus:ring-dark focus:border-dark"
                                 />
                             </div>
                         </div>

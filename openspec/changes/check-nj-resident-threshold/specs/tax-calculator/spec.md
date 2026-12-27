@@ -26,3 +26,12 @@ The quick calculator SHALL offer an optional full-year resident check for 2024 a
 #### Scenario: Schedule only
 - **WHEN** the user keeps the default schedule option or selects 2026 or 2027
 - **THEN** the calculator uses independent NJ taxable income and the existing filing status, and discloses that it excludes the threshold
+
+#### Scenario: Understand the optional status on focus
+- **WHEN** a keyboard user focuses the NJ status selector in a supported year
+- **THEN** the control has a visible focus indicator and an accessible description explaining full-year residency and linking to that year's NJ instructions
+
+#### Scenario: Keep the two filing statuses independent
+- **WHEN** the user changes only NJ status and re-enters the same NJ amounts
+- **THEN** the NJ estimate uses the new status while the federal estimate is unchanged
+- **AND** changing federal status or leaving NJ clears the NJ selection, both NJ amounts and the previous estimate

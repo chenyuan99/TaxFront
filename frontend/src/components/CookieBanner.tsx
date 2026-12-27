@@ -31,7 +31,7 @@ export function CookieBanner() {
                         <Cookie className="h-6 w-6 text-blue-600 flex-shrink-0" />
                         <p className="text-sm text-gray-600">
                             We use cookies to enhance your experience. By continuing to visit this site you agree to our use of cookies.{' '}
-                            <a href="/src/components/Privacy" className="text-blue-600 hover:text-blue-700 underline">
+                            <a href="/src/components/Privacy" className="text-dark hover:text-dark-hover underline">
                                 Learn more
                             </a>
                         </p>
@@ -45,7 +45,7 @@ export function CookieBanner() {
                         </button>
                         <button
                             onClick={handleAccept}
-                            className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                            className="bg-dark text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                         >
                             Accept
                         </button>

@@ -138,7 +138,7 @@ export function TaxFiling() {
                         type="text"
                         value={formData.personalInfo.firstName}
                         onChange={(e) => handleInputChange('personalInfo', 'firstName', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
                 <div>
@@ -148,7 +148,7 @@ export function TaxFiling() {
                         type="text"
                         value={formData.personalInfo.lastName}
                         onChange={(e) => handleInputChange('personalInfo', 'lastName', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
             </div>
@@ -160,7 +160,7 @@ export function TaxFiling() {
                     type="password"
                     value={formData.personalInfo.ssn}
                     onChange={(e) => handleInputChange('personalInfo', 'ssn', e.target.value)}
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                 />
             </div>
 
@@ -172,7 +172,7 @@ export function TaxFiling() {
                         type="date"
                         value={formData.personalInfo.dateOfBirth}
                         onChange={(e) => handleInputChange('personalInfo', 'dateOfBirth', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
                 <div>
@@ -182,7 +182,7 @@ export function TaxFiling() {
                         type="text"
                         value={formData.personalInfo.occupation}
                         onChange={(e) => handleInputChange('personalInfo', 'occupation', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
             </div>
@@ -198,7 +198,7 @@ export function TaxFiling() {
                     type="text"
                     value={formData.contactInfo.address}
                     onChange={(e) => handleInputChange('contactInfo', 'address', e.target.value)}
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                 />
             </div>
 
@@ -210,7 +210,7 @@ export function TaxFiling() {
                         type="text"
                         value={formData.contactInfo.city}
                         onChange={(e) => handleInputChange('contactInfo', 'city', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
                 <div>
@@ -220,7 +220,7 @@ export function TaxFiling() {
                         type="text"
                         value={formData.contactInfo.state}
                         onChange={(e) => handleInputChange('contactInfo', 'state', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
                 <div>
@@ -230,7 +230,7 @@ export function TaxFiling() {
                         type="text"
                         value={formData.contactInfo.zipCode}
                         onChange={(e) => handleInputChange('contactInfo', 'zipCode', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
             </div>
@@ -243,7 +243,7 @@ export function TaxFiling() {
                         type="tel"
                         value={formData.contactInfo.phone}
                         onChange={(e) => handleInputChange('contactInfo', 'phone', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
                 <div>
@@ -253,7 +253,7 @@ export function TaxFiling() {
                         type="email"
                         value={formData.contactInfo.email}
                         onChange={(e) => handleInputChange('contactInfo', 'email', e.target.value)}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                     />
                 </div>
             </div>
@@ -274,7 +274,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.incomeInfo.wagesAmount}
                             onChange={(e) => handleInputChange('incomeInfo', 'wagesAmount', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -289,7 +289,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.incomeInfo.interestAmount}
                             onChange={(e) => handleInputChange('incomeInfo', 'interestAmount', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -307,7 +307,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.incomeInfo.dividendsAmount}
                             onChange={(e) => handleInputChange('incomeInfo', 'dividendsAmount', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -322,7 +322,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.incomeInfo.businessIncome}
                             onChange={(e) => handleInputChange('incomeInfo', 'businessIncome', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -340,7 +340,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.incomeInfo.rentalIncome}
                             onChange={(e) => handleInputChange('incomeInfo', 'rentalIncome', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -355,7 +355,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.incomeInfo.otherIncome}
                             onChange={(e) => handleInputChange('incomeInfo', 'otherIncome', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -377,7 +377,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.deductionsInfo.mortgageInterest}
                             onChange={(e) => handleInputChange('deductionsInfo', 'mortgageInterest', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -392,7 +392,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.deductionsInfo.charitableDonations}
                             onChange={(e) => handleInputChange('deductionsInfo', 'charitableDonations', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -410,7 +410,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.deductionsInfo.studentLoanInterest}
                             onChange={(e) => handleInputChange('deductionsInfo', 'studentLoanInterest', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -425,7 +425,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.deductionsInfo.medicalExpenses}
                             onChange={(e) => handleInputChange('deductionsInfo', 'medicalExpenses', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -443,7 +443,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.deductionsInfo.stateLocalTaxes}
                             onChange={(e) => handleInputChange('deductionsInfo', 'stateLocalTaxes', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -458,7 +458,7 @@ export function TaxFiling() {
                             type="text"
                             value={formData.deductionsInfo.retirementContributions}
                             onChange={(e) => handleInputChange('deductionsInfo', 'retirementContributions', formatCurrency(e.target.value))}
-                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                            className="pl-10 block w-full rounded-md border-gray-300 focus:border-dark focus:ring-dark"
                         />
                     </div>
                 </div>
@@ -506,7 +506,7 @@ export function TaxFiling() {
                                 <button
                                     type="button"
                                     onClick={() => setCurrentStep(currentStep - 1)}
-                                    className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                    className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                                 >
                                     Previous
                                 </button>
@@ -515,14 +515,14 @@ export function TaxFiling() {
                                 <button
                                     type="button"
                                     onClick={() => setCurrentStep(currentStep + 1)}
-                                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                                 >
                                     Next
                                 </button>
                             ) : (
                                 <button
                                     type="submit"
-                                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                                 >
                                     <Send className="w-4 h-4 mr-2" />
                                     Submit Tax Return

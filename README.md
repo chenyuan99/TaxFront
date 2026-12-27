@@ -121,6 +121,8 @@ need to file to recover withholding, estimated payments or credits.
 Above the threshold, enter line 42 taxable income separately. For example, a
 single filer with $10,000.01 on line 29 and $5,000 on line 42 gets a $70
 ordinary NJ estimate before credits. Re-enter line 42 after editing line 29.
+Changing the tax year, federal filing status or state clears the NJ status
+and amounts. Changing only the NJ status keeps the federal inputs.
 See the [2024 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2024/1040i.pdf#page=22)
 and [2025 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf#page=22).
 

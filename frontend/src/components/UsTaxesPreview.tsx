@@ -36,7 +36,7 @@ export function UsTaxesPreview({ save, onRestore, onClose, onDownload }: Readonl
         {draft ? <>
             <p>Only the amounts above and filing status ({draft.filingStatus.split('_').join(' ')}) will replace your worksheet.
                 Verify all entries and add any missing income, deductions and payments before estimating. No personal or bank details transfer.</p>
-            <button type="button" className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white"
+            <button type="button" className="rounded-lg bg-dark px-4 py-2 font-medium text-white hover:bg-dark-hover"
                 onClick={() => onRestore(draft)}>Use {year} in worksheet</button>
         </> : <output className="block rounded bg-amber-50 p-3 text-amber-900">
             {worksheetYears.includes(year)
