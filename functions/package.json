@@ -50,6 +50,9 @@
     },
     "@genkit-ai/core@1.45.0": {
       "express": "5.3.0"
+    },
+    "google-gax@4.6.1": {
+      "retry-request": "8.0.4"
     }
   }
 }
