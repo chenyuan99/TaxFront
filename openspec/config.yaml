@@ -10,3 +10,6 @@ context: |
   Read AGENTS.md for implementation conventions, file compatibility, testing and
   Duvet traceability. Check openspec/specs/ for accepted requirements and
   openspec/changes/ for related work before proposing a change.
+  After syncing a change into a tracked accepted spec, check the heading and
+  exact quote in both implementation and test citations (//= type=test).
+  Rerun Duvet and the behavioral tests separately.

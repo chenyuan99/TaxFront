@@ -96,4 +96,5 @@ out
 .vercel
 
 # Locally generated Duvet reports
+/.duvet/requirements/
 /duvet-report/
