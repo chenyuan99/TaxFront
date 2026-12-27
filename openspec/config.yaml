@@ -13,3 +13,9 @@ context: |
   After syncing a change into a tracked accepted spec, check the heading and
   exact quote in both implementation and test citations (//= type=test).
   Rerun Duvet and the behavioral tests separately.
+
+rules:
+  specs:
+    - Keep each obligation stable and independently testable. Put uppercase SHALL or MUST in the mandatory requirement body before the scenarios.
+    - Preserve RFC 2119/8174 strength, including NOT for prohibitions. Keep recommendations, permissions and ordinary prose distinct.
+    - For accepted tax-filing changes, verify fresh Duvet extraction against .duvet/requirements.jsonl, review both implementation and test links, and run behavioral tests separately.
