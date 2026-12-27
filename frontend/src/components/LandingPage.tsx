@@ -105,7 +105,7 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
                         <div className="hidden sm:ml-6 sm:flex sm:items-center space-x-4">
                             <button
                                 type="button"
-                                className="p-1 rounded-full text-gray-400 hover:text-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                className="p-1 rounded-full text-gray-400 hover:text-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                             >
                                 <span className="sr-only">View notifications</span>
                                 <Bell className="h-6 w-6" />
@@ -113,7 +113,7 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
 
                             <button
                                 onClick={onGetStarted}
-                                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-dark hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                             >
                                 Sign In
                             </button>
@@ -253,14 +253,14 @@ export function LandingPage({ onGetStarted }: Readonly<{ onGetStarted: () => voi
                         <div className="mt-8 flex lg:mt-0 lg:flex-shrink-0 space-x-4">
                             <Link
                                 to="/register"
-                                className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-dark bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-dark bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                             >
                                 Get Started
                                 <ArrowRight className="ml-2 h-5 w-5" />
                             </Link>
                             <Link
                                 to="/contact"
-                                className="inline-flex items-center px-6 py-3 border border-white text-base font-medium rounded-md text-white hover:bg-dark/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                                className="inline-flex items-center px-6 py-3 border border-white text-base font-medium rounded-md text-white hover:bg-dark/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark"
                             >
                                 Contact Sales
                             </Link>

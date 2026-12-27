@@ -25,7 +25,7 @@ function JobRow({ job, expanded, onToggle }: Readonly<{
                         {label} · {new Date(job.createdAt).toLocaleString()}
                     </p>
                 </div>
-                <button type="button" className="text-sm text-indigo-700" onKeyDown={event => { if (event.key === 'Escape' && expanded) onToggle(); }}
+                <button type="button" className="text-sm text-dark hover:text-dark-hover" onKeyDown={event => { if (event.key === 'Escape' && expanded) onToggle(); }}
                     aria-expanded={expanded} aria-controls={expanded ? `job-details-${job.id}` : undefined}
                     onClick={onToggle}>{expanded ? 'Hide details' : 'View details'}</button>
             </div>
@@ -69,7 +69,7 @@ function UserJobs({ uid }: Readonly<{ uid: string }>) {
 
     if (feed.state === 'error') return <div role="alert">
         <p>Could not load processing jobs.</p>
-        <button type="button" className="mt-2 text-indigo-700" onClick={() => {
+        <button type="button" className="mt-2 text-dark hover:text-dark-hover" onClick={() => {
             setFeed({ state: 'loading' });
             setAttempt(value => value + 1);
         }}>Retry loading jobs</button>

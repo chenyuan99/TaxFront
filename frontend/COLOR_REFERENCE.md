@@ -4,23 +4,24 @@ Complete color palette reference with usage guidelines, contrast ratios, and imp
 
 ## Brand Colors
 
-### Primary Blue
+> **Primary action color = `dark` (#00395D), hover `dark-hover` (#002D4A).** White text on `dark` is 12.05:1 and passes WCAG AA and AAA. Use it for primary buttons, text links that act, focus rings, active nav and loading spinners. `#00AAFF` (`primary`) is an accent: icons, decorative fills, and large text on a dark background only.
+
+### Primary Blue (accent)
 
 ```
 Hex:     #00AAFF
 RGB:     0, 170, 255
 HSL:     192°, 100%, 50%
 Tailwind: bg-primary, text-primary, border-primary
-Usage:   Main CTA buttons, links, active states, hover effects
+Usage:   Accents only: brand wordmark, icons, decorative fills, hover underlines,
+         large text on a dark background. Never body text, links or button
+         backgrounds with white text (white on #00AAFF is 2.56:1 and fails AA).
 ```
 
 **Implementation Examples:**
 ```jsx
-// Button
-<button className="bg-primary text-white hover:bg-dark">Action</button>
-
-// Link
-<a href="#" className="text-primary hover:text-dark">Link</a>
+// Large accent text on a dark background (4.7:1)
+<span className="text-primary text-3xl font-bold">Start today.</span>
 
 // Border
 <div className="border-l-4 border-primary">Highlighted content</div>
@@ -35,12 +36,25 @@ Usage:   Main CTA buttons, links, active states, hover effects
 Hex:     #00395D
 RGB:     0, 57, 93
 HSL:     199°, 100%, 18%
-Tailwind: bg-dark, text-dark, border-dark
-Usage:   Headers, primary text, brand identity, hover states
+Tailwind: bg-dark, text-dark, border-dark, ring-dark
+Hover:   dark-hover (#002D4A) — bg-dark-hover, text-dark-hover
+Usage:   Primary action color: buttons, action links, focus rings, active nav,
+         spinners. Also headers and brand text.
 ```
 
 **Implementation Examples:**
 ```jsx
+// Primary button
+<button className="bg-dark text-white hover:bg-dark-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark disabled:opacity-50">
+  Action
+</button>
+
+// Action link
+<a href="/jobs" className="text-dark underline hover:text-dark-hover">View jobs</a>
+
+// Spinner
+<div className="animate-spin rounded-full h-8 w-8 border-b-2 border-dark" />
+
 // Header
 <header className="bg-dark text-white">
   <h1>Title</h1>
@@ -49,8 +63,6 @@ Usage:   Headers, primary text, brand identity, hover states
 // Text
 <p className="text-dark font-bold">Important text</p>
 
-// Hover state
-<button className="hover:bg-dark hover:text-white">Hover me</button>
 ```
 
 ### Light Blue
@@ -263,25 +275,30 @@ Usage:   Informational messages, helpful hints
 
 | Combination | Ratio | WCAG AA | WCAG AAA |
 |---|---|---|---|
-| `#00AAFF` on white | 3.2:1 | ❌ | ❌ |
-| `#00AAFF` on dark | N/A | ✓ | ✓ |
-| `#00395D` on white | 7.5:1 | ✓ | ✓ |
-| `#00395D` on light-bg | 5.2:1 | ✓ | ✓ |
-| Gray-700 on white | 11.5:1 | ✓ | ✓ |
-| Gray-500 on white | 4.5:1 | ✓ | ✓ |
-| Gray-400 on white | 3.2:1 | ❌ | ❌ |
+| White on `#00AAFF` (`primary`) | 2.56:1 | ❌ | ❌ |
+| White on `#0088CC` (`primary-dark`) | 3.89:1 | Large text only | ❌ |
+| `#00AAFF` on `#00395D` | 4.7:1 | Large text only | ❌ |
+| White on `#00395D` (`dark`) | 12.05:1 | ✓ | ✓ |
+| White on `#002D4A` (`dark-hover`) | 14.24:1 | ✓ | ✓ |
+| `#00395D` on light-bg | 10.74:1 | ✓ | ✓ |
+| `#99B8CC` (`text-secondary`) on white | 2.08:1 | ❌ | ❌ |
+| Gray-700 on white | 10.31:1 | ✓ | ✓ |
+| Gray-500 on white | 4.83:1 | ✓ | ❌ |
+| Gray-400 on white | 2.54:1 | ❌ | ❌ |
+
+"Large text" means at least 24px regular or 18.66px bold. Disabled controls are exempt.
 
 ### WCAG Recommendations
 
 **Do:**
-- ✓ Use `#00AAFF` as background with white text
-- ✓ Use `#00395D` as text on white backgrounds
+- ✓ Use `dark` (#00395D) for primary buttons with white text, and for action links on white
+- ✓ Use `ring-dark` for focus rings (#00AAFF is under the 3:1 non-text minimum on white)
 - ✓ Use Gray-700 for body text on white
 - ✓ Use high contrast for all text
 - ✓ Don't rely on color alone to convey meaning
 
 **Don't:**
-- ❌ Use `#00AAFF` for text on white background
+- ❌ Use `#00AAFF` for text on white, or as a button background with white text
 - ❌ Use Gray-400 for important text
 - ❌ Use light backgrounds with light text
 - ❌ Use only color for error indication (add icons or text)
@@ -295,8 +312,8 @@ Usage:   Informational messages, helpful hints
 </button>
 
 // Bad - Low contrast
-<button className="text-[#00AAFF] bg-white">
-  Poor contrast (3.2:1)
+<button className="bg-primary text-white">
+  Poor contrast (2.56:1)
 </button>
 
 // Good - Accessible backgrounds
@@ -321,7 +338,7 @@ Usage:   Informational messages, helpful hints
 
 ```jsx
 // Primary Button
-className="bg-primary text-white hover:bg-dark"
+className="bg-dark text-white hover:bg-dark-hover focus:ring-2 focus:ring-offset-2 focus:ring-dark"
 
 // Secondary Button
 className="text-gray-700 border border-gray-200 hover:bg-gray-50"
@@ -337,7 +354,7 @@ className="bg-gray-300 text-gray-500 cursor-not-allowed"
 
 ```jsx
 // Active input
-className="border border-gray-200 focus:ring-2 focus:ring-primary"
+className="border border-gray-200 focus:ring-2 focus:ring-dark focus:border-dark"
 
 // Input with error
 className="border-2 border-red-300 focus:ring-red-500"
@@ -412,14 +429,14 @@ className="bg-gray-100 text-gray-800"
 
 ### Using Custom Color Classes
 
-Since we've extended the Tailwind config with custom colors, you can now use:
+`tailwind.config.js` extends the theme with `primary`, `primary-dark`, `dark`, `dark-hover`, `light-bg`, `light-bg-hover` and `text-secondary`. Use the token classes, not arbitrary hex values:
 
 ```jsx
 // Instead of
 <button className="bg-[#00AAFF]">Click</button>
 
-// Use
-<button className="bg-primary">Click</button>
+// Use (accent only, no white text)
+<div className="bg-primary">…</div>
 
 // Instead of
 <button className="bg-[#00395D]">Click</button>
@@ -441,7 +458,7 @@ Since we've extended the Tailwind config with custom colors, you can now use:
 <div className="text-[#FF6B6B]">Custom color</div>
 
 // With opacity
-<div className="bg-[#00AAFF]/50">50% opacity</div>
+<div className="bg-primary/50">50% opacity</div>
 ```
 
 ---
@@ -450,12 +467,12 @@ Since we've extended the Tailwind config with custom colors, you can now use:
 
 ### Primary Blue (#00AAFF)
 - **Perception**: Trust, calm, technology, innovation
-- **Usage**: Primary actions, brand identity
+- **Usage**: Accents and brand identity (not actions)
 - **Effect**: Professional, approachable
 
 ### Dark Blue (#00395D)
 - **Perception**: Authority, stability, depth
-- **Usage**: Headers, strong emphasis, brand
+- **Usage**: Primary actions, headers, strong emphasis, brand
 - **Effect**: Serious, trustworthy
 
 ### Light Blue (#E5F4FF)
@@ -497,7 +514,7 @@ If you have existing code using arbitrary color values, migrate to the new custo
 
 ### After
 ```jsx
-<button className="bg-primary text-white hover:bg-dark">
+<button className="bg-dark text-white hover:bg-dark-hover">
   Click
 </button>
 

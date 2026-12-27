@@ -35,7 +35,7 @@ export function StorageTest() {
             <h2 className="text-xl font-bold mb-4">Firebase Storage Connection Test</h2>
             <button
                 onClick={testStorage}
-                className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                className="bg-dark hover:bg-dark-hover text-white font-bold py-2 px-4 rounded"
             >
                 Test Storage Connection
             </button>

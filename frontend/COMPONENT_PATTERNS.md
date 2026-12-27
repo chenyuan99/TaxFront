@@ -23,7 +23,7 @@ A practical guide to common component patterns and reusable patterns used throug
 #### Primary Action Button
 
 ```tsx
-<button className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-dark transition-colors font-medium">
+<button className="px-4 py-2 bg-dark text-white rounded-lg hover:bg-dark-hover transition-colors font-medium">
   Primary Action
 </button>
 ```
@@ -53,7 +53,7 @@ A practical guide to common component patterns and reusable patterns used throug
 #### Link Button
 
 ```tsx
-<button className="text-primary hover:text-dark transition-colors font-medium">
+<button className="text-dark hover:text-dark-hover transition-colors font-medium">
   Link Button
 </button>
 ```
@@ -65,7 +65,7 @@ A practical guide to common component patterns and reusable patterns used throug
 ```tsx
 import { Download, Trash2 } from 'lucide-react';
 
-<button className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-dark">
+<button className="flex items-center gap-2 px-4 py-2 bg-dark text-white rounded-lg hover:bg-dark-hover">
   <Download className="w-4 h-4" />
   Download
 </button>
@@ -81,13 +81,13 @@ import { Download, Trash2 } from 'lucide-react';
 ```tsx
 <div className="space-y-2">
   {/* Active */}
-  <button className="px-4 py-2 bg-primary text-white rounded-lg">Active</button>
+  <button className="px-4 py-2 bg-dark text-white rounded-lg">Active</button>
   
   {/* Hover */}
-  <button className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-dark">Hover</button>
+  <button className="px-4 py-2 bg-dark text-white rounded-lg hover:bg-dark-hover">Hover</button>
   
   {/* Focus */}
-  <button className="px-4 py-2 bg-primary text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+  <button className="px-4 py-2 bg-dark text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark">
     Focus
   </button>
   
@@ -97,7 +97,7 @@ import { Download, Trash2 } from 'lucide-react';
   </button>
   
   {/* Loading */}
-  <button disabled className="px-4 py-2 bg-primary text-white rounded-lg flex items-center gap-2">
+  <button disabled className="px-4 py-2 bg-dark text-white rounded-lg flex items-center gap-2">
     <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
     Loading...
   </button>
@@ -108,7 +108,7 @@ import { Download, Trash2 } from 'lucide-react';
 
 ```tsx
 <div className="flex gap-2">
-  <button className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-dark">
+  <button className="flex-1 px-4 py-2 bg-dark text-white rounded-lg hover:bg-dark-hover">
     Save
   </button>
   <button className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50">
@@ -132,7 +132,7 @@ import { Download, Trash2 } from 'lucide-react';
     id="email"
     type="email"
     placeholder="you@example.com"
-    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-gray-700"
+    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dark focus:border-transparent text-gray-700"
   />
 </div>
 ```
@@ -159,7 +159,7 @@ function TextInputWithError() {
           className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 ${
             error
               ? 'border-red-300 focus:ring-red-500'
-              : 'border-gray-200 focus:ring-primary focus:border-transparent'
+              : 'border-gray-200 focus:ring-dark focus:border-transparent'
           }`}
         />
         {error && (
@@ -201,7 +201,7 @@ function LoginForm() {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dark"
         />
       </div>
       
@@ -214,14 +214,14 @@ function LoginForm() {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dark"
         />
       </div>
       
       <button
         type="submit"
         disabled={loading}
-        className="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-dark disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+        className="w-full px-4 py-2 bg-dark text-white rounded-lg hover:bg-dark-hover disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
       >
         {loading ? 'Signing in...' : 'Sign In'}
       </button>
@@ -239,7 +239,7 @@ function LoginForm() {
   </label>
   <select
     id="role"
-    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-white text-gray-700"
+    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dark focus:border-transparent bg-white text-gray-700"
   >
     <option value="">Select a role</option>
     <option value="user">User</option>
@@ -255,7 +255,7 @@ function LoginForm() {
   <input
     id="agree"
     type="checkbox"
-    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary"
+    className="h-4 w-4 rounded border-gray-300 text-dark focus:ring-2 focus:ring-dark"
   />
   <label htmlFor="agree" className="ml-2 block text-sm text-gray-700">
     I agree to the terms and conditions
@@ -276,7 +276,7 @@ function FileUploadInput() {
       <label htmlFor="file" className="block text-sm font-medium text-gray-700 mb-2">
         Upload Document
       </label>
-      <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center hover:border-primary transition-colors cursor-pointer">
+      <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center hover:border-dark transition-colors cursor-pointer">
         <input
           id="file"
           type="file"
@@ -426,7 +426,7 @@ function Breadcrumb({ items }: { items: Array<{ label: string; href?: string }> 
         <div key={index} className="flex items-center">
           {index > 0 && <ChevronRight className="w-4 h-4 text-gray-400 mx-1" />}
           {item.href ? (
-            <Link to={item.href} className="text-primary hover:text-dark text-sm">
+            <Link to={item.href} className="text-dark hover:text-dark-hover text-sm">
               {item.label}
             </Link>
           ) : (
@@ -476,7 +476,7 @@ function ConfirmDialog({
           </button>
           <button
             onClick={onConfirm}
-            className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-dark"
+            className="flex-1 px-4 py-2 bg-dark text-white rounded-lg hover:bg-dark-hover"
           >
             Confirm
           </button>

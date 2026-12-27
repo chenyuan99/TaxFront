@@ -6,7 +6,7 @@ export function WorksheetProgress({ steps, step, onNavigate }: Readonly<{ steps:
         <ol aria-label="Worksheet progress" className="space-y-2">
             {steps.map((label, index) => <li key={label} aria-current={step === index ? 'step' : undefined}>
                 {index < step ? <button type="button" onClick={() => onNavigate(index)} aria-label={`Edit ${label}`}
-                    className="flex items-center gap-3 p-2 rounded-lg text-sm text-left w-full text-dark hover:bg-light-bg focus-visible:ring-2 focus-visible:ring-primary">
+                    className="flex items-center gap-3 p-2 rounded-lg text-sm text-left w-full text-dark hover:bg-light-bg focus-visible:ring-2 focus-visible:ring-dark">
                     <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0" aria-hidden="true" />
                     {label}
                 </button> : <div className={'flex items-center gap-3 p-2 rounded-lg text-sm ' + (step === index ? 'bg-light-bg font-semibold text-dark' : 'text-gray-600')}>

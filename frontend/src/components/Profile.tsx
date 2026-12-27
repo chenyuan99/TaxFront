@@ -139,7 +139,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
 
     if (loading) {
         return <div className="flex justify-center items-center min-h-screen">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-dark"></div>
         </div>;
     }
 
@@ -170,7 +170,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                     id="profile-firstName" name="firstName"
                                     value={profile.firstName}
                                     onChange={handleChange}
-                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                                 />
                             </div>
                             <div>
@@ -180,7 +180,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                     id="profile-lastName" name="lastName"
                                     value={profile.lastName}
                                     onChange={handleChange}
-                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                                 />
                             </div>
                             <div>
@@ -191,7 +191,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                     value={profile.ssn}
                                     onChange={handleChange}
                                     placeholder="XXX-XX-XXXX"
-                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                                 />
                             </div>
                             <div>
@@ -201,7 +201,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                     id="profile-dateOfBirth" name="dateOfBirth"
                                     value={profile.dateOfBirth}
                                     onChange={handleChange}
-                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                                 />
                             </div>
                         </div>
@@ -215,7 +215,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                 name="filingStatus"
                                 value={profile.filingStatus}
                                 onChange={handleChange}
-                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-dark focus:ring-dark"
                             >
                                 <option value="single">Single</option>
                                 <option value="married_joint">Married Filing Jointly</option>
@@ -285,7 +285,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-employmentIncome" name="employmentIncome"
                                         checked={profile.employmentIncome}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -299,7 +299,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-selfEmploymentIncome" name="selfEmploymentIncome"
                                         checked={profile.selfEmploymentIncome}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -313,7 +313,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-investmentIncome" name="investmentIncome"
                                         checked={profile.investmentIncome}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -327,7 +327,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-cryptoIncome" name="cryptoIncome"
                                         checked={profile.cryptoIncome}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -348,7 +348,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-hasHealthInsurance" name="hasHealthInsurance"
                                         checked={profile.hasHealthInsurance}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -362,7 +362,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-hasMortgage" name="hasMortgage"
                                         checked={profile.hasMortgage}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -376,7 +376,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-hasStudentLoans" name="hasStudentLoans"
                                         checked={profile.hasStudentLoans}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -390,7 +390,7 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                                         id="profile-hasRetirementAccounts" name="hasRetirementAccounts"
                                         checked={profile.hasRetirementAccounts}
                                         onChange={handleChange}
-                                        className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        className="focus:ring-dark h-4 w-4 text-dark border-gray-300 rounded"
                                     />
                                 </div>
                                 <div className="ml-3 text-sm">
@@ -405,8 +405,8 @@ function UserProfile({ uid }: Readonly<{ uid: string }>) {
                             type="submit"
                             disabled={saving}
                             className={`inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white ${
-                                saving ? 'bg-indigo-400' : 'bg-indigo-600 hover:bg-indigo-700'
-                            } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500`}
+                                saving ? 'bg-dark opacity-60' : 'bg-dark hover:bg-dark-hover'
+                            } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark`}
                         >
                             {saving ? (
                                 <>
