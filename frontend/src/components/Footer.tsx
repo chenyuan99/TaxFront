@@ -17,16 +17,16 @@ export function Footer() {
                             Simplifying tax document management with secure, intelligent solutions.
                         </p>
                         <div className="mt-4 flex space-x-4">
-                            <a href="https://facebook.com" className="text-gray-400 hover:text-primary">
+                            <a href="https://facebook.com" className="text-gray-400 hover:text-dark-hover">
                                 <Facebook className="h-5 w-5" />
                             </a>
-                            <a href="https://twitter.com" className="text-gray-400 hover:text-primary">
+                            <a href="https://twitter.com" className="text-gray-400 hover:text-dark-hover">
                                 <Twitter className="h-5 w-5" />
                             </a>
-                            <a href="https://linkedin.com" className="text-gray-400 hover:text-primary">
+                            <a href="https://linkedin.com" className="text-gray-400 hover:text-dark-hover">
                                 <Linkedin className="h-5 w-5" />
                             </a>
-                            <a href="https://instagram.com" className="text-gray-400 hover:text-primary">
+                            <a href="https://instagram.com" className="text-gray-400 hover:text-dark-hover">
                                 <Instagram className="h-5 w-5" />
                             </a>
                         </div>
@@ -36,12 +36,12 @@ export function Footer() {
                         <h3 className="text-sm font-semibold text-dark tracking-wider uppercase">Company</h3>
                         <ul className="mt-4 space-y-4">
                             <li>
-                                <Link to="/about" className="text-gray-600 hover:text-primary">
+                                <Link to="/about" className="text-gray-600 hover:text-dark-hover">
                                     About Us
                                 </Link>
                             </li>
                             <li>
-                                <Link to="/contact" className="text-gray-600 hover:text-primary">
+                                <Link to="/contact" className="text-gray-600 hover:text-dark-hover">
                                     Contact
                                 </Link>
                             </li>
@@ -52,22 +52,22 @@ export function Footer() {
                         <h3 className="text-sm font-semibold text-dark tracking-wider uppercase">Support</h3>
                         <ul className="mt-4 space-y-4">
                             <li>
-                                <Link to="/help" className="text-gray-600 hover:text-primary">
+                                <Link to="/help" className="text-gray-600 hover:text-dark-hover">
                                     Help Center
                                 </Link>
                             </li>
                             <li>
-                                <Link to="/faq" className="text-gray-600 hover:text-primary">
+                                <Link to="/faq" className="text-gray-600 hover:text-dark-hover">
                                     FAQ
                                 </Link>
                             </li>
                             <li>
-                                <a href="mailto:support@taxfront.com" className="text-gray-600 hover:text-primary">
+                                <a href="mailto:support@taxfront.com" className="text-gray-600 hover:text-dark-hover">
                                     Email Support
                                 </a>
                             </li>
                             <li>
-                                <a href="tel:1-800-TAX-FRONT" className="text-gray-600 hover:text-primary">
+                                <a href="tel:1-800-TAX-FRONT" className="text-gray-600 hover:text-dark-hover">
                                     1-800-TAX-FRONT
                                 </a>
                             </li>
@@ -78,25 +78,25 @@ export function Footer() {
                         <h3 className="text-sm font-semibold text-dark tracking-wider uppercase">Legal</h3>
                         <ul className="mt-4 space-y-4">
                             <li>
-                                <Link to="/privacy" className="text-gray-600 hover:text-primary">
+                                <Link to="/privacy" className="text-gray-600 hover:text-dark-hover">
                                     Privacy Policy
                                 </Link>
                             </li>
                             <li>
-                                <Link to="/terms" className="text-gray-600 hover:text-primary">
+                                <Link to="/terms" className="text-gray-600 hover:text-dark-hover">
                                     Terms of Service
                                 </Link>
                             </li>
                             <li>
                                 <a href="https://github.com/chenyuan99/TaxFront/blob/main/SECURITY.md" 
-                                   className="text-gray-600 hover:text-primary"
+                                   className="text-gray-600 hover:text-dark-hover"
                                    target="_blank"
                                    rel="noopener noreferrer">
                                     Security
                                 </a>
                             </li>
                             <li>
-                                <Link to="/compliance" className="text-gray-600 hover:text-primary">
+                                <Link to="/compliance" className="text-gray-600 hover:text-dark-hover">
                                     Compliance
                                 </Link>
                             </li>

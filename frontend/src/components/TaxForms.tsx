@@ -21,7 +21,7 @@ export function TaxForms() {
                         </div>
                         <Link
                             to="/dashboard"
-                            className="inline-flex items-center px-4 py-2 text-sm font-medium text-dark hover:text-primary transition-colors"
+                            className="inline-flex items-center px-4 py-2 text-sm font-medium text-dark hover:text-dark-hover transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             Back to Dashboard
@@ -37,14 +37,14 @@ export function TaxForms() {
                                 type="text"
                                 aria-label="Search forms"
                                 placeholder="Search forms by name or description..."
-                                className="pl-10 pr-4 py-3 w-full border border-gray-300 rounded-lg focus:ring-primary focus:border-primary bg-white shadow-sm"
+                                className="pl-10 pr-4 py-3 w-full border border-gray-300 rounded-lg focus:ring-dark focus:border-dark bg-white shadow-sm"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
                         <div>
                             <select aria-label="Form category"
-                                className="w-full border border-gray-300 rounded-lg py-3 pl-4 pr-8 focus:ring-primary focus:border-primary bg-white shadow-sm"
+                                className="w-full border border-gray-300 rounded-lg py-3 pl-4 pr-8 focus:ring-dark focus:border-dark bg-white shadow-sm"
                                 value={selectedCategory}
                                 onChange={(e) => setSelectedCategory(e.target.value)}
                             >
@@ -98,7 +98,7 @@ export function TaxForms() {
                                         href={form.officialPage}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center text-sm text-primary hover:text-dark transition-colors"
+                                        className="inline-flex items-center text-sm text-dark hover:text-dark-hover transition-colors"
                                     >
                                         <ExternalLink className="h-4 w-4 mr-1" />
                                         IRS form information and instructions

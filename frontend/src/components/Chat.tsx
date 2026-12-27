@@ -85,7 +85,7 @@ export function Chat() {
             <button
                 onClick={handleToggle}
                 className={`fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-lg flex items-center justify-center transition-all duration-200 z-50 ${
-                    isOpen ? 'bg-dark rotate-90' : 'bg-primary hover:bg-dark'
+                    isOpen ? 'bg-dark rotate-90' : 'bg-dark hover:bg-dark-hover'
                 }`}
                 aria-label="Chat with us"
             >
@@ -145,12 +145,12 @@ export function Chat() {
                                     onKeyDown={handleKeyDown}
                                     placeholder="Ask a tax question…"
                                     disabled={loading}
-                                    className="flex-1 p-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent disabled:opacity-50"
+                                    className="flex-1 p-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-dark focus:border-transparent disabled:opacity-50"
                                 />
                                 <button
                                     onClick={sendMessage}
                                     disabled={loading || !input.trim()}
-                                    className="p-2 bg-primary text-white rounded-lg hover:bg-dark transition-colors disabled:opacity-50"
+                                    className="p-2 bg-dark text-white rounded-lg hover:bg-dark-hover transition-colors disabled:opacity-50"
                                     aria-label="Send"
                                 >
                                     {loading

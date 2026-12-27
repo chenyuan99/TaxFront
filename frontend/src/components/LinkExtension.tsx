@@ -75,7 +75,7 @@ export function LinkExtension({ user }: Readonly<{ user: User }>) {
                 It can send documents you select, read your account summary and show processing notifications.</p>
             {connected && <output className="block">Connected. You can close this tab and open the extension.</output>}
             {!connected && valid && (
-                <button type="button" className="rounded-lg bg-indigo-600 px-5 py-3 text-white"
+                <button type="button" className="rounded-lg bg-dark px-5 py-3 text-white hover:bg-dark-hover disabled:opacity-50"
                     disabled={busy} onClick={connect}>Connect extension</button>
             )}
             {!connected && !valid && <p>Open the TaxFront Companion toolbar popup to start a connection.</p>}

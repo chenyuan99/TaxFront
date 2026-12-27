@@ -11,7 +11,7 @@ export function DocumentExtractionDetails({ document }: Readonly<{ document: Tax
             <ul className="list-disc pl-5">{flags.map(flag => <li key={flag}>{flag}</li>)}</ul>
         </div>}
         <details>
-            <summary className="cursor-pointer text-indigo-700">Extraction details</summary>
+            <summary className="cursor-pointer text-dark">Extraction details</summary>
             <dl className="mt-2 space-y-1">
                 {typeof document.documentType === 'string' && <div><dt>Form</dt><dd>{document.documentType}</dd></div>}
                 {typeof document.taxYear === 'number' && <div><dt>Tax year</dt><dd>{document.taxYear}</dd></div>}
