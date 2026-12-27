@@ -120,7 +120,7 @@ export function Navbar() {
                         <div className="relative" ref={dropdownRef}>
                             <button
                                 onClick={() => setIsProfileOpen(!isProfileOpen)}
-                                className="flex items-center space-x-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary rounded-full"
+                                className="flex items-center space-x-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark rounded-full"
                             >
                                 <div className="h-9 w-9 rounded-full bg-light-bg flex items-center justify-center hover:bg-light-bg-hover transition-colors">
                                     <User className="h-5 w-5 text-dark" />
@@ -174,7 +174,7 @@ export function Navbar() {
                         <NotificationBell />
                         <button
                             onClick={() => setIsOpen(!isOpen)}
-                            className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-dark hover:bg-light-bg focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary"
+                            className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-dark hover:bg-light-bg focus:outline-none focus:ring-2 focus:ring-inset focus:ring-dark"
                         >
                             <span className="sr-only">Open main menu</span>
                             {isOpen ? (

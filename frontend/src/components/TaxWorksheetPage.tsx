@@ -23,7 +23,7 @@ const statuses: [FilingStatus, string][] = [
     ['married_filing_separately', 'Married filing separately'], ['head_of_household', 'Head of household'],
     ['qualifying_surviving_spouse', 'Qualifying surviving spouse'],
 ];
-const fieldStyle = 'w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-primary focus:border-primary';
+const fieldStyle = 'w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark';
 const primaryButton = 'public-primary';
 const secondaryButton = 'public-secondary px-4 py-2';
 

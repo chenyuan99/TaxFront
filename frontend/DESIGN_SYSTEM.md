@@ -17,13 +17,20 @@ A comprehensive guide to the design patterns, components, and standards used in 
 
 ## Color Palette
 
-### Primary Colors
+### Brand Tokens
 
-| Color | Hex Value | Usage | Tailwind Class |
+These are defined in `tailwind.config.js`. Use the token classes, not hex values.
+
+| Token | Hex Value | Usage | Tailwind Class |
 |-------|-----------|-------|---|
-| **Primary Blue** | `#00AAFF` | CTA buttons, active states, hover effects | `bg-[#00AAFF]` |
-| **Dark Blue** | `#00395D` | Headers, text, primary brand color | `text-[#00395D]`, `bg-[#00395D]` |
-| **Light Blue** | `#E5F4FF` | Backgrounds, hover states, subtle highlights | `bg-[#E5F4FF]` |
+| **`dark`** (primary action) | `#00395D` | Primary buttons, action links, focus rings, active nav, spinners, headers | `bg-dark`, `text-dark`, `border-dark`, `ring-dark` |
+| **`dark-hover`** | `#002D4A` | Hover and pressed state of `dark` | `hover:bg-dark-hover`, `hover:text-dark-hover` |
+| **`primary`** (accent) | `#00AAFF` | Brand wordmark, icons, decorative fills, hover underlines, large text on dark | `text-primary`, `bg-primary`, `border-primary` |
+| **`primary-dark`** | `#0088CC` | Accent variant | `bg-primary-dark` |
+| **`light-bg`** | `#E5F4FF` | Backgrounds, hover states, subtle highlights | `bg-light-bg` |
+| **`light-bg-hover`** | `#CCE9FF` | Hover on `light-bg` surfaces | `hover:bg-light-bg-hover` |
+
+**Primary action color is `dark`.** White on `#00395D` is 12.05:1 (AA and AAA). White on `#00AAFF` is only 2.56:1, so never use `primary` as a button background with white text, as body or link text on white, or as a focus ring. Reserve it for accents and large text (24px+, or 18.66px+ bold) on a dark background.
 
 ### Neutral Colors
 
@@ -40,10 +47,14 @@ A comprehensive guide to the design patterns, components, and standards used in 
 
 ### Usage Guidelines
 
-- **Primary actions**: Use `#00AAFF` (Primary Blue)
+- **Primary actions**: `bg-dark text-white hover:bg-dark-hover`
+- **Action links**: `text-dark hover:text-dark-hover`, underlined when inline in text
+- **Focus rings**: `focus:ring-dark` (or `focus-visible:ring-dark`)
 - **Secondary actions**: Use `gray-700` or `gray-500`
 - **Backgrounds**: Use `gray-50` for main background, `white` for containers
-- **Hover states**: Use `#00395D` (Dark Blue) for buttons, `#E5F4FF` for backgrounds
+- **Hover states**: `dark-hover` for buttons, `light-bg` for backgrounds
+- **Accents**: `primary` for icons, the wordmark and decorative fills only
+- **Off-palette blues** (`indigo-*`, `blue-6xx`): do not use for actions; `blue-*` stays for informational status only
 - **Disabled states**: Use `gray-400` for text, `gray-100` for backgrounds
 - **Brand presence**: Use the Primary and Dark Blue combination for header/navigation
 
@@ -87,8 +98,8 @@ Primary Text:    text-gray-900
 Secondary Text:  text-gray-700
 Tertiary Text:   text-gray-500
 Disabled Text:   text-gray-400
-Brand Text:      text-[#00395D]
-Link/Action:     text-[#00AAFF]
+Brand Text:      text-dark
+Link/Action:     text-dark hover:text-dark-hover
 ```
 
 ---
@@ -142,16 +153,19 @@ xl: 1280px  - Large screens
 #### Primary Button
 
 ```jsx
-<button className="px-4 py-2 bg-[#00AAFF] text-white rounded hover:bg-[#00395D] transition-colors">
+<button className="px-4 py-2 bg-dark text-white rounded-md hover:bg-dark-hover transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark disabled:opacity-50 disabled:cursor-not-allowed">
   Action
 </button>
 ```
 
+The shared `.public-primary` class in `src/index.css` implements this; the dashboard only tightens its padding.
+
 **Usage**: Main calls-to-action, form submissions
 **States**:
-- Default: `bg-[#00AAFF]`
-- Hover: `hover:bg-[#00395D]`
-- Focus: `focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]`
+- Default: `bg-dark`
+- Hover: `hover:bg-dark-hover`
+- Focus: `focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark`
+- Disabled: `disabled:opacity-50 disabled:cursor-not-allowed`
 
 #### Secondary Button
 
@@ -199,10 +213,10 @@ xl: 1280px  - Large screens
   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div className="flex justify-between h-16">
       {/* Brand Logo */}
-      <span className="text-xl font-bold text-[#00AAFF]">TaxFront</span>
+      <span className="text-xl font-bold text-primary">TaxFront</span>
       
       {/* Nav Links */}
-      <Link className="text-sm font-medium text-gray-500 hover:text-[#00395D]">
+      <Link className="text-sm font-medium text-gray-500 hover:text-dark">
         Link
       </Link>
     </div>
@@ -214,8 +228,8 @@ xl: 1280px  - Large screens
 - Background: `bg-white`
 - Shadow: `shadow` (subtle elevation)
 - Height: `h-16` (64px)
-- Active state: `text-[#00395D] border-b-2 border-[#00395D]`
-- Hover state: `hover:text-[#00395D]`
+- Active state: `text-dark border-b-2 border-dark`
+- Hover state: `hover:text-dark`
 
 ### Dropdowns/Menus
 
@@ -247,7 +261,7 @@ xl: 1280px  - Large screens
   type="text"
   placeholder="Enter value"
   className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none 
-  focus:ring-2 focus:ring-[#00AAFF] focus:border-transparent"
+  focus:ring-2 focus:ring-dark focus:border-transparent"
 />
 ```
 
@@ -261,7 +275,7 @@ xl: 1280px  - Large screens
 
 **Focus States**:
 - Border: `border-gray-200`
-- Focus Ring: `focus:ring-2 focus:ring-[#00AAFF]`
+- Focus Ring: `focus:ring-2 focus:ring-dark`
 - No Outline: `focus:outline-none`
 - Transparent Border: `focus:border-transparent`
 
@@ -292,7 +306,7 @@ xl: 1280px  - Large screens
     <h2 className="text-xl font-bold text-gray-900 mb-4">Modal Title</h2>
     <p className="text-gray-700 mb-6">Modal content</p>
     <div className="flex gap-3">
-      <button className="flex-1 px-4 py-2 bg-[#00AAFF] text-white rounded hover:bg-[#00395D]">
+      <button className="flex-1 px-4 py-2 bg-dark text-white rounded hover:bg-dark-hover">
         Confirm
       </button>
       <button className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 rounded hover:bg-gray-50">
@@ -307,11 +321,11 @@ xl: 1280px  - Large screens
 
 ```jsx
 // Spinner
-<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-dark"></div>
 
 // With text
 <div className="flex items-center justify-center">
-  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#00AAFF]"></div>
+  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-dark"></div>
   <span className="ml-3 text-gray-600">Loading...</span>
 </div>
 ```
@@ -331,7 +345,7 @@ import { MessageSquare, X, User, LogOut, Menu, Bell, Upload } from 'lucide-react
 <MessageSquare className="w-6 h-6" />
 
 // With color
-<User className="w-5 h-5 text-[#00395D]" />
+<User className="w-5 h-5 text-dark" />
 
 // As button icon
 <button className="flex items-center gap-2">
@@ -437,16 +451,18 @@ Always include aria labels for icon-only buttons:
 - Maintain proper tab order in forms
 
 ```jsx
-<button className="focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00AAFF]">
+<button className="focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark">
   Click me
 </button>
 ```
 
 ### Color Contrast
 
-- Primary text on white: `text-gray-900` (sufficient contrast)
-- Secondary text on white: `text-gray-700` (sufficient contrast)
-- Buttons: `bg-[#00AAFF]` with `text-white` (sufficient contrast)
+- Primary text on white: `text-gray-900` (17.7:1)
+- Secondary text on white: `text-gray-700` (10.3:1)
+- Buttons: `bg-dark` with `text-white` (12.05:1)
+- Do not put white text on `bg-primary` (#00AAFF): 2.56:1 fails WCAG AA
+- See `COLOR_REFERENCE.md` for the full contrast table
 
 ### Semantic HTML
 
@@ -494,11 +510,11 @@ export function Auth() {
             </label>
             <input
               type="email"
-              className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00AAFF]"
+              className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-dark"
             />
           </div>
           
-          <button className="w-full p-3 bg-[#00AAFF] text-white rounded-lg hover:bg-[#00395D] font-medium">
+          <button className="w-full p-3 bg-dark text-white rounded-lg hover:bg-dark-hover font-medium">
             Sign In
           </button>
         </div>
@@ -521,13 +537,13 @@ export function DocumentCard({ doc }) {
             Uploaded {formatDate(doc.uploadedAt)}
           </p>
         </div>
-        <button className="p-2 text-gray-400 hover:text-[#00395D]">
+        <button className="p-2 text-gray-400 hover:text-dark">
           <Menu className="w-5 h-5" />
         </button>
       </div>
       
       <div className="mt-4 flex gap-2">
-        <button className="flex-1 px-4 py-2 bg-[#00AAFF] text-white rounded hover:bg-[#00395D]">
+        <button className="flex-1 px-4 py-2 bg-dark text-white rounded hover:bg-dark-hover">
           View
         </button>
         <button className="flex-1 px-4 py-2 border border-gray-200 text-gray-700 rounded hover:bg-gray-50">
@@ -564,7 +580,7 @@ export function DocumentUpload() {
       
       <button
         disabled={!file}
-        className="w-full p-3 bg-[#00AAFF] text-white rounded-lg hover:bg-[#00395D] disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full p-3 bg-dark text-white rounded-lg hover:bg-dark-hover disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         <Upload className="w-4 h-4" />
         Upload
@@ -601,20 +617,19 @@ export function DocumentUpload() {
 
 ## Tailwind CSS Configuration
 
-The project uses the default Tailwind CSS configuration with no custom theme overrides. Custom colors are applied using arbitrary value syntax:
+`tailwind.config.js` extends the default theme with brand color tokens, a 4px spacing scale, shadows, transition durations and border radii (`sm` 4px, `md` 6px, `lg` 8px, `xl` 12px). Use the tokens instead of arbitrary hex values:
 
 ```jsx
-bg-[#00AAFF]  // Primary blue
-bg-[#00395D]  // Dark blue
-bg-[#E5F4FF]  // Light blue
-text-[#00395D]
+bg-dark text-white hover:bg-dark-hover  // primary action
+focus:ring-dark                          // focus ring
+text-primary                             // accent (icons, wordmark)
+bg-light-bg                              // subtle background
 ```
 
 ---
 
 ## Future Enhancements
 
-- Consider extracting custom Tailwind theme configuration for cleaner color definitions
 - Document animation patterns and transitions
 - Add dark mode variant guidelines
 - Create component-specific storybook documentation
