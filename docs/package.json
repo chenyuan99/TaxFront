@@ -11,7 +11,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "mintlify": "4.3.205"
+    "mintlify": "4.3.207"
   },
   "overrides": {
     "axios": "1.20.0",
