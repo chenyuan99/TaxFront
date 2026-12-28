@@ -25,6 +25,7 @@ export function reportSections({ summary, inputs }: WorksheetReportData): Sectio
     ];
     if (summary.payments) sections.push({ heading: 'Federal payment comparison', lines: paymentRows(summary.payments).map(amountLine) });
     const scope = [worksheetLimitations];
+    if (summary.njScope) scope.push(summary.njScope);
     if (summary.payments) scope.push(paymentLimitations);
     sections.push({ heading: 'Scope of estimate', lines: scope });
     if (inputs) inputs.forEach((group, i) => sections.push({

@@ -3,7 +3,8 @@ import { ArrowRight, ShieldCheck, FileText, Calculator, ListChecks } from 'lucid
 import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
-import { estimateWorksheet, newWorksheet, worksheetYears, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
+import { estimateWorksheet, newWorksheet, worksheetYears, worksheetNjInputs, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
+import { NjCalculatorInputs } from './NjCalculator';
 import { StandardDeductionAssistant } from './StandardDeductionAssistant';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { AccountDraftSave, AccountDraftOpen } from './AccountDraft';
@@ -93,6 +94,7 @@ function WorksheetReview({ draft, result, onEdit, baseline, onBaseline }: Readon
             <dl>{paymentRows(summary.payments).map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-2 text-sm"><dt>{label}</dt><dd className="font-semibold tabular-nums">{formatTaxMoney(value)}</dd></div>)}</dl>
             <p className="text-xs text-gray-600">{paymentLimitations}</p>
         </section>}
+        {summary.njScope && <p className="text-sm text-gray-700 mt-4">{summary.njScope}</p>}
         <p className="text-xs text-gray-600 mt-4">{worksheetLimitations}</p>
         <WorksheetScenarioComparison baseline={baseline} current={scenarioSnapshot(draft, statusLabel, summary)} onBaseline={onBaseline} />
         <WorksheetReviewInputs draft={draft} />
@@ -214,16 +216,32 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
         return () => { active = false; };
     }, [attempt]);
 
-    function update<K extends keyof TaxWorksheet>(key: K, value: TaxWorksheet[K]) {
-        setDraft(previous => {
-            const next = { ...previous, [key]: value };
-            if ((key === 'qualifiedDividends' || key === 'eligibleNetCapitalGain') && previous[key] !== value) {
-                next.preferentialConfirmed = false;
-            }
-            return next;
-        });
+    function revise(changes: Partial<TaxWorksheet>) {
+        setDraft(previous => ({ ...previous, ...changes }));
         setError('');
         setResult(null);
+    }
+
+    function update<K extends keyof TaxWorksheet>(key: K, value: TaxWorksheet[K]) {
+        const changes: Partial<TaxWorksheet> = { [key]: value };
+        if (draft[key] === value) return;
+        if (key === 'year' || key === 'filingStatus' || key === 'nj') {
+            changes.njStatus = '';
+            changes.njGross = '';
+            changes.njIncome = '';
+        }
+        if (key === 'year' || key === 'filingStatus') {
+            changes.standardConfirmed = false;
+            changes.preferentialConfirmed = false;
+            changes.enteredDeduction = '';
+        }
+        if (key === 'year') {
+            changes.comparePayments = false;
+            changes.federalWithholding = '';
+            changes.estimatedPayments = '';
+        }
+        if (key === 'qualifiedDividends' || key === 'eligibleNetCapitalGain') changes.preferentialConfirmed = false;
+        revise(changes);
     }
 
     function advance(event: FormEvent<HTMLFormElement>) {
@@ -255,7 +273,7 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
         setError('');
     }
 
-    const money = (key: 'wages' | 'otherIncome' | 'qualifiedDividends' | 'eligibleNetCapitalGain' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'njIncome' | 'federalWithholding' | 'estimatedPayments', label: string, help?: string) =>
+    const money = (key: 'wages' | 'otherIncome' | 'qualifiedDividends' | 'eligibleNetCapitalGain' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'federalWithholding' | 'estimatedPayments', label: string, help?: string) =>
         <MoneyField id={key} label={label} value={draft[key]} onChange={value => update(key, value)} help={help} />;
 
     const status = <WorksheetEngineStatus ready={engine !== null} loadError={loadError}
@@ -285,17 +303,17 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
                         {step === 0 && <>
                             <div>
                                 <label htmlFor="worksheet-year" className="block text-sm font-medium text-gray-700">Tax year</label>
-                                <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => { update('year', Number(e.target.value)); update('standardConfirmed', false); update('preferentialConfirmed', false); update('enteredDeduction', ''); update('comparePayments', false); update('federalWithholding', ''); update('estimatedPayments', ''); }}>
+                                <select id="worksheet-year" className={fieldStyle + ' mt-2'} value={draft.year} onChange={e => update('year', Number(e.target.value))}>
                                     {worksheetYears.map(year => <option key={year}>{year}</option>)}
                                 </select>
                             </div>
                             <div>
                                 <label htmlFor="worksheet-status" className="block text-sm font-medium text-gray-700">Federal filing status</label>
-                                <select id="worksheet-status" className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => { update('filingStatus', e.target.value as FilingStatus); update('standardConfirmed', false); update('preferentialConfirmed', false); update('enteredDeduction', ''); }}>
+                                <select id="worksheet-status" className={fieldStyle + ' mt-2'} value={draft.filingStatus} onChange={e => update('filingStatus', e.target.value as FilingStatus)}>
                                     {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                 </select>
                             </div>
-                            <label className="flex gap-2 items-start text-sm text-gray-700"><input type="checkbox" checked={draft.nj} onChange={e => update('nj', e.target.checked)} className="mt-1" /> Include a New Jersey resident rate-schedule estimate</label>
+                            <label className="flex gap-2 items-start text-sm text-gray-700"><input type="checkbox" checked={draft.nj} onChange={e => update('nj', e.target.checked)} className="mt-1" /> Include a New Jersey resident estimate</label>
                             <p className="text-xs text-gray-600">Federal only otherwise. Confirm filing status and residency independently; this worksheet does not determine eligibility.</p>
                         </>}
                         {step === 1 && <>
@@ -330,7 +348,9 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
                                 {money('estimatedPayments', 'Federal estimated tax payments', 'Same-year payments only; exclude amounts applied from prior years.')}
                                 <p className="text-xs text-gray-600">{paymentLimitations}</p>
                             </>}
-                            {draft.nj ? money('njIncome', 'New Jersey taxable income', 'Use independently computed NJ taxable income after applicable state deductions and exemptions. It is not the federal taxable income above.') : <p className="text-gray-600 text-sm">You selected federal only; no state estimate will be included. Go back to tax basics if you want a New Jersey estimate.</p>}
+                            {draft.nj ? <NjCalculatorInputs year={draft.year} input={worksheetNjInputs(draft)} taxableId="njIncome"
+                                onChange={next => revise({ njStatus: next.residentStatus, njGross: next.gross, njIncome: next.taxable })} />
+                                : <p className="text-gray-600 text-sm">You selected federal only. Go back to tax basics to include New Jersey.</p>}
                         </>}
                         {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
                         <div className="flex flex-wrap justify-between gap-3 pt-4 border-t border-gray-200">

@@ -70,3 +70,40 @@ describe('versioned local worksheet files', () => {
         });
     });
 });
+
+describe('NJ worksheet draft versions', () => {
+    const draft = { ...newWorksheet(), year: 2024, nj: true, njStatus: 'single' as const,
+        njGross: '10,000.01', njIncome: '5,000', standardConfirmed: true };
+
+    it('uses v3 only for the NJ resident check and keeps partial inputs distinct from zero', () => {
+        for (const njGross of ['', '0', '10,000', '10,000.01']) {
+            const text = encodeWorksheetFile({ ...draft, njGross, njIncome: '' });
+            expect(JSON.parse(text).version).toBe(3);
+            expect(text).not.toContain('standardConfirmed');
+            const restored = decodeWorksheetFile(text);
+            expect(restored).toMatchObject({ njStatus: 'single', njGross, njIncome: '', standardConfirmed: false });
+            if (njGross === '' || njGross === '10,000.01') expect(() => validateWorksheetStep(restored, 3)).toThrow();
+            else expect(() => validateWorksheetStep(restored, 3)).not.toThrow();
+        }
+        expect(decodeWorksheetFile(encodeWorksheetFile(draft))).toEqual({ ...draft, standardConfirmed: false });
+        const legacy = { ...newWorksheet(), nj: true, njIncome: '5,000' };
+        const file = encodeWorksheetFile(legacy);
+        expect(JSON.parse(file).version).toBe(2);
+        expect(file).not.toContain('njGross');
+        expect(decodeWorksheetFile(file)).toEqual(legacy);
+    });
+
+    it('rejects inconsistent resident drafts and prevents smuggling state inputs into older formats', () => {
+        const envelope = JSON.parse(encodeWorksheetFile(draft));
+        for (const invalid of [{ nj: false }, { njStatus: 'joint' }, { njStatus: '' }, { year: 2026 },
+            { njGross: '-1' }, { njGross: '1,00' }, { njGross: '' }, { njGross: '10000' },
+            { njIncome: '10000.02' }, { account: 'synthetic' }, { preferentialConfirmed: true }]) {
+            const inputs = { ...envelope.inputs, ...invalid };
+            expect(() => decodeWorksheetFile(JSON.stringify({ ...envelope, inputs }))).toThrow();
+        }
+        for (const version of [1, 2, 4]) {
+            expect(() => decodeWorksheetFile(JSON.stringify({ ...envelope, version }))).toThrow();
+        }
+        expect(() => encodeWorksheetFile({ ...draft, njStatus: '' })).toThrow();
+    });
+});

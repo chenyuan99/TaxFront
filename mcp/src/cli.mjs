@@ -10,7 +10,9 @@ function check(ok) {
 }
 
 function exportDraft(draft, out) {
-    writeFileSync(out, encodeWorksheetFile(draft), { flag: 'wx', mode: 0o600 });
+    const text = encodeWorksheetFile(draft);
+    writeFileSync(out, text, { flag: 'wx', mode: 0o600 });
+    return JSON.parse(text).version;
 }
 
 function usTaxes(command, input, args) {
@@ -37,8 +39,7 @@ async function run([command, input, ...args]) {
     const draft = decodeWorksheetFile(readLocal(input, MAX_WORKSHEET_FILE_BYTES));
     if (command === 'export') {
         check(args.length === 1);
-        exportDraft(draft, args[0]);
-        return { year: draft.year, version: 2 };
+        return { year: draft.year, version: exportDraft(draft, args[0]) };
     }
     check(command === 'review' && args.every(flag =>
         ['--confirm-standard', '--confirm-preferential', '--confirm-blanks-zero'].includes(flag)));
