@@ -1,11 +1,13 @@
+import { supportsNjThreshold } from '../services/njThreshold';
 import { Percent } from 'lucide-react';
-import { emptyNjInputs, njResidentCheck, supportsNjThreshold, type NjEstimate, type NjInputs } from '../services/njResident';
+import { emptyNjInputs, njLabels, njResidentCheck, type NjEstimate, type NjInputs } from '../services/njResident';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
 
 const field = 'w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark';
 const label = 'block text-sm font-medium text-gray-700 mb-2';
 
-export function NjCalculatorInputs({ year, input, onChange }: Readonly<{
+export function NjCalculatorInputs({ year, input, onChange, taxableId = 'state-taxable-income' }: Readonly<{
+    taxableId?: string;
     year: number;
     input: NjInputs;
     onChange: (next: NjInputs) => void;
@@ -18,11 +20,7 @@ export function NjCalculatorInputs({ year, input, onChange }: Readonly<{
             <select className={field} id="nj-resident-status" aria-describedby="nj-status-help" value={input.residentStatus}
                 onChange={event => onChange({ ...emptyNjInputs, residentStatus: event.target.value as NjInputs['residentStatus'] })}>
                 <option value="">Rate schedule only · use federal status</option>
-                <option value="single">Single</option>
-                <option value="married_filing_jointly">Married / civil union, filing jointly</option>
-                <option value="married_filing_separately">Married / civil union, filing separately</option>
-                <option value="head_of_household">Head of household</option>
-                <option value="qualifying_surviving_spouse">Qualifying widow(er) / surviving civil union partner</option>
+                {Object.entries(njLabels).map(([status, title]) => <option key={status} value={status}>{title}</option>)}
             </select>
             <p id="nj-status-help" className="mt-1 text-sm text-gray-600">Choose your NJ status to check the income threshold if you lived in NJ all year. See the{' '}
                 <a className="underline" target="_blank" rel="noreferrer"
@@ -39,10 +37,10 @@ export function NjCalculatorInputs({ year, input, onChange }: Readonly<{
             </p>
         </div>}
         {(!check || (check.gross !== null && !check.skipTax)) && <div>
-            <label className={label} htmlFor="state-taxable-income">
+            <label className={label} htmlFor={taxableId}>
                 Annual New Jersey Taxable Income{check && ' (line 42)'}
             </label>
-            <input id="state-taxable-income" type="text" inputMode="decimal" autoComplete="off" value={input.taxable}
+            <input id={taxableId} type="text" inputMode="decimal" autoComplete="off" value={input.taxable}
                 onChange={event => onChange({ ...input, taxable: formatTaxInput(event.target.value) })}
                 placeholder="0.00" className={field} aria-describedby="nj-taxable-help" />
             <p id="nj-taxable-help" className="mt-1 text-sm text-gray-600">Use NJ taxable income after state deductions and exemptions. This can differ from federal taxable income.</p>

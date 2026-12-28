@@ -1,5 +1,6 @@
 import { formatTaxMoney, parseTaxMoney } from './taxMoney';
-import type { TaxWorksheet } from './taxWorksheet';
+import { worksheetNjInputs, type TaxWorksheet } from './taxWorksheet';
+import { njLabels, njResidentCheck } from './njResident';
 
 type InputGroup = {
     title: string;
@@ -26,7 +27,12 @@ export function worksheetReviewInputs(draft: Readonly<TaxWorksheet>): InputGroup
         ['Federal income tax withheld', enteredAmount(draft.federalWithholding)],
         ['Federal estimated payments', enteredAmount(draft.estimatedPayments)],
     );
-    if (draft.nj) paymentRows.push(['New Jersey taxable income', enteredAmount(draft.njIncome)]);
+    if (draft.nj) {
+        const check = njResidentCheck(draft.year, worksheetNjInputs(draft));
+        paymentRows.push(['NJ filing status', draft.njStatus ? njLabels[draft.njStatus] : 'Rate schedule only, use federal status']);
+        if (check) paymentRows.push(['NJ gross income (line 29)', enteredAmount(draft.njGross)]);
+        if (!check?.skipTax) paymentRows.push(['New Jersey taxable income', enteredAmount(draft.njIncome)]);
+    }
 
     const incomeRows: InputGroup['rows'] = [
             ['Federal taxable wages', enteredAmount(draft.wages)],

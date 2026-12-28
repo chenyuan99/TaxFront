@@ -141,3 +141,29 @@ describe('preferential income composition', () => {
         expect(() => validateWorksheetStep({ ...draft, qualifiedDividends: '-1' }, 1)).toThrow();
     });
 });
+
+describe('worksheet NJ resident estimates', () => {
+    const draft = { ...newWorksheet(), year: 2025, wages: '50000', deductionMode: 'entered' as const,
+        enteredDeduction: '0', comparePayments: true, federalWithholding: '6000', nj: true,
+        njStatus: 'married_filing_jointly' as const, njGross: '60000', njIncome: '50000' };
+
+    it('applies the NJ status independently and keeps NJ out of federal payments', () => {
+        // IRS 2025 single rate schedule at $50,000 and NJ-1040 page 63 Tables A and B.
+        const joint = estimateWorksheet(core, draft);
+        const single = estimateWorksheet(core, { ...draft, njStatus: 'single' });
+        expect(joint).toMatchObject({ federal: 591400n, nj: 80500n, payments: { difference: 8600n } });
+        expect(single).toMatchObject({ federal: joint.federal, nj: 127000n, payments: joint.payments });
+        expect(worksheetSummary(joint).total).toBe(671900n);
+        expect(worksheetSummary(single).total).toBe(718400n);
+        expect(() => estimateWorksheet(core, { ...draft, year: 2027 })).toThrow(/Unsupported NJ/);
+    });
+
+    it.each([2024, 2025])('requires independent line 42 only above the %i threshold', year => {
+        const atLimit = { ...draft, year, njGross: '20000', njIncome: '' };
+        expect(estimateWorksheet(core, atLimit).nj).toBe(0n);
+        const above = { ...atLimit, njGross: '20000.01' };
+        expect(() => validateWorksheetStep(above, 3)).toThrow(/line 42/);
+        expect(() => estimateWorksheet(core, { ...above, njIncome: '20000.02' })).toThrow(/cannot exceed/);
+        expect(estimateWorksheet(core, { ...above, njIncome: '5000' }).nj).toBe(7000n);
+    });
+});

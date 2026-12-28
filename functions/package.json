@@ -2,7 +2,7 @@
   "name": "taxfront-functions",
   "scripts": {
     "sync:privacy": "node -e \"require('fs').copyFileSync('../frontend/src/privacy/policy.ts', 'src/privateQuestionPolicy.ts')\"",
-    "sync:schemas": "npm run sync:privacy && node -e \"require('node:fs').copyFileSync('../frontend/src/services/worksheetFile.ts', 'src/worksheet/worksheetFile.ts')\"",
+    "sync:schemas": "npm run sync:privacy && node -e \"for (const file of ['worksheetFile.ts', 'njThreshold.ts']) require('node:fs').copyFileSync('../frontend/src/services/' + file, 'src/worksheet/' + file)\"",
     "prebuild": "npm run sync:schemas",
     "pretest": "npm run sync:schemas",
     "pretest:watch": "npm run sync:schemas",

@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { beforeAll, describe, expect, it } from 'vitest';
 import init, { WasmDocumentBuilder, WasmPdfDocument } from 'pdf-oxide-wasm/web';
 import { buildWorksheetPdf } from './taxPdf';
+import { worksheetReviewInputs } from './worksheetReviewInputs';
 import { worksheetTextReport } from './worksheetReport';
 import { loadTaxCore } from '@taxfront/core/node';
 import { estimateWorksheet, newWorksheet, worksheetSummary } from './taxWorksheet';
@@ -40,6 +41,28 @@ describe('browser PDF Oxide WASM', () => {
             expect(content.includes('Federal payment comparison')).toBe(nj);
             if (nj) expect(content).toContain('$113.00');
             expect(content).toContain('No forms have been generated or filed.');
+        } finally {
+            doc.free();
+        }
+    });
+
+    it.each([false, true])('explains a skipped NJ line 42 and respects input opt-in (%s)', async include => {
+        const core = await loadTaxCore();
+        const draft = { ...newWorksheet(), year: 2025, deductionMode: 'entered' as const, enteredDeduction: '0',
+            nj: true, njStatus: 'married_filing_jointly' as const, njGross: '19,999.99' };
+        const data = { year: draft.year, statusLabel: 'Single', summary: worksheetSummary(estimateWorksheet(core, draft)),
+            inputs: include ? worksheetReviewInputs(draft) : undefined };
+        const doc = new WasmPdfDocument(buildWorksheetPdf(WasmDocumentBuilder, data));
+        try {
+            const pages = Array.from({ length: doc.pageCount() }, (_, i) => doc.extractText(i, undefined));
+            for (const report of [worksheetTextReport(data), pages.join(' ').replace(/\s+/g, ' ')]) {
+                expect(report).toContain('NJ ordinary income tax: $0.00');
+                expect(report).toContain('at or below the threshold');
+                expect(report).toContain('may still need to file');
+                expect(report.includes('NJ gross income (line 29): $19,999.99')).toBe(include);
+                expect(report.includes('Married / civil union, filing jointly')).toBe(include);
+                expect(report).not.toContain('New Jersey taxable income');
+            }
         } finally {
             doc.free();
         }

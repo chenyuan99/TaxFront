@@ -262,3 +262,20 @@ test('NY IT-201 line 39 follows the state table and enforces both thresholds', a
         assert.ok((await run(args)).isError);
     }
 });
+
+test('offline review and export preserve a v3 resident threshold draft', async t => {
+    const { input, out, cli } = fixture(t);
+    const client = await connect(t);
+    const draft = (await client.callTool({ name: 'create_worksheet', arguments: {
+        year: 2025, filingStatus: 'single', nj: true, deductionMode: 'entered', enteredDeduction: '0',
+    } })).structuredContent;
+    draft.version = 3;
+    draft.inputs.njStatus = 'married_filing_jointly';
+    draft.inputs.njGross = '20,000';
+    writeFileSync(input, JSON.stringify(draft));
+    const result = cli('review', input, '--confirm-blanks-zero');
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).estimate.nj, '0');
+    assert.equal(JSON.parse(cli('export', input, out).stdout).version, 3);
+    assert.deepEqual(JSON.parse(readFileSync(out)), draft);
+});

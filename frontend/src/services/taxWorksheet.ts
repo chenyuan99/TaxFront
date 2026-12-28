@@ -1,4 +1,5 @@
 import type { TaxCore } from './taxCore';
+import { estimateNjIncomeTax, validateNjIncome, type NjEstimate, type NjInputs } from './njResident';
 import { parseTaxMoney } from './taxMoney';
 import { estimatePreferentialIncomeTax } from './preferentialIncome';
 
@@ -19,6 +20,18 @@ function validateIncome(draft: TaxWorksheet): void {
     amount(draft.coveredWages);
 }
 
+export function worksheetNjInputs(draft: Readonly<TaxWorksheet>): NjInputs {
+    return { residentStatus: draft.njStatus, gross: draft.njGross, taxable: draft.njIncome };
+}
+
+function describeNjEstimate(estimate: NjEstimate) {
+    if (!estimate.check) return 'NJ rate schedule only. The gross income threshold was not applied.';
+    if (estimate.check.skipTax) {
+        return 'NJ gross income is at or below the threshold. You may still need to file for withholding, payments or credits.';
+    }
+    return 'NJ gross income exceeds the threshold. The estimate uses the NJ filing status and line 42.';
+}
+
 export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
     if (step === 1) {
         validateIncome(draft);
@@ -32,7 +45,7 @@ export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
             throw new RangeError('Choose how to enter your federal deduction.');
         }
     } else if (step === 3) {
-        if (draft.nj) parseTaxMoney(draft.njIncome);
+        if (draft.nj) validateNjIncome(draft.year, worksheetNjInputs(draft));
         if (draft.comparePayments) {
             amount(draft.federalWithholding);
             amount(draft.estimatedPayments);
@@ -80,7 +93,7 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
     ) : null;
     const federal = preferential?.taxCents ?? estimate.ordinaryIncomeTaxCents;
     const includedFederalTax = federal + estimate.selfEmployment.taxCents;
-    const nj = draft.nj ? core.stateIncomeTaxCents(draft.year, 'NJ', draft.filingStatus, parseTaxMoney(draft.njIncome)) : null;
+    const state = draft.nj ? estimateNjIncomeTax(core, draft.year, draft.filingStatus, worksheetNjInputs(draft)) : null;
     let payments: WorksheetPaymentComparison | null = null;
     if (draft.comparePayments) {
         const total = amount(draft.federalWithholding) + amount(draft.estimatedPayments);
@@ -96,7 +109,8 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
         taxableIncome,
         federal,
         se: estimate.selfEmployment,
-        nj,
+        nj: state?.tax ?? null,
+        ...(state && { njScope: describeNjEstimate(state) }),
         payments,
     };
 }
@@ -117,7 +131,7 @@ export function paymentRows(payments: WorksheetPaymentComparison): [string, bigi
     ];
 }
 
-export const worksheetLimitations = 'This is not total return liability. Preferential rates cover only confirmed qualified dividends and eligible 0%/15%/20% net capital gain; Schedule D special categories, credits, additional taxes, tax tables and filing-specific rounding are excluded. NJ thresholds, credits and allocations are not modeled. No forms have been generated or filed.';
+export const worksheetLimitations = 'This is not total return liability. Preferential rates cover only confirmed qualified dividends and eligible 0%/15%/20% net capital gain; Schedule D special categories, credits, additional taxes, tax tables and filing-specific rounding are excluded. NJ credits and allocations are excluded. No forms have been generated or filed.';
 
 export const federalTaxLabels = {
     ordinary: 'Ordinary federal income tax',
@@ -149,5 +163,10 @@ export function worksheetSummary(result: ReturnType<typeof estimateWorksheet>) {
     }
     rows.push(['Ordinary self-employment tax', result.se.taxCents]);
     if (result.nj !== null) rows.push(['NJ ordinary income tax', result.nj]);
-    return { rows, total: result.federal + result.se.taxCents + (result.nj ?? 0n), payments: result.payments };
+    return {
+        rows,
+        ...(result.njScope && { njScope: result.njScope }),
+        total: result.federal + result.se.taxCents + (result.nj ?? 0n),
+        payments: result.payments,
+    };
 }

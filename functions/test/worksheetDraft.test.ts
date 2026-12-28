@@ -53,3 +53,14 @@ it("rejects invalid payloads without replacing an existing draft", async () => {
   ]) await expect(call(data)).rejects.toMatchObject({ code: "invalid-argument" });
   expect([...store.values()]).toEqual([draft]);
 });
+
+it("retains a v3 NJ selection and refuses a hidden line 42 before overwriting", async () => {
+  const resident = encodeWorksheetFile({
+    ...newWorksheet(), year: 2025, nj: true, njStatus: "married_filing_jointly", njGross: "20,000",
+  });
+  await call({ ...save, draft: resident });
+  const invalid = JSON.parse(resident);
+  invalid.inputs.njIncome = "5000";
+  await expect(call({ ...save, draft: JSON.stringify(invalid) })).rejects.toMatchObject({ code: "invalid-argument" });
+  expect(await call(open)).toEqual({ draft: resident });
+});

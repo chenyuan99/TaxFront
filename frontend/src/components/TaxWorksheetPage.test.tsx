@@ -275,3 +275,67 @@ it('restores an explicit local worksheet, rejects invalid files and requires fre
         cleanup();
     }
 }, 15_000);
+
+it('checks NJ line 29 on /start, compares the threshold crossing and clears dependent inputs', async () => {
+    const { container, fetchAsset, waitForRender, cleanup } = await mountWasmRoute('/start');
+    const field = (id: string) => container.querySelector<HTMLInputElement | HTMLSelectElement>('#' + id);
+    const change = (id: string, value: string) => act(() => {
+        const control = field(id)!;
+        control.value = value;
+        Simulate.change(control);
+    });
+    const click = (selector: string) => act(() => container.querySelector<HTMLElement>(selector)!.click());
+    const submit = () => click('main form button[type="submit"]');
+    const total = () => container.querySelector('[data-testid=worksheet-total]')?.textContent;
+    try {
+        await waitForRender(() => expect(container.querySelector('main output')?.textContent).toContain('Active'));
+        const initialFetches = fetchAsset.mock.calls.length;
+        click('main button.public-primary');
+        change('worksheet-year', '2025');
+        click('main form input[type=checkbox]');
+        submit();
+        change('wages', '50000');
+        submit();
+        click('main form input[type=radio]');
+        click('main form input[type=checkbox]');
+        submit();
+        change('nj-resident-status', 'married_filing_jointly');
+        submit();
+        expect(container.querySelector('[role=alert]')?.textContent).toContain('line 29');
+        change('nj-gross-income', '20000');
+        expect(field('njIncome')).toBeNull();
+        submit();
+        expect(container.textContent).toContain('may still need to file');
+        expect(container.querySelector('details')?.textContent).not.toContain('New Jersey taxable income');
+        const baseline = total();
+        click('[aria-label="Scenario comparison"] button');
+        click('[aria-label="Edit Payments & New Jersey"]');
+        change('nj-gross-income', '20000.01');
+        submit();
+        expect(container.querySelector('[role=alert]')?.textContent).toContain('line 42');
+        change('njIncome', '5000');
+        submit();
+        expect(total()).not.toBe(baseline);
+        const comparison = container.querySelector('[aria-label="Scenario comparison"]')?.textContent;
+        expect(comparison).toContain('+$70.00');
+        expect(comparison).toContain('NJ gross income (line 29)');
+        expect(comparison).toContain('New Jersey taxable income');
+        click('[aria-label="Edit Payments & New Jersey"]');
+        change('nj-gross-income', '18000');
+        change('nj-gross-income', '21000');
+        expect(field('njIncome')?.value).toBe('');
+        change('njIncome', '1000');
+        click('[aria-label="Edit Tax basics"]');
+        change('worksheet-year', '2026');
+        submit();
+        submit();
+        click('main form input[type=checkbox]');
+        submit();
+        expect(field('nj-resident-status')).toBeNull();
+        expect(field('njIncome')?.value).toBe('');
+        expect(total()).toBeUndefined();
+        expect(fetchAsset).toHaveBeenCalledTimes(initialFetches);
+    } finally {
+        cleanup();
+    }
+}, 20_000);

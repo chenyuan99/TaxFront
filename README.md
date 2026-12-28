@@ -111,7 +111,9 @@ Key routes and views include login, registration, dashboard, accountant dashboar
 
 ### Checking the New Jersey resident threshold
 
-In [Calculator](https://taxfront.io/calculator), choose 2024 or 2025 and New Jersey.
+In [Calculator](https://taxfront.io/calculator) or the [guided worksheet](https://taxfront.io/start),
+choose 2024 or 2025 and New Jersey. In the worksheet, select the state under
+Tax basics and enter the state amounts under Payments & New Jersey.
 For a full year of NJ residency, choose your NJ filing status and enter NJ-1040
 line 29 gross income. Use 0 if none. Single and separate filers use a $10,000
 threshold. Joint filers, heads of household and qualifying surviving spouses
@@ -126,9 +128,16 @@ and amounts. Changing only the NJ status keeps the federal inputs.
 See the [2024 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2024/1040i.pdf#page=22)
 and [2025 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf#page=22).
 
-The default rate-only option, the 2026 and 2027 calculators and the guided
-worksheet use the federal filing status and omit this threshold. The check
+Rate-only estimates use the federal filing status and skip the threshold.
+This is the only option for 2026 and 2027. NJ tax contributes to the combined
+estimate. The payment comparison covers federal tax alone. The worksheet
 does not determine filing obligations, residency, credits or refunds.
+
+Choosing an NJ resident status saves that status and line 29 in a version 3
+input draft. Use an updated reader to reopen it. Other drafts still save as
+version 2. Versions 1 and 2 reopen in rate-only mode for NJ. Review the
+state status and amounts after reopening. Draft PDF and text reports describe
+the calculation method and include entered state amounts only on request.
 
 ### Shared Rust/WASM Tax Core (`crates/tax-core/`)
 

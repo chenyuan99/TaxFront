@@ -6,3 +6,4 @@ node_modules/
 .env.*
 
 src/worksheet/worksheetFile.ts
+src/worksheet/njThreshold.ts
