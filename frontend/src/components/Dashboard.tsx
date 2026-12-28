@@ -60,24 +60,21 @@ export function Dashboard() {
     };
 
     // Data Fetching
-    const fetchData = async () => {
-        try {
-            const user = auth.currentUser;
-            const [docsResponse, summaryResponse, profileSnap] = await Promise.all([
-                api.getTaxDocuments(),
-                api.getTaxSummary(),
-                user ? getDoc(doc(db, 'userProfiles', user.uid)) : Promise.resolve(null),
-            ]);
+    const fetchData = () => {
+        const user = auth.currentUser;
+        return Promise.all([
+            api.getTaxDocuments(),
+            api.getTaxSummary(),
+            user ? getDoc(doc(db, 'userProfiles', user.uid)) : Promise.resolve(null),
+        ]).then(([docsResponse, summaryResponse, profileSnap]) => {
             setDocuments(docsResponse.documents);
             setSummary(summaryResponse);
             const profile = profileSnap?.exists() ? profileSnap.data() : undefined;
             setAnalysisYear(previous => previous ?? analysisYears.find(year => year === profile?.residencyTaxYear));
             setProfileFilingStatus(profile?.filingStatus);
-        } catch (error) {
+        }).catch(error => {
             console.error('Error fetching data:', error);
-        } finally {
-            setLoading(false);
-        }
+        }).finally(() => setLoading(false));
     };
 
     useEffect(() => {

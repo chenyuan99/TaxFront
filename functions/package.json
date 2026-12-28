@@ -44,6 +44,15 @@
     "@opentelemetry/semantic-conventions@1.25.1": "1.45.0",
     "@opentelemetry/sdk-trace-node@1.25.1": {
       "@opentelemetry/propagator-jaeger": "2.12.2"
+    },
+    "@genkit-ai/ai@1.45.0": {
+      "@types/node": "$@types/node"
+    },
+    "@genkit-ai/core@1.45.0": {
+      "express": "5.3.0"
+    },
+    "google-gax@4.6.1": {
+      "retry-request": "8.0.4"
     }
   }
 }

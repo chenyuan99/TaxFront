@@ -1,4 +1,4 @@
-import {useState, useEffect} from 'react';
+import {useState} from 'react';
 import {auth} from '../firebase';
 import { useAuthUser } from '../useAuthUser';
 import {Search, CheckCircle, Users, Clock} from 'lucide-react';
@@ -14,10 +14,26 @@ const clientStatusColors: Record<Client['status'], string> = {
 
 export function AccountantDashboard() {
     const user = useAuthUser();
-    const [clients, setClients] = useState<Client[]>([]);
+    const [clients] = useState<Client[]>(() => [
+        {
+            id: '1',
+            name: 'John Smith',
+            email: 'john@example.com',
+            documentsCount: 5,
+            lastActivity: new Date(),
+            status: 'active'
+        },
+        {
+            id: '2',
+            name: 'Sarah Johnson',
+            email: 'sarah@example.com',
+            documentsCount: 3,
+            lastActivity: new Date(Date.now() - 86400000),
+            status: 'pending'
+        },
+    ]);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
-    const [isLoading, setIsLoading] = useState(true);
 
     const [selectedClient, setSelectedClient] = useState<Client | null>(null);
     const stats = {
@@ -26,45 +42,12 @@ export function AccountantDashboard() {
         documents: clients.reduce((sum, client) => sum + client.documentsCount, 0)
     };
 
-    useEffect(() => {
-        // Simulated data fetch
-        const mockClients: Client[] = [
-            {
-                id: '1',
-                name: 'John Smith',
-                email: 'john@example.com',
-                documentsCount: 5,
-                lastActivity: new Date(),
-                status: 'active'
-            },
-            {
-                id: '2',
-                name: 'Sarah Johnson',
-                email: 'sarah@example.com',
-                documentsCount: 3,
-                lastActivity: new Date(Date.now() - 86400000),
-                status: 'pending'
-            },
-            // Add more mock clients as needed
-        ];
-        setClients(mockClients);
-        setIsLoading(false);
-    }, []);
-
     const filteredClients = clients.filter(client => {
         const matchesSearch = client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             client.email.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesFilter = filterStatus === 'all' || client.status === filterStatus;
         return matchesSearch && matchesFilter;
     });
-
-    if (isLoading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-dark"></div>
-            </div>
-        );
-    }
 
     return (
         <div className="min-h-screen bg-gray-50">

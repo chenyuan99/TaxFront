@@ -101,7 +101,6 @@ function ReviewSession({ clear }: Readonly<{ clear: () => void }>) {
     useEffect(() => {
         if (preview) return;
         let active = true;
-        setSupport('checking');
         const timer = window.setTimeout(() => {
             if (active) setSupport('timeout');
         }, 15000);
@@ -120,6 +119,16 @@ function ReviewSession({ clear }: Readonly<{ clear: () => void }>) {
         session.current?.destroy();
         session.current = null;
     }, []);
+
+    function changeFile(next: File | null) {
+        if (hasFile !== !!next) setSupport('checking');
+        setFile(next);
+    }
+
+    function retryAvailability() {
+        setSupport('checking');
+        setAttempt(v => v + 1);
+    }
 
     async function analyze() {
         if (controller.current) return;
@@ -159,6 +168,7 @@ function ReviewSession({ clear }: Readonly<{ clear: () => void }>) {
         controller.current = null;
         session.current?.destroy();
         session.current = null;
+        setSupport('checking');
         setPreview(null);
         setEvidence(null);
         setError('');
@@ -203,9 +213,9 @@ function ReviewSession({ clear }: Readonly<{ clear: () => void }>) {
                     <Laptop className="shrink-0" size={20} />
                     {deviceMessage(support, hasFile)}
                     {(support === 'timeout' || support === 'unavailable') &&
-                        <button className="ml-auto shrink-0 font-semibold underline" onClick={() => setAttempt(v => v + 1)}>Retry</button>}
+                        <button className="ml-auto shrink-0 font-semibold underline" onClick={retryAvailability}>Retry</button>}
                 </div>
-                <ReviewFields {...{ review, setReview, question, setQuestion, file, setFile }} />
+                <ReviewFields {...{ review, setReview, question, setQuestion, file, setFile: changeFile }} />
                 <button className={primary} onClick={analyze}
                     disabled={(!file && !question.trim()) || !(needsDownload || support === 'available')}>
                     {needsDownload ? 'Download Nano and prepare preview' : 'Prepare preview on device'}
