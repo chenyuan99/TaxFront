@@ -45,7 +45,7 @@ function DeductionEditor(props: Props) {
                 })} />
         </label>)}
         {props.status === 'married_filing_separately' && /[1-9]/.test(inputs.property) && <label className="block font-medium">
-            Did you and your spouse or civil union partner maintain the same main home? (Required for a positive line 41)
+            <span>Did you and your spouse or civil union partner maintain the same main home?</span>
             <select id="nj-same-home" className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2"
                 value={inputs.sameHome} onChange={event => setInputs({ ...inputs, sameHome: event.target.value as NjDeductions['sameHome'] })}>
                 <option value="">Select an answer</option>

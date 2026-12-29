@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { Simulate } from 'react-dom/test-utils';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { mountWasmRoute } from '../test/mountWasmRoute';
 
 async function openCalculator() {
@@ -181,6 +181,9 @@ it('previews NJ deductions locally and replaces line 42 only on explicit applica
         change('nj-other', '2000');
         expect(field('nj-apply')?.disabled).toBe(true);
         change('nj-property', '7000');
+        const preventDefault = vi.fn();
+        act(() => Simulate.keyDown(field('nj-property')!, { key: 'Enter', preventDefault }));
+        expect(preventDefault).toHaveBeenCalledOnce();
         expect(container.textContent).toContain('Exemptions and deductions $3,000.00');
         expect(container.textContent).toContain('Before property deduction $57,000.00');
         expect(container.textContent).toContain('Estimated taxable income $50,000.00');

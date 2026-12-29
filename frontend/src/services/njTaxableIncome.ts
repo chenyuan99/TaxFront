@@ -12,7 +12,7 @@ export interface NjDeductions {
 function amount(value: string, line: string) {
     try {
         if (value.includes(',') && !/^\d{1,3}(,\d{3})+(\.\d{0,2})?$/.test(value)) {
-            throw new RangeError();
+            throw new RangeError('Invalid dollar grouping.');
         }
         return parseTaxMoney(value);
     } catch {
