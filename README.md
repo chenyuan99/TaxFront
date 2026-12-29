@@ -109,7 +109,7 @@ tax amounts in browser memory.
 
 Key routes and views include login, registration, dashboard, accountant dashboard, tax calculator, tax forms, jobs, profile, storage test, and static legal/info pages.
 
-### Checking the New Jersey resident threshold
+### Estimating New Jersey resident income
 
 In [Calculator](https://taxfront.io/calculator) or the [guided worksheet](https://taxfront.io/start),
 choose 2024 or 2025 and New Jersey. In the worksheet, select the state under
@@ -120,7 +120,22 @@ threshold. Joint filers, heads of household and qualifying surviving spouses
 use $20,000. At or below the threshold, ordinary NJ tax is zero. You may still
 need to file to recover withholding, estimated payments or credits.
 
-Above the threshold, enter line 42 taxable income separately. For example, a
+Above the threshold, enter line 42 directly or select **Estimate line 42 from deductions**.
+Use the exemption amount from line 13 on line 30, the total of eligible lines
+31–37c and the elected property tax deduction from line 41. Enter 0 for any
+unused amount. If you chose the property tax credit, enter 0 on line 41.
+Use Worksheet H or Schedule NJ-COJ to determine your election. The helper
+checks the $15,000 ceiling ($7,500 for separate filers who maintained the
+same main home). You determine eligibility.
+
+For example, $60,000 gross less $1,000 in exemptions and $2,000 of other
+deductions leaves $57,000 on line 39. A $7,000 property deduction leaves
+$50,000 on line 42. The preview floors the final estimate at zero.
+**Apply to line 42** copies only the editable result. Closing clears the
+breakdown. Worksheet files omit the breakdown and same-home answer.
+
+The rate schedule gives an estimate. For line 42 below $100,000 the NJ-1040
+instructions use a tax table, so the amount on line 43 can differ. A
 single filer with $10,000.01 on line 29 and $5,000 on line 42 gets a $70
 ordinary NJ estimate before credits. Re-enter line 42 after editing line 29.
 Changing the tax year, federal filing status or state clears the NJ status

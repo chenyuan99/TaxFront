@@ -313,7 +313,13 @@ it('checks NJ line 29 on /start, compares the threshold crossing and clears depe
         change('nj-gross-income', '20000.01');
         submit();
         expect(container.querySelector('[role=alert]')?.textContent).toContain('line 42');
-        change('njIncome', '5000');
+        click('#nj-helper');
+        change('nj-exemptions', '2000');
+        change('nj-other', '3000.01');
+        change('nj-property', '10000');
+        expect(field('njIncome')?.value).toBe('');
+        click('#nj-apply');
+        expect(field('njIncome')?.value).toBe('5,000.00');
         submit();
         expect(total()).not.toBe(baseline);
         const comparison = container.querySelector('[aria-label="Scenario comparison"]')?.textContent;

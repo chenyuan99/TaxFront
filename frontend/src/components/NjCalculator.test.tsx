@@ -160,3 +160,73 @@ it('describes the selected year and forgets a completed 2024 estimate when leavi
         cleanup();
     }
 }, 20_000);
+
+it('previews NJ deductions locally and replaces line 42 only on explicit application', async () => {
+    const { container, click, change, field, total, cleanup, fetchAsset } = await openCalculator();
+    const press = (id: string) => act(() => field(id)!.click());
+    const initialFetches = fetchAsset.mock.calls.length;
+    try {
+        expect(field('nj-helper')).toBeNull();
+        change('taxable-income', '0');
+        change('nj-resident-status', 'single');
+        change('nj-gross-income', '10000');
+        expect(field('nj-helper')).toBeNull();
+        change('nj-gross-income', '60000');
+        change('state-taxable-income', '5000');
+        click('submit');
+        expect(total()).toBe('$70.00');
+        press('nj-helper');
+        expect(field('nj-same-home')).toBeNull();
+        change('nj-exemptions', '1000');
+        change('nj-other', '2000');
+        expect(field('nj-apply')?.disabled).toBe(true);
+        change('nj-property', '7000');
+        expect(container.textContent).toContain('Exemptions and deductions $3,000.00');
+        expect(container.textContent).toContain('Before property deduction $57,000.00');
+        expect(container.textContent).toContain('Estimated taxable income $50,000.00');
+        expect(field('state-taxable-income')?.value).toBe('5,000');
+        expect(total()).toBe('$70.00');
+        press('nj-apply');
+        expect(total()).toBeUndefined();
+        expect(field('nj-property')).toBeNull();
+        expect(field('state-taxable-income')?.value).toBe('50,000.00');
+        click('submit');
+        expect(total()).toBe('$1,270.00');
+        change('state-taxable-income', '1000');
+        click('submit');
+        expect(total()).toBe('$14.00');
+        expect(fetchAsset).toHaveBeenCalledTimes(initialFetches);
+    } finally {
+        cleanup();
+    }
+}, 20_000);
+
+it('blocks excessive separate deductions and discards scratch values on close or gross edits', async () => {
+    const { container, change, field, cleanup } = await openCalculator();
+    const toggle = () => act(() => field('nj-helper')!.click());
+    try {
+        change('tax-year', '2024');
+        change('nj-resident-status', 'married_filing_separately');
+        change('nj-gross-income', '60000');
+        toggle();
+        change('nj-exemptions', '1000');
+        change('nj-other', '0');
+        change('nj-property', '8000');
+        expect(field('nj-apply')?.disabled).toBe(true);
+        change('nj-same-home', 'yes');
+        expect(container.textContent).toContain('cannot exceed $7,500.00');
+        expect(field('nj-apply')?.disabled).toBe(true);
+        change('nj-same-home', 'no');
+        expect(field('nj-apply')?.disabled).toBe(false);
+        toggle();
+        toggle();
+        expect(field('nj-property')?.value).toBe('');
+        change('nj-other', '450');
+        change('nj-gross-income', '50000');
+        expect(field('nj-other')).toBeNull();
+        toggle();
+        expect(field('nj-other')?.value).toBe('');
+    } finally {
+        cleanup();
+    }
+}, 20_000);

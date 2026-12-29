@@ -1,5 +1,6 @@
-import { supportsNjThreshold } from '../services/njThreshold';
 import { Percent } from 'lucide-react';
+import { NjTaxableIncomeAssistant } from './NjTaxableIncomeAssistant';
+import { supportsNjThreshold } from '../services/njThreshold';
 import { emptyNjInputs, njLabels, njResidentCheck, type NjEstimate, type NjInputs } from '../services/njResident';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
 
@@ -44,6 +45,9 @@ export function NjCalculatorInputs({ year, input, onChange, taxableId = 'state-t
                 onChange={event => onChange({ ...input, taxable: formatTaxInput(event.target.value) })}
                 placeholder="0.00" className={field} aria-describedby="nj-taxable-help" />
             <p id="nj-taxable-help" className="mt-1 text-sm text-gray-600">Use NJ taxable income after state deductions and exemptions. This can differ from federal taxable income.</p>
+            {check && check.gross !== null && input.residentStatus && <NjTaxableIncomeAssistant
+                key={`${year}-${input.residentStatus}-${input.gross}`} year={year} status={input.residentStatus} gross={check.gross}
+                onApply={value => onChange({ ...input, taxable: formatTaxMoney(value).slice(1) })} />}
         </div>}
     </fieldset>;
 }

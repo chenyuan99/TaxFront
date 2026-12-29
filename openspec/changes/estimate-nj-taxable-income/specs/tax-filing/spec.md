@@ -1,0 +1,13 @@
+## ADDED Requirements
+
+### Requirement: Use an NJ line 42 estimate in the guided worksheet
+The worksheet SHALL offer the same optional full-year resident line 42 preview above the 2024 and 2025 thresholds and transfer only the confirmed amount into its existing NJ taxable income field.
+
+#### Scenario: Compare income after deductions
+- **WHEN** a joint resident with $20,000.01 gross applies $2,000 of exemptions, $3,000.01 of other deductions and a $10,000 elected property deduction
+- **THEN** the worksheet uses $5,000 in its state estimate and comparison
+- **AND** the saved draft contains the existing taxable income field without the breakdown or same-home answer
+
+#### Scenario: Skip the helper
+- **WHEN** the resident threshold is met or income is lower, or the worksheet uses rate-only mode
+- **THEN** no deduction editor is offered
