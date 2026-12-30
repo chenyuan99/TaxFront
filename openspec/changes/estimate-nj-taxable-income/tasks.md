@@ -11,3 +11,8 @@
 - [x] 3.1 Exercise synthetic boundaries, both routes and the shared WASM calculation.
 - [x] 3.2 Run strict OpenSpec, frontend tests, typecheck, lint and production build.
 - [x] 3.3 Check local draft contents after a browser transfer.
+
+## 4. Validate NJ income before formatting
+- [x] 4.1 Reproduce malformed gross and taxable income on both routes with synthetic entries.
+- [x] 4.2 Apply the deduction preview's grouping rules to NJ income and preserve edits on focus changes.
+- [x] 4.3 Check the supported dollar formats, saved drafts, thresholds and real WASM results, then rerun strict validation.

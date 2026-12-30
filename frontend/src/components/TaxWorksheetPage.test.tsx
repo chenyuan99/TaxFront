@@ -327,6 +327,17 @@ it('checks NJ line 29 on /start, compares the threshold crossing and clears depe
         expect(comparison).toContain('NJ gross income (line 29)');
         expect(comparison).toContain('New Jersey taxable income');
         click('[aria-label="Edit Payments & New Jersey"]');
+        change('nj-gross-income', '20,000,01');
+        expect(field('nj-helper')).toBeNull();
+        expect(field('nj-gross-income')?.value).toBe('20,000,01');
+        submit();
+        expect(container.querySelector('[role=alert]')?.textContent).toContain('line 29');
+        change('nj-gross-income', '21,000');
+        expect(field('njIncome')?.value).toBe('');
+        change('njIncome', '1,00');
+        submit();
+        expect(container.querySelector('[role=alert]')?.textContent).toContain('line 42');
+        expect(field('njIncome')?.value).toBe('1,00');
         change('nj-gross-income', '18000');
         change('nj-gross-income', '21000');
         expect(field('njIncome')?.value).toBe('');

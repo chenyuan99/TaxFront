@@ -37,7 +37,7 @@ describe.each([2024, 2025])('NJ-1040 %i line 29', year => {
 it('rejects incomplete, inconsistent and unsupported resident requests', () => {
     const estimate = (gross: string, taxable: string, year = 2025) =>
         estimateNjIncomeTax(core, year, 'single', { residentStatus: 'single', gross, taxable });
-    for (const invalid of ['', '-1', '1.234', 'NaN', '12abc', '90071992547409.92']) {
+    for (const invalid of ['', '-1', '1.234', '10,000,00', '1,00', ',500', '1,000.0,1', 'NaN', '12abc', '90071992547409.92']) {
         expect(() => estimate(invalid, '0')).toThrow(/line 29/);
         expect(() => estimate('10000.01', invalid)).toThrow();
     }

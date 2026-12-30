@@ -11,3 +11,8 @@ The worksheet SHALL offer the same optional full-year resident line 42 preview a
 #### Scenario: Skip the helper
 - **WHEN** the resident threshold is met or income is lower, or the worksheet uses rate-only mode
 - **THEN** no deduction editor is offered
+
+#### Scenario: Validate NJ amounts before review
+- **WHEN** the user enters malformed comma grouping in NJ gross or taxable income
+- **THEN** the worksheet retains the entry for correction and prevents review
+- **AND** an invalid gross amount cannot enable the deduction preview or reuse an applied amount

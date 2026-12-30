@@ -233,3 +233,46 @@ it('blocks excessive separate deductions and discards scratch values on close or
         cleanup();
     }
 }, 20_000);
+
+it('preserves misplaced commas for correction before using NJ income', async () => {
+    const { container, click, change, field, summary, total, cleanup } = await openCalculator();
+    const alert = () => container.querySelector('[role=alert]')?.textContent;
+    try {
+        change('state-taxable-income', '5,00');
+        click('submit');
+        expect(total()).toBeUndefined();
+        expect(alert()).toContain('NJ taxable income');
+
+        change('nj-resident-status', 'single');
+        change('nj-gross-income', '10,000,00');
+        expect(field('nj-gross-income')?.value).toBe('10,000,00');
+        expect(field('nj-helper')).toBeNull();
+        click('submit');
+        expect(alert()).toContain('line 29');
+        change('nj-gross-income', '10,000.00');
+        click('submit');
+        expect(summary()).toContain('$0.00');
+
+        const gross = field('nj-gross-income')!;
+        act(() => gross.focus());
+        change('nj-gross-income', '1000');
+        expect(gross.value).toBe('1000');
+        change('nj-gross-income', gross.value + '0.01');
+        act(() => gross.blur());
+        expect(gross.value).toBe('10,000.01');
+        expect(field('nj-helper')).toBeTruthy();
+        change('state-taxable-income', '5,00');
+        click('submit');
+        expect(alert()).toContain('line 42');
+        expect(field('state-taxable-income')?.value).toBe('5,00');
+        expect(total()).toBeUndefined();
+        change('state-taxable-income', '5,000');
+        click('submit');
+        act(() => gross.focus());
+        act(() => gross.blur());
+        expect(total()).toBe('$1,070.00');
+        expect(field('state-taxable-income')?.value).toBe('5,000');
+    } finally {
+        cleanup();
+    }
+}, 20_000);

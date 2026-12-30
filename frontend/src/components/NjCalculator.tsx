@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Percent } from 'lucide-react';
 import { NjTaxableIncomeAssistant } from './NjTaxableIncomeAssistant';
 import { supportsNjThreshold } from '../services/njThreshold';
@@ -6,6 +7,21 @@ import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
 
 const field = 'w-full bg-white border border-gray-300 rounded-md py-2.5 px-3 focus:ring-dark focus:border-dark';
 const label = 'block text-sm font-medium text-gray-700 mb-2';
+
+function NjIncomeField({ id, help, value, onChange }: Readonly<{
+    id: string;
+    help: string;
+    value: string;
+    onChange: (value: string) => void;
+}>) {
+    const [editing, setEditing] = useState(false);
+    // Keep user-supplied separators for validation. Add display grouping only after editing.
+    const display = editing || value.includes(',') ? value : formatTaxInput(value);
+    return <input id={id} type="text" inputMode="decimal" autoComplete="off" className={field}
+        aria-describedby={help} value={display} placeholder="0.00"
+        onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}
+        onChange={event => onChange(event.target.value)} />;
+}
 
 export function NjCalculatorInputs({ year, input, onChange, taxableId = 'state-taxable-income' }: Readonly<{
     taxableId?: string;
@@ -30,9 +46,8 @@ export function NjCalculatorInputs({ year, input, onChange, taxableId = 'state-t
         </div>}
         {check && <div>
             <label className={label} htmlFor="nj-gross-income">NJ gross income (line 29)</label>
-            <input id="nj-gross-income" type="text" inputMode="decimal" autoComplete="off" className={field}
-                value={input.gross} onChange={event => onChange({ ...input, gross: formatTaxInput(event.target.value), taxable: '' })}
-                aria-describedby="nj-gross-help" />
+            <NjIncomeField id="nj-gross-income" help="nj-gross-help" value={input.gross}
+                onChange={gross => onChange({ ...input, gross, taxable: '' })} />
             <p className="mt-1 text-sm text-gray-600" id="nj-gross-help">
                 Use your NJ income after retirement exclusions. Enter 0 if none. At or below {formatTaxMoney(check.threshold)}, skip line 42.
             </p>
@@ -41,9 +56,8 @@ export function NjCalculatorInputs({ year, input, onChange, taxableId = 'state-t
             <label className={label} htmlFor={taxableId}>
                 Annual New Jersey Taxable Income{check && ' (line 42)'}
             </label>
-            <input id={taxableId} type="text" inputMode="decimal" autoComplete="off" value={input.taxable}
-                onChange={event => onChange({ ...input, taxable: formatTaxInput(event.target.value) })}
-                placeholder="0.00" className={field} aria-describedby="nj-taxable-help" />
+            <NjIncomeField id={taxableId} help="nj-taxable-help" value={input.taxable}
+                onChange={taxable => onChange({ ...input, taxable })} />
             <p id="nj-taxable-help" className="mt-1 text-sm text-gray-600">Use NJ taxable income after state deductions and exemptions. This can differ from federal taxable income.</p>
             {typeof check?.gross === 'bigint' && input.residentStatus && <NjTaxableIncomeAssistant
                 key={`${year}-${input.residentStatus}-${input.gross}`} year={year} status={input.residentStatus} gross={check.gross}

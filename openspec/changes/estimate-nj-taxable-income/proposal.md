@@ -6,6 +6,7 @@ Above the full-year resident threshold both public estimates require a separate 
 
 - Offer an optional preview of NJ-1040 lines 38, 39 and 42 for 2024 and 2025 on /calculator and /start.
 - Accept amounts the user has already determined, check the property deduction limit and require confirmation before copying the result.
+- Validate grouping before using NJ income amounts. A pasted `10,000,00` must stay visible for correction instead of becoming a million dollars.
 - Keep direct entry, the current rate estimate, existing file versions and official PDF restrictions.
 
 ## Capabilities

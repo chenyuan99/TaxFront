@@ -19,3 +19,13 @@ The calculator SHALL offer an optional local line 42 estimate only for full-year
 #### Scenario: Leave the current estimate
 - **WHEN** the editor closes or gross income, filing status or year changes
 - **THEN** the provisional breakdown is discarded
+
+#### Scenario: Correct a misplaced separator before using NJ income
+- **WHEN** someone enters `10,000,00` for line 29
+- **THEN** the field preserves the text, hides the preview and prevents a calculation until corrected
+- **AND** a corrected `10,000.00` qualifies for the threshold and `10000.01` enables the preview
+
+#### Scenario: Keep a manual NJ amount intact while editing
+- **WHEN** someone enters `5,00` in the NJ taxable income field in resident or rate-only mode
+- **THEN** the calculator preserves the text and blocks the estimate until the grouping is corrected
+- **AND** focusing and leaving a valid amount without editing preserves the calculation

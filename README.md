@@ -120,6 +120,11 @@ threshold. Joint filers, heads of household and qualifying surviving spouses
 use $20,000. At or below the threshold, ordinary NJ tax is zero. You may still
 need to file to recover withholding, estimated payments or credits.
 
+For NJ income, use a period for cents and optional thousands separators, as
+in `10000.01` or `10,000.01`. If you paste `10,000,00`, both screens keep
+the entry visible for correction and block the calculation. Plain numbers
+display with grouping when you leave the field.
+
 Above the threshold, enter line 42 directly or select **Estimate line 42 from deductions**.
 Use the exemption amount from line 13 on line 30, the total of eligible lines
 31–37c and the elected property tax deduction from line 41. Enter 0 for any

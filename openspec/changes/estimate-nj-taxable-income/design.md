@@ -9,6 +9,7 @@ Help full-year residents reconcile state amounts without collecting personal det
 ## Decisions
 
 - Share a transient editor under the existing resident threshold check. Key it by year, NJ status and gross input. Closing discards the breakdown. Only an explicit transfer changes the existing editable field and invalidates a prior estimate.
+- Retain the entered text for NJ gross and taxable income until it passes the same grouping check as the deductions. Accept plain digits or a leading group of one to three digits followed by three-digit groups. Use a period for cents. Apply automatic grouping only for display outside the active field, so typing a fifth digit cannot invalidate an automatically inserted separator. Focus changes must preserve the preview and any previously calculated result. Keep the existing draft grammar.
 - Use integer cents. Add line 30 (from 13) and lines 31–37c for line 38. Subtract 38 from 29 for 39, then subtract the elected deduction on 41 for 42. Show the intermediate difference and floor the final estimate at zero for the nonnegative rate engine. This floor is an estimate convention.
 - Reject line 41 over $15,000. For positive amounts on separate returns ask whether the couple maintained the same main home. In that case enforce $7,500. Enter zero for the credit or no deduction.
 - Preserve the pinned @taxfront/core 0.3.0 schedule. Below $100,000 the official line 43 tax table can differ. Keep #102 and all file boundaries unchanged.
