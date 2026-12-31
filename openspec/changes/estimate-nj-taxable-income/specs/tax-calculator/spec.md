@@ -29,3 +29,20 @@ The calculator SHALL offer an optional local line 42 estimate only for full-year
 - **WHEN** someone enters `5,00` in the NJ taxable income field in resident or rate-only mode
 - **THEN** the calculator preserves the text and blocks the estimate until the grouping is corrected
 - **AND** focusing and leaving a valid amount without editing preserves the calculation
+
+#### Scenario: Replace or edit selected income with the keyboard
+- **WHEN** a user tabs back to a selected 5,000 and types 1
+- **THEN** the taxable amount becomes 1 and the estimate uses that value
+- **AND** valid grouped gross and applied amounts preserve selection endpoints and direction as commas disappear on focus
+
+#### Scenario: Identify the income behind a result
+- **WHEN** a single resident calculates with $40,000 entered and $50,000 previewed
+- **THEN** the $717.50 schedule estimate identifies the $40,000 used on line 42 even on a narrow screen
+- **AND** applying the preview and recalculating shows $1,270 based on $50,000
+- **AND** threshold-skipped and rate-only results omit a line 42 attribution
+
+#### Scenario: Locate and correct a preview error
+- **WHEN** a deduction amount or required home choice fails validation
+- **THEN** the affected control exposes its invalid state and references the guidance and error
+- **AND** correcting the entry clears the invalid state and error link while retaining the guidance
+- **AND** only the error or final preview amount is announced live

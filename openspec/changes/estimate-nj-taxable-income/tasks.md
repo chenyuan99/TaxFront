@@ -16,3 +16,9 @@
 - [x] 4.1 Reproduce malformed gross and taxable income on both routes with synthetic entries.
 - [x] 4.2 Apply the deduction preview's grouping rules to NJ income and preserve edits on focus changes.
 - [x] 4.3 Check the supported dollar formats, saved drafts, thresholds and real WASM results, then rerun strict validation.
+
+## 5. Address keyboard, result and error feedback
+- [x] 5.1 Reproduce tab replacement and grouped editing with real browser events and v3 downloads.
+- [x] 5.2 Preserve valid selections across formatting and name the calculated line 42 amount beside the tax.
+- [x] 5.3 Link errors to the affected controls and limit live announcements.
+- [x] 5.4 Verify both routes, strict OpenSpec, frontend checks and the production browser build.

@@ -123,7 +123,9 @@ need to file to recover withholding, estimated payments or credits.
 For NJ income, use a period for cents and optional thousands separators, as
 in `10000.01` or `10,000.01`. If you paste `10,000,00`, both screens keep
 the entry visible for correction and block the calculation. Plain numbers
-display with grouping when you leave the field.
+display with grouping when you leave the field. Focusing a valid grouped
+amount hides the commas and preserves the selected digits. You can tab
+back to replace the value, including one loaded from a worksheet file.
 
 Above the threshold, enter line 42 directly or select **Estimate line 42 from deductions**.
 Use the exemption amount from line 13 on line 30, the total of eligible lines
@@ -138,6 +140,9 @@ deductions leaves $57,000 on line 39. A $7,000 property deduction leaves
 $50,000 on line 42. The preview floors the final estimate at zero.
 **Apply to line 42** copies only the editable result. Closing clears the
 breakdown. Worksheet files omit the breakdown and same-home answer.
+The NJ result shows the line 42 amount used when you calculated. For example,
+if you entered $40,000 and preview $50,000, the result still uses $40,000
+until you apply the preview and recalculate.
 
 The rate schedule gives an estimate. For line 42 below $100,000 the NJ-1040
 instructions use a tax table, so the amount on line 43 can differ. A
@@ -147,6 +152,13 @@ Changing the tax year, federal filing status or state clears the NJ status
 and amounts. Changing only the NJ status keeps the federal inputs.
 See the [2024 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2024/1040i.pdf#page=22)
 and [2025 instructions](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf#page=22).
+
+To check keyboard editing, the narrow-screen summary and v3 file round trips,
+run `npm run build` in `frontend`, then start
+`npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort`.
+In another terminal in `frontend`, with Python Playwright and its Chromium
+browser installed, run `python3 tests/nj_income_browser.py -v`. The tests
+use synthetic amounts and block requests outside the local preview.
 
 Rate-only estimates use the federal filing status and skip the threshold.
 This is the only option for 2026 and 2027. NJ tax contributes to the combined

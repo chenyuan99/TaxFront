@@ -16,3 +16,8 @@ The worksheet SHALL offer the same optional full-year resident line 42 preview a
 - **WHEN** the user enters malformed comma grouping in NJ gross or taxable income
 - **THEN** the worksheet retains the entry for correction and prevents review
 - **AND** an invalid gross amount cannot enable the deduction preview or reuse an applied amount
+
+#### Scenario: Save the intended keyboard edit
+- **WHEN** the user types 1 after tabbing back to a selected 5,000 on line 42
+- **THEN** the saved v3 draft records 1
+- **AND** after applying and reopening a draft with 50,000.00, deleting one whole-dollar digit before the decimal yields a valid 5,000.00 that can be saved and calculated

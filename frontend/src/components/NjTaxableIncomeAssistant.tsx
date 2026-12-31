@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { previewNjIncome, type NjDeductions } from '../services/njTaxableIncome';
+import { NjDeductionError, previewNjIncome, type NjDeductions } from '../services/njTaxableIncome';
 import type { FilingStatus } from '../services/taxCore';
 import { formatTaxMoney } from '../services/taxMoney';
 
@@ -17,26 +17,42 @@ const fields = [
 ] as const;
 
 function preview({ year, status, gross }: Props, inputs: NjDeductions) {
-    if (fields.some(([name]) => !inputs[name])) return {};
     try {
-        return { result: previewNjIncome(year, status, gross, inputs) };
+        // Validate entered amounts immediately. Only explicit entries can produce a preview.
+        const result = previewNjIncome(year, status, gross, {
+            exemptions: inputs.exemptions || '0',
+            other: inputs.other || '0',
+            property: inputs.property || '0',
+            sameHome: inputs.sameHome,
+        });
+        return fields.some(([name]) => !inputs[name]) ? {} : { result };
     } catch (error) {
-        if (error instanceof RangeError) return { message: error.message };
+        if (error instanceof NjDeductionError) return { error };
         throw error;
     }
 }
 
+function guidance(name: keyof NjDeductions, error?: NjDeductionError) {
+    const invalid = error?.field === name;
+    const ids = ['nj-deduction-help'];
+    if (name === 'property' || name === 'sameHome') ids.push('nj-property-help');
+    if (invalid) ids.push('nj-deduction-error');
+    return { 'aria-invalid': invalid || undefined, 'aria-describedby': ids.join(' ') };
+}
+
 function DeductionEditor(props: Props) {
     const [inputs, setInputs] = useState<NjDeductions>({ exemptions: '', other: '', property: '', sameHome: '' });
-    const { result, message } = preview(props, inputs);
+    const { result, error } = preview(props, inputs);
     return <div className="mt-3 space-y-3 rounded-lg bg-gray-50 p-4 text-sm text-gray-700">
-        <p>Use eligible amounts from your <a className="underline" target="_blank" rel="noreferrer"
+        <p id="nj-deduction-help">Use eligible amounts from your <a className="underline" target="_blank" rel="noreferrer"
             href={`https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/${props.year}/1040i.pdf`}>{props.year} NJ-1040 instructions</a>.
             {' '}Enter 0 for any amount that does not apply. This preview checks amounts only.</p>
-        <p>For line 41, use Worksheet H or Schedule NJ-COJ. Exclude rent and tax bills. Enter 0 if you chose the credit.</p>
+        <p id="nj-property-help">For line 41, use Worksheet H or Schedule NJ-COJ. Exclude rent and tax bills. Enter 0 if you chose the credit.
+            Separate filers who maintained the same main home have a $7,500 limit.</p>
         {fields.map(([name, title]) => <label key={name} className="block font-medium">
             {title}
             <input id={'nj-' + name} type="text" inputMode="decimal" autoComplete="off" value={inputs[name]}
+                {...guidance(name, error)}
                 className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2"
                 onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
                 onChange={event => setInputs({
@@ -47,19 +63,19 @@ function DeductionEditor(props: Props) {
         {props.status === 'married_filing_separately' && /[1-9]/.test(inputs.property) && <label className="block font-medium">
             <span>Did you and your spouse or civil union partner maintain the same main home?</span>
             <select id="nj-same-home" className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2"
-                value={inputs.sameHome} onChange={event => setInputs({ ...inputs, sameHome: event.target.value as NjDeductions['sameHome'] })}>
+                {...guidance('sameHome', error)} value={inputs.sameHome} onChange={event => setInputs({ ...inputs, sameHome: event.target.value as NjDeductions['sameHome'] })}>
                 <option value="">Select an answer</option>
                 <option value="yes">Yes</option>
                 <option value="no">No</option>
             </select>
         </label>}
-        <div aria-live="polite">
-            {message && <p className="text-red-700">{message}</p>}
-            {result && <>
-                <p>Line 38 · Exemptions and deductions {formatTaxMoney(result.line38)}</p>
-                <p>Line 39 · Before property deduction {formatTaxMoney(result.line39)}</p>
-                <p className="font-semibold">Line 42 · Estimated taxable income {formatTaxMoney(result.line42)}</p>
-            </>}
+        {result && <>
+            <p>Line 38 · Exemptions and deductions {formatTaxMoney(result.line38)}</p>
+            <p>Line 39 · Before property deduction {formatTaxMoney(result.line39)}</p>
+        </>}
+        <div aria-live="polite" aria-atomic="true">
+            {error && <p id="nj-deduction-error" className="text-red-700">{error.message}</p>}
+            {result && <p className="font-semibold">Line 42 · Estimated taxable income {formatTaxMoney(result.line42)}</p>}
         </div>
         <p>The estimate stops at $0. Applying replaces line 42 only. Closing discards these entries.</p>
         <button type="button" id="nj-apply" disabled={!result}

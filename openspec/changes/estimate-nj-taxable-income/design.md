@@ -21,3 +21,9 @@ Reviewed [ustaxes/UsTaxes](https://github.com/ustaxes/UsTaxes/tree/0eec8db8fe1d3
 ## Risks and mitigations
 
 Manual amounts can include ineligible deductions. Label each source and separate the property election from the other total. Keep the direct-entry alternative and limit the helper to the two verified years even if future threshold support expands.
+
+## Editing and reviewing NJ income
+
+On focus, map both ends of the current selection from the displayed text to the editable digits by removing the commas preceding each endpoint. Restore the range and direction after React renders the ungrouped amount. This applies to valid grouped values from typing, Apply and draft restore. Keep malformed input intact. Focus alone must leave worksheet state and results untouched.
+
+Use the completed calculator estimate's taxable cents for the line 42 note. Keep the provisional result local until Apply. Leave saved inputs and opt-in worksheet report disclosure rules intact. Identify validation failures by field so a translated or revised message cannot break the accessible description. Announce only a problem or the final preview amount, leaving the intermediate rows available for reading.

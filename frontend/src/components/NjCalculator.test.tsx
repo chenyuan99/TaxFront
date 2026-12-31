@@ -44,6 +44,7 @@ it('checks line 29 locally and uses NJ status without changing the federal calcu
         expect(summary()).toContain('$0.00');
         expect(summary()).toContain('withholding');
         expect(summary()).not.toContain('Effective State Tax Rate');
+        expect(summary()).not.toContain('Based on');
         expect(total()).toBe('$1,000.00');
 
         change('nj-gross-income', '20000.01');
@@ -94,6 +95,7 @@ it('clears dependent inputs on scope changes and preserves the later-year schedu
         click('submit');
         expect(summary()).toContain('$70.00');
         expect(container.textContent).toContain('threshold was not applied');
+        expect(summary()).not.toContain('Based on');
     } finally {
         cleanup();
     }
@@ -162,7 +164,7 @@ it('describes the selected year and forgets a completed 2024 estimate when leavi
 }, 20_000);
 
 it('previews NJ deductions locally and replaces line 42 only on explicit application', async () => {
-    const { container, click, change, field, total, cleanup, fetchAsset } = await openCalculator();
+    const { container, click, change, field, summary, total, cleanup, fetchAsset } = await openCalculator();
     const press = (id: string) => act(() => field(id)!.click());
     const initialFetches = fetchAsset.mock.calls.length;
     try {
@@ -189,12 +191,16 @@ it('previews NJ deductions locally and replaces line 42 only on explicit applica
         expect(container.textContent).toContain('Estimated taxable income $50,000.00');
         expect(field('state-taxable-income')?.value).toBe('5,000');
         expect(total()).toBe('$70.00');
+        click('submit');
+        expect(summary()).toContain('Based on $5,000.00 on line 42.');
+        expect(summary()).not.toContain('$50,000.00');
         press('nj-apply');
         expect(total()).toBeUndefined();
         expect(field('nj-property')).toBeNull();
         expect(field('state-taxable-income')?.value).toBe('50,000.00');
         click('submit');
         expect(total()).toBe('$1,270.00');
+        expect(summary()).toContain('Based on $50,000.00 on line 42.');
         change('state-taxable-income', '1000');
         click('submit');
         expect(total()).toBe('$14.00');
@@ -272,6 +278,61 @@ it('preserves misplaced commas for correction before using NJ income', async () 
         act(() => gross.blur());
         expect(total()).toBe('$1,070.00');
         expect(field('state-taxable-income')?.value).toBe('5,000');
+    } finally {
+        cleanup();
+    }
+}, 20_000);
+
+it('maps both endpoints of a backward selection and leaves malformed pasted text visible', async () => {
+    const { change, field, cleanup } = await openCalculator();
+    try {
+        change('nj-resident-status', 'single');
+        change('nj-gross-income', '1234567.89');
+        const gross = field('nj-gross-income') as HTMLInputElement;
+        expect(gross.value).toBe('1,234,567.89');
+        gross.setSelectionRange(3, 9, 'backward');
+        act(() => gross.focus());
+        expect(gross.value).toBe('1234567.89');
+        expect([gross.selectionStart, gross.selectionEnd, gross.selectionDirection]).toEqual([2, 7, 'backward']);
+        change('nj-gross-income', '10,000,00');
+        act(() => gross.blur());
+        act(() => gross.focus());
+        expect(gross.value).toBe('10,000,00');
+    } finally {
+        cleanup();
+    }
+}, 20_000);
+
+it('associates guidance and errors only with affected controls and announces just the error or line 42', async () => {
+    const { container, change, field, cleanup } = await openCalculator();
+    const invalid = () => Array.from(container.querySelectorAll('[aria-invalid=true]'), node => node.id);
+    const description = (id: string) => field(id)?.getAttribute('aria-describedby');
+    try {
+        change('nj-resident-status', 'married_filing_separately');
+        change('nj-gross-income', '60000');
+        act(() => field('nj-helper')!.click());
+        const live = container.querySelector('#nj-apply')!.parentElement!.querySelector('[aria-live=polite]')!;
+        change('nj-exemptions', '10,000,00');
+        expect(invalid()).toEqual(['nj-exemptions']);
+        expect(description('nj-exemptions')).toBe('nj-deduction-help nj-deduction-error');
+        expect(live.querySelector('#nj-deduction-error')?.textContent).toContain('line 30');
+        change('nj-exemptions', '1000');
+        expect(description('nj-exemptions')).toBe('nj-deduction-help');
+        expect(live.textContent).toBe('');
+        expect(field('nj-apply')?.disabled).toBe(true);
+        change('nj-other', '2000');
+        change('nj-property', '15000.01');
+        expect(invalid()).toEqual(['nj-same-home']);
+        expect(description('nj-same-home')).toContain('nj-deduction-error');
+        change('nj-same-home', 'no');
+        expect(invalid()).toEqual(['nj-property']);
+        expect(description('nj-property')).toBe('nj-deduction-help nj-property-help nj-deduction-error');
+        expect(live.textContent).toContain('cannot exceed $15,000.00');
+        change('nj-property', '7000');
+        expect(invalid()).toEqual([]);
+        expect(description('nj-property')).toBe('nj-deduction-help nj-property-help');
+        expect(container.querySelector('#nj-deduction-error')).toBeNull();
+        expect(live.textContent).toBe('Line 42 · Estimated taxable income $50,000.00');
     } finally {
         cleanup();
     }

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Percent } from 'lucide-react';
 import { NjTaxableIncomeAssistant } from './NjTaxableIncomeAssistant';
+import { isGroupedNjAmount } from '../services/njTaxableIncome';
 import { supportsNjThreshold } from '../services/njThreshold';
 import { emptyNjInputs, njLabels, njResidentCheck, type NjEstimate, type NjInputs } from '../services/njResident';
 import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
@@ -14,13 +15,40 @@ function NjIncomeField({ id, help, value, onChange }: Readonly<{
     value: string;
     onChange: (value: string) => void;
 }>) {
-    const [editing, setEditing] = useState(false);
-    // Keep user-supplied separators for validation. Add display grouping only after editing.
-    const display = editing || value.includes(',') ? value : formatTaxInput(value);
-    return <input id={id} type="text" inputMode="decimal" autoComplete="off" className={field}
+    const input = useRef<HTMLInputElement>(null);
+    const [mode, setMode] = useState<'display' | 'ungrouped' | 'typing'>('display');
+    const selection = useRef<Parameters<HTMLInputElement['setSelectionRange']> | null>(null);
+
+    function beginEdit(control: HTMLInputElement) {
+        const grouped = control.value;
+        if (!isGroupedNjAmount(grouped)) {
+            setMode('typing');
+            return;
+        }
+        // Map both endpoints before React replaces the displayed value.
+        const offset = (position: number | null) => grouped.slice(0, position ?? 0).replaceAll(',', '').length;
+        selection.current = [offset(control.selectionStart), offset(control.selectionEnd), control.selectionDirection ?? 'none'];
+        setMode('ungrouped');
+    }
+
+    useLayoutEffect(() => {
+        if (mode === 'ungrouped' && selection.current) {
+            input.current?.setSelectionRange(...selection.current);
+            selection.current = null;
+        }
+    }, [mode]);
+
+    let display = value;
+    if (mode === 'display' && !value.includes(',')) display = formatTaxInput(value);
+    if (mode === 'ungrouped') display = value.replaceAll(',', '');
+    return <input ref={input} id={id} type="text" inputMode="decimal" autoComplete="off" className={field}
         aria-describedby={help} value={display} placeholder="0.00"
-        onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}
-        onChange={event => onChange(event.target.value)} />;
+        onFocus={event => beginEdit(event.currentTarget)} onBlur={() => setMode('display')}
+        onChange={event => {
+            // Keep new text verbatim so misplaced separators remain visible for correction.
+            if (mode === 'ungrouped') setMode('typing');
+            onChange(event.target.value);
+        }} />;
 }
 
 export function NjCalculatorInputs({ year, input, onChange, taxableId = 'state-taxable-income' }: Readonly<{
@@ -74,6 +102,9 @@ export function NjTaxSummary({ year, estimate }: Readonly<{ year: number; estima
             <div>
                 <h3 className="text-sm font-medium text-gray-500">Estimated State Tax</h3>
                 <p className="mt-1 text-3xl font-bold text-gray-900">{formatTaxMoney(tax)}</p>
+                {check && taxable !== null && <p className="mt-1 text-sm text-gray-700">
+                    Based on {formatTaxMoney(taxable)} on line 42.
+                </p>}
             </div>
             {taxable !== null && <div>
                 <h3 className="text-sm font-medium text-gray-500">Effective State Tax Rate</h3>
@@ -89,7 +120,7 @@ export function NjTaxSummary({ year, estimate }: Readonly<{ year: number; estima
             NJ gross income is {check.skipTax ? 'at or below' : 'above'} the {formatTaxMoney(check.threshold)} threshold.{' '}
             {check.skipTax
                 ? 'Ordinary NJ income tax is zero. You may still need to file to claim withholding, estimated payments or credits.'
-                : 'The estimate uses the NJ rate schedule for your selected state status and line 42 income.'}
+                : 'The estimate uses the NJ rate schedule for your selected state status.'}
         </p>}
     </section>;
 }
