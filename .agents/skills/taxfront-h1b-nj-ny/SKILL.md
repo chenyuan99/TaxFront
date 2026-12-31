@@ -1,0 +1,41 @@
+---
+name: taxfront-h1b-nj-ny
+description: Review US individual tax questions or TaxFront scenarios involving F-1 or OPT to H-1B transitions, federal tax residency, FICA, and New Jersey residents with New York wages. Identify possible filing paths, missing facts and calculation limits using tax-year-specific official instructions.
+---
+
+# H-1B, New Jersey and New York tax review
+
+Start with the decision requested and the tax year. For a product review, use synthetic examples. For a personal question, ask only for missing facts that could change the answer, in private. Avoid identifiers, full returns, document numbers and employer names. Keep case data out of third-party tools, public issues and logs.
+
+Verify each material rule against the requested year's official instructions. Link the exact source and identify the relevant page, worksheet, treaty article or section. Use repositories, model output and MCP results as leads. If only a draft or another year is available, name the gap and withhold the affected calculation. Check the [IRS archive](https://www.irs.gov/forms-pubs/prior-year), [NJ archive](https://www.nj.gov/treasury/taxation/prntgit2.shtml) and [NY archive](https://www.tax.ny.gov/forms/prvforms/prev_year.htm).
+
+## 1. Establish federal tax residency
+
+- Ask about US citizenship or permanent residency, status periods and effective dates, physical presence for the tax year and two prior years, and **all** earlier student, teacher and trainee years. Identify any previous US tax residency, elections and relevant travel gaps.
+- For a noncitizen, evaluate the green card test and [substantial presence test](https://www.irs.gov/individuals/international-taxpayers/substantial-presence-test) separately. Show actual, excluded and countable days per year. Require at least 31 countable days in the current year and a weighted total of at least 183. Count current days in full, prior-year days at one third and second-prior-year days at one sixth. Keep fractions until comparison.
+- Check the student exclusion under [Publication 519, chapter 1](https://www.irs.gov/publications/p519), including the five-calendar-year rule, prior exempt years, exceptions and Form 8843. Excluding days from this test does not exempt wages. If relevant, check the [closer connection exception](https://www.irs.gov/individuals/international-taxpayers/closer-connection-exception-to-the-substantial-presence-test) and Form 8840.
+- Determine residency start and end dates separately from the day the threshold was reached and the visa change date. For a possible first-year choice, verify prior and current status, next-year substantial presence, 31 consecutive days, the 75% test, exceptions, statement and timing. Show the default outcome separately. Check spousal elections only when relevant.
+- Determine whether filing is required. Evaluate Form 1040 for residents and [1040-NR](https://www.irs.gov/instructions/i1040nr) for nonresidents. For [dual status](https://www.irs.gov/individuals/international-taxpayers/taxation-of-dual-status-individuals), map each period's income and applicable restrictions. Generally, year-end residents file 1040 with a nonresident-period statement and year-end nonresidents file 1040-NR with a resident-period statement. Check exceptions before deciding.
+- Separate effectively connected income from applicable US-source income on Schedule NEC. Reconcile W-2 and 1042-S by payment to avoid duplication. For a treaty claim check [the applicable treaty and protocols](https://www.irs.gov/businesses/international-businesses/united-states-income-tax-treaties-a-to-z), residence, article, saving clause, limits and disclosure. Verify each state's treatment separately. Leave unresolved claims open.
+
+## 2. Review payroll by work period
+
+Split the work timeline at actual changes in authorization, immigration status and tax residency. Compare Social Security and Medicare wages and withholding with payroll records. Check [student eligibility](https://www.irs.gov/individuals/international-taxpayers/foreign-student-liability-for-social-security-and-medicare-taxes) for qualifying authorized employment, including OPT. The student visa exception under IRC §3121(b)(19) ends upon [effective change to H-1B](https://www.irs.gov/government-entities/employers-must-withhold-fica-taxes-for-aliens-who-change-visa-status-to-h1b) and may have ended earlier. Check [totalization coverage](https://www.irs.gov/individuals/taxation-of-alien-individuals-by-immigration-status-h-1b) separately. Flag discrepancies for payroll review. Never infer a payroll exemption from the federal return type alone.
+
+## 3. Resolve NJ residence and NY wages
+
+1. Build a separate state timeline from domicile, available permanent homes, moves, physical days and workdays. Check [NJ residence rules](https://www.nj.gov/treasury/taxation/njit24.shtml), including the domiciliary exception. For someone domiciled elsewhere, the statutory test generally requires both a permanent NJ home and **more than** 183 days in NJ. Check [NY residency independently](https://www.tax.ny.gov/pit/file/nonresident-faqs.htm). Route movers and dual residents through the applicable instructions before using a full-year example.
+2. For an NJ resident who is a NY nonresident, evaluate [NY IT-203](https://www.tax.ny.gov/forms/current-forms/it/it203i.htm) and any required allocation schedule. Verify actual work locations, assigned office, employer necessity and bona fide employer office facts for remote days. Use NY's telecommuting guidance above. The [NJ reciprocal wage agreement](https://www.nj.gov/treasury/taxation/njit25.shtml) applies to Pennsylvania. Do not apply it to New York.
+3. Determine NY tax on qualifying income before the [NJ credit](https://www.nj.gov/treasury/taxation/njit14.shtml). Identify income taxed by both jurisdictions in the same year. Reconcile NY adjustments using [NJ GIT-3W, Income From New York](https://www.nj.gov/treasury/taxation/pdf/pubs/tgi-ee/git3w.pdf). Withholding and gross W-2 wages alone cannot establish the credit. Show the qualifying other-jurisdiction tax and NJ's proportional limit. Apply the lower amount under the year's Schedule NJ-COJ rules. Separate jurisdictions as required.
+4. When property relief and NJ-COJ interact, use the year's linked worksheets. For [2025 NJ-1040, pages 29–34](https://www.nj.gov/treasury/taxation/pdf/other_forms/tgi-ee/2025/1040i.pdf#page=31), eligible filers claiming the other-jurisdiction credit use Worksheet H lines 1–2, Schedule NJ-COJ and Worksheet I to compare the deduction and credit. Carry the elected deduction to line 41. Show line 42 actually used alongside any preview. Check line 43 table versus rate schedule separately.
+
+## Report and sanity checks
+
+Give the supported conclusion first, then a short timeline, likely forms, sources and unresolved decisions. Distinguish the application's estimate from the amount established by the official instructions. If TaxFront cannot represent a required period, form or credit, label that result incomplete and identify the missing step. Never substitute a full-year resident calculation for a nonresident or dual-status return. Refer uncertain elections, conflicting residency or treaty positions to a qualified cross-border tax professional. This workflow does not file a return or change payroll.
+
+| Synthetic case | Expected decision |
+|---|---|
+| Verified excluded F-1 days through September 30, 2025, then continuous H-1B presence October 1 through December 31. Zero prior countable days, no green card or election. | 92 countable days. The default substantial presence test fails. Check first-year choice separately if next-year facts support it. Review FICA from the effective change. |
+| NJ resident works in NY and has only NY withholding totals. | Request NY sourcing, the overlapping taxable income and actual qualifying NY tax before computing NJ-COJ. |
+| Eligible NY tax is $2,400 and the correctly calculated NJ limit is $1,900 for the same wages, with no other adjustment. | Credit is $1,900. Keep withholding separate. |
+| Entered NJ line 42 is $40,000 and the unapplied preview is $50,000. | Identify $40,000 in the result until the user applies and recalculates. Never silently substitute a preview. |
