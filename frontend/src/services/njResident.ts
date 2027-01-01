@@ -1,6 +1,6 @@
 import type { FilingStatus, TaxCore } from './taxCore';
 import { njThreshold } from './njThreshold';
-import { parseTaxMoney } from './taxMoney';
+import { parseNjAmount } from './njTaxableIncome';
 
 export const njLabels: Record<FilingStatus, string> = {
     single: 'Single',
@@ -23,7 +23,7 @@ export function njResidentCheck(year: number, input: NjInputs) {
     const threshold = njThreshold(year, input.residentStatus);
     // An incomplete edit must never qualify as zero gross income.
     try {
-        const gross = parseTaxMoney(input.gross);
+        const gross = parseNjAmount(input.gross, 'line 29');
         return { threshold, gross, skipTax: gross <= threshold };
     } catch {
         return { threshold, gross: null, skipTax: false };
@@ -32,11 +32,11 @@ export function njResidentCheck(year: number, input: NjInputs) {
 
 export function validateNjIncome(year: number, input: NjInputs) {
     const check = njResidentCheck(year, input);
-    if (check?.gross === null) throw new RangeError('Enter valid NJ gross income for line 29. Enter 0 if none.');
+    if (check?.gross === null) throw new RangeError('Enter valid NJ gross income for line 29. Use a period for cents, as in 10,000.01. Enter 0 if none.');
     if (check?.skipTax) return { taxable: null, check };
 
     if (check && !input.taxable) throw new RangeError('Enter NJ taxable income for line 42. Enter 0 if none.');
-    const taxable = parseTaxMoney(input.taxable);
+    const taxable = parseNjAmount(input.taxable, check ? 'line 42' : 'NJ taxable income');
     if (check && taxable > check.gross) {
         throw new RangeError('NJ taxable income on line 42 cannot exceed gross income on line 29.');
     }
