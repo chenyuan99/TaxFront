@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadTaxCore, type TaxCore } from '@taxfront/core/node';
+import { decodeWorksheetFile, encodeWorksheetFile } from './worksheetFile';
 import { estimateWorksheet, newWorksheet, validateWorksheetStep, worksheetSummary } from './taxWorksheet';
 
 let core: TaxCore;
@@ -165,5 +166,27 @@ describe('worksheet NJ resident estimates', () => {
         expect(() => validateWorksheetStep(above, 3)).toThrow(/line 42/);
         expect(() => estimateWorksheet(core, { ...above, njIncome: '20000.02' })).toThrow(/cannot exceed/);
         expect(estimateWorksheet(core, { ...above, njIncome: '5000' }).nj).toBe(7000n);
+    });
+});
+
+describe('worksheet amount validation before formatting', () => {
+    const draft = { ...newWorksheet(), year: 2025, wages: '10,000', deductionMode: 'entered' as const,
+        enteredDeduction: '0', comparePayments: true, federalWithholding: '1,234.56', estimatedPayments: '.01' };
+
+    it.each(['wages', 'otherIncome', 'netProfit', 'coveredWages', 'adjustments', 'enteredDeduction',
+        'eligibleNetCapitalGain', 'qualifiedDividends', 'estimatedPayments', 'federalWithholding'])(
+        'blocks malformed grouping in %s before calculation', field => {
+            expect(() => estimateWorksheet(core, { ...draft, preferentialConfirmed: true, [field]: '1,00.01' })).toThrow();
+        },
+    );
+
+    it('checks payments on both paths and retains exact cents through a local save', () => {
+        const preferred = { ...draft, qualifiedDividends: '600.00', preferentialConfirmed: true };
+        expect(() => estimateWorksheet(core, { ...preferred, estimatedPayments: '1,2' })).toThrow();
+        expect(estimateWorksheet(core, preferred).payments?.total).toBe(123457n);
+        expect(estimateWorksheet(core, decodeWorksheetFile(encodeWorksheetFile(draft))).payments?.total).toBe(123457n);
+        expect(estimateWorksheet(core, { ...draft, netProfit: '-1,000.25' }).ordinaryIncome).toBe(899975n);
+        expect(() => estimateWorksheet(core, { ...draft, enteredDeduction: '' })).toThrow();
+        expect(estimateWorksheet(core, { ...draft, federalWithholding: '', estimatedPayments: '' }).payments?.total).toBe(0n);
     });
 });

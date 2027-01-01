@@ -1,12 +1,11 @@
 import type { TaxCore } from './taxCore';
 import { estimateNjIncomeTax, validateNjIncome, type NjEstimate, type NjInputs } from './njResident';
-import { parseTaxMoney } from './taxMoney';
 import { estimatePreferentialIncomeTax } from './preferentialIncome';
 
-import type { TaxWorksheet } from './worksheetFile';
+import { parseWorksheetAmount, type TaxWorksheet } from './worksheetFile';
 export { newWorksheet, worksheetYears, type TaxWorksheet } from './worksheetFile';
 
-const amount = (value: string, allowLoss = false) => parseTaxMoney(value === '' ? '0' : value, allowLoss);
+const amount = (value: string, allowLoss = false) => parseWorksheetAmount(value === '' ? '0' : value, allowLoss);
 
 function validateIncome(draft: TaxWorksheet): void {
     amount(draft.wages);
@@ -40,7 +39,7 @@ export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
         if (draft.deductionMode === 'standard') {
             if (!draft.standardConfirmed) throw new RangeError('Confirm eligibility for the base standard deduction.');
         } else if (draft.deductionMode === 'entered') {
-            parseTaxMoney(draft.enteredDeduction);
+            parseWorksheetAmount(draft.enteredDeduction);
         } else {
             throw new RangeError('Choose how to enter your federal deduction.');
         }
@@ -75,7 +74,7 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
         otherAdjustmentsCents: amount(draft.adjustments),
         deduction: draft.deductionMode === 'standard'
             ? { kind: 'confirmed_base_standard' }
-            : { kind: 'entered', cents: parseTaxMoney(draft.enteredDeduction) },
+            : { kind: 'entered', cents: parseWorksheetAmount(draft.enteredDeduction) },
         payments: draft.comparePayments && !hasPreferentialIncome ? {
             withholdingCents: amount(draft.federalWithholding),
             estimatedPaymentsCents: amount(draft.estimatedPayments),

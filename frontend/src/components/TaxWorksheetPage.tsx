@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref }
 import { ArrowRight, ShieldCheck, FileText, Calculator, ListChecks } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getTaxCore, type FilingStatus, type TaxCore } from '../services/taxCore';
-import { formatTaxInput, formatTaxMoney } from '../services/taxMoney';
+import { formatTaxMoney } from '../services/taxMoney';
 import { estimateWorksheet, newWorksheet, worksheetYears, worksheetNjInputs, validateWorksheetStep, worksheetSummary, worksheetLimitations, paymentLimitations, paymentRows, type TaxWorksheet } from '../services/taxWorksheet';
 import { NjCalculatorInputs } from './NjCalculator';
+import { WorksheetMoneyInput } from './WorksheetMoneyInput';
 import { StandardDeductionAssistant } from './StandardDeductionAssistant';
 import { WorksheetPdfDownload } from './WorksheetPdfDownload';
 import { AccountDraftSave, AccountDraftOpen } from './AccountDraft';
@@ -48,9 +49,8 @@ function MoneyField({ id, label, value, onChange, help }: Readonly<{
 }>) {
     return <div>
         <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-2">{label} ($)</label>
-        <input id={id} type="text" inputMode="text" autoComplete="off" className={fieldStyle}
-            value={value} placeholder="0.00" onChange={e => onChange(formatTaxInput(e.target.value))}
-            aria-describedby={help ? id + '-help' : undefined} />
+        <WorksheetMoneyInput id={id} className={fieldStyle} value={value} onChange={onChange}
+            allowLoss={id === 'netProfit'} helpId={help ? id + '-help' : undefined} />
         {help && <p id={id + '-help'} className="text-xs text-gray-600 mt-1">{help}</p>}
     </div>;
 }

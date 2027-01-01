@@ -67,7 +67,11 @@ it('requires explicit transfer and fresh eligibility checks before calculating i
         expect(container.querySelector<HTMLSelectElement>('#worksheet-year')?.value).toBe('2025');
         expect(container.querySelector<HTMLSelectElement>('#worksheet-status')?.value).toBe('married_filing_jointly');
         await click('Continue');
-        expect(container.querySelector<HTMLInputElement>('#wages')?.value).toBe('80000.30');
+        const wages = container.querySelector<HTMLInputElement>('#wages')!;
+        expect(wages.value).toBe('80,000.30');
+        act(() => wages.focus());
+        expect(wages.value).toBe('80000.30');
+        act(() => wages.blur());
         await click('Continue');
         expect(container.textContent).toContain('Confirm that the qualified dividends');
         const check = (selector: string) => act(async () => container.querySelector<HTMLInputElement>(selector)!.click());

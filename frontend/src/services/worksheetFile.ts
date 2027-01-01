@@ -65,12 +65,20 @@ function validAmountFormat(amount: string): boolean {
     return /^\d+$/.test(whole) || /^\d{1,3}(,\d{3})+$/.test(whole);
 }
 
+// The same grammar applies before calculation and at the draft boundary.
+// Callers decide whether a blank entry is allowed.
+export function parseWorksheetAmount(value: string, allowLoss = false): bigint {
+    if (value.length > 32 || !validAmountFormat(value)) {
+        throw new RangeError('Use a period for cents and optional groups of three digits, as in 1000.50 or 1,000.50.');
+    }
+    const amount = value.replaceAll(',', '');
+    if (allowLoss && amount.startsWith('-')) return -dollarCents(amount.slice(1));
+    return dollarCents(amount);
+}
+
 function readSavedAmount(value: unknown, allowLoss: boolean): string {
-    if (typeof value !== 'string' || value.length > 32) throw new Error('Invalid worksheet amount.');
-    if (value === '') return value;
-    if (!validAmountFormat(value)) throw new Error('Invalid worksheet amount.');
-    const amount = value.split(',').join('');
-    dollarCents(allowLoss && amount.startsWith('-') ? amount.slice(1) : amount);
+    if (typeof value !== 'string') throw new Error('Invalid worksheet amount.');
+    if (value !== '') parseWorksheetAmount(value, allowLoss);
     return value;
 }
 

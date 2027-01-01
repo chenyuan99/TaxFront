@@ -171,6 +171,20 @@ version 2. Versions 1 and 2 reopen in rate-only mode for NJ. Review the
 state status and amounts after reopening. Draft PDF and text reports describe
 the calculation method and include entered state amounts only on request.
 
+### Entering federal worksheet amounts
+
+In the [guided worksheet](https://taxfront.io/start), use a period for cents.
+Both `1234.56` and `1,234.56` work. The worksheet flags entries such as
+`5,00` for correction and groups valid amounts when you leave the field.
+Enter `5.00` for five dollars or `500` for five hundred. Correct malformed
+entries before saving a draft. Only net self-employment profit can be negative.
+
+For the optional payment comparison, enter same-year federal income tax
+withheld and federal estimated payments. Blank payments count as zero.
+For example, `1,234.56` withheld plus `.01` estimated gives $1,234.57.
+Exclude prior-year amounts applied to this year. The comparison covers
+only the federal taxes included in the estimate.
+
 ### Shared Rust/WASM Tax Core (`crates/tax-core/`)
 
 The native Rust library implements federal ordinary income rate schedules,
@@ -312,6 +326,12 @@ npm run build
 npm test
 npm run lint
 ```
+
+To test federal input editing and draft downloads in Chromium, run
+`npm exec -- vite preview --host 127.0.0.1 --port 4173 --strictPort` after the
+build. From another terminal in `frontend`, run
+`python3 tests/worksheet_amounts_browser.py -v` with Python Playwright and
+Chromium installed. The test uses synthetic amounts and a local preview.
 
 Frontend environment variables use the `VITE_FIREBASE_*` prefix. See `frontend/.env.example`.
 

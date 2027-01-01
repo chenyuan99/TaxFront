@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FilingStatus } from '../services/taxCore';
-import { formatTaxInput, formatTaxMoney, parseTaxMoney } from '../services/taxMoney';
+import { formatTaxMoney } from '../services/taxMoney';
+import { parseWorksheetAmount } from '../services/worksheetFile';
+import { WorksheetMoneyInput } from './WorksheetMoneyInput';
 import { estimateStandardDeduction, type StandardDeductionEstimate } from '../services/standardDeduction';
 
 type Answer = '' | 'yes' | 'no';
@@ -41,7 +43,7 @@ export function StandardDeductionAssistant({ year, filingStatus, baseCents, onAp
             estimate = estimateStandardDeduction({
                 year, filingStatus, baseCents, eligible,
                 claimedAsDependent: answerValue(dependent),
-                earnedIncomeCents: dependent === 'yes' ? parseTaxMoney(earnedIncome) : 0n,
+                earnedIncomeCents: dependent === 'yes' ? parseWorksheetAmount(earnedIncome) : 0n,
                 taxpayerAge65: age, taxpayerBlind: blind,
                 jointSpouseAge65: joint && spouseAge, jointSpouseBlind: joint && spouseBlind,
                 spouseItemizes: answerValue(spouseItemizes),
@@ -64,10 +66,10 @@ export function StandardDeductionAssistant({ year, filingStatus, baseCents, onAp
                 value={dependent} onChange={setDependent} />
             {dependent === 'yes' && <label htmlFor="deduction-earned-income" className="block text-sm text-gray-700">
                 {joint ? 'Combined earned income for the deduction worksheet ($)' : 'Earned income for the deduction worksheet ($)'}
-                <input id="deduction-earned-income" type="text" inputMode="decimal" autoComplete="off"
-                    value={earnedIncome} onChange={event => setEarnedIncome(formatTaxInput(event.target.value))}
+                <WorksheetMoneyInput id="deduction-earned-income" helpId="deduction-earned-help"
+                    value={earnedIncome} onChange={setEarnedIncome}
                     className="block w-full rounded-lg border border-gray-300 p-2 mt-1" />
-                <span className="block text-xs text-gray-600">Enter the independently determined IRS worksheet earned income, or 0 if none. Do not assume it equals total income.</span>
+                <span id="deduction-earned-help" className="block text-xs text-gray-600">Enter the independently determined IRS worksheet earned income, or 0 if none. Do not assume it equals total income.</span>
             </label>}
             <label className="flex gap-2 text-sm"><input type="checkbox" checked={age} onChange={event => setAge(event.target.checked)} /> I qualify for the age 65 or older addition for this tax year.</label>
             <label className="flex gap-2 text-sm"><input type="checkbox" checked={blind} onChange={event => setBlind(event.target.checked)} /> I qualify for the blindness addition.</label>
