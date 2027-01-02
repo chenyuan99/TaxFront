@@ -279,3 +279,19 @@ test('offline review and export preserve a v3 resident threshold draft', async t
     assert.equal(JSON.parse(cli('export', input, out).stdout).version, 3);
     assert.deepEqual(JSON.parse(readFileSync(out)), draft);
 });
+
+test('a prior federal overpayment survives offline review and export', async t => {
+    const client = await connect(t);
+    const { input, out, cli } = fixture(t);
+    const draft = (await client.callTool({ name: 'create_worksheet', arguments: {
+        year: 2025, filingStatus: 'single', deductionMode: 'entered', enteredDeduction: '0',
+        comparePayments: true, estimatedPayments: '.01', appliedOverpayment: '10.02',
+    } })).structuredContent;
+    assert.equal(draft.version, 4);
+    writeFileSync(input, JSON.stringify(draft));
+    const result = cli('review', input, '--confirm-blanks-zero');
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).estimate.payments.total, '1003');
+    assert.equal(cli('export', input, out).status, 0);
+    assert.deepEqual(JSON.parse(readFileSync(out)), draft);
+});

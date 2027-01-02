@@ -20,5 +20,5 @@ The local worksheet SHALL compare explicitly confirmed, same-year federal income
 #### Scenario: Limited scope
 - **WHEN** the comparison is shown
 - **THEN** it is labeled a comparison of included components, not an actual refund or tax due
-- **AND** credits, penalties, other taxes and prior-year applied overpayments are excluded
+- **AND** credits, penalties and other taxes are excluded, and only an explicitly entered prior-year overpayment applied to the selected year counts toward estimated payments
 - **AND** input stays in browser memory and is never uploaded

@@ -165,9 +165,9 @@ This is the only option for 2026 and 2027. NJ tax contributes to the combined
 estimate. The payment comparison covers federal tax alone. The worksheet
 does not determine filing obligations, residency, credits or refunds.
 
-Choosing an NJ resident status saves that status and line 29 in a version 3
-input draft. Use an updated reader to reopen it. Other drafts still save as
-version 2. Versions 1 and 2 reopen in rate-only mode for NJ. Review the
+With no applied overpayment entered, choosing an NJ resident status saves
+that status and line 29 in a version 3 input draft. Other drafts without an
+applied amount save as version 2. Versions 1 and 2 reopen in rate-only mode for NJ. Review the
 state status and amounts after reopening. Draft PDF and text reports describe
 the calculation method and include entered state amounts only on request.
 
@@ -179,11 +179,20 @@ Both `1234.56` and `1,234.56` work. The worksheet flags entries such as
 Enter `5.00` for five dollars or `500` for five hundred. Correct malformed
 entries before saving a draft. Only net self-employment profit can be negative.
 
-For the optional payment comparison, enter same-year federal income tax
-withheld and federal estimated payments. Blank payments count as zero.
-For example, `1,234.56` withheld plus `.01` estimated gives $1,234.57.
-Exclude prior-year amounts applied to this year. The comparison covers
-only the federal taxes included in the estimate.
+For the optional federal comparison, enter withholding, direct estimated
+payments and your share of any federal overpayment credited from the previous
+return to this year's estimated tax. Leave refunds and state payments out.
+For example, $1,234.56 withheld, $0.01 paid directly and $10.02 applied
+give $1,244.59 in payments. A Form 1040 line 26 total already includes
+the applied amount. Split that total before entering the two amounts.
+Only the federal taxes included in the estimate enter the comparison.
+
+Blank payments count as zero. Entering an applied amount, even zero,
+creates a version 4 draft. Use an updated reader to reopen it. Versions
+1–3 open with the applied amount blank. Turning off comparison leaves
+entries in the input draft but omits them from review and reports.
+Changing tax years clears all three payments. The worksheet never infers
+an applied payment from a UsTaxes import.
 
 ### Shared Rust/WASM Tax Core (`crates/tax-core/`)
 

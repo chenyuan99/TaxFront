@@ -26,6 +26,7 @@ export function worksheetReviewInputs(draft: Readonly<TaxWorksheet>): InputGroup
     if (draft.comparePayments) paymentRows.push(
         ['Federal income tax withheld', enteredAmount(draft.federalWithholding)],
         ['Federal estimated payments', enteredAmount(draft.estimatedPayments)],
+        ['Prior-year federal overpayment applied', enteredAmount(draft.appliedOverpayment)],
     );
     if (draft.nj) {
         const check = njResidentCheck(draft.year, worksheetNjInputs(draft));

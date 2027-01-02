@@ -48,6 +48,7 @@ export function validateWorksheetStep(draft: TaxWorksheet, step: number): void {
         if (draft.comparePayments) {
             amount(draft.federalWithholding);
             amount(draft.estimatedPayments);
+            amount(draft.appliedOverpayment);
         }
     }
 }
@@ -75,9 +76,9 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
         deduction: draft.deductionMode === 'standard'
             ? { kind: 'confirmed_base_standard' }
             : { kind: 'entered', cents: parseWorksheetAmount(draft.enteredDeduction) },
-        payments: draft.comparePayments && !hasPreferentialIncome ? {
+        payments: draft.comparePayments ? {
             withholdingCents: amount(draft.federalWithholding),
-            estimatedPaymentsCents: amount(draft.estimatedPayments),
+            estimatedPaymentsCents: amount(draft.estimatedPayments) + amount(draft.appliedOverpayment),
         } : undefined,
     });
     const agi = estimate.adjustedGrossIncomeCents + qualifiedDividends + eligibleNetCapitalGain;
@@ -94,9 +95,11 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
     const includedFederalTax = federal + estimate.selfEmployment.taxCents;
     const state = draft.nj ? estimateNjIncomeTax(core, draft.year, draft.filingStatus, worksheetNjInputs(draft)) : null;
     let payments: WorksheetPaymentComparison | null = null;
-    if (draft.comparePayments) {
-        const total = amount(draft.federalWithholding) + amount(draft.estimatedPayments);
-        payments = { includedTax: includedFederalTax, total, difference: total - includedFederalTax };
+    if (estimate.payments) {
+        const { totalCents, excessCents, shortfallCents } = estimate.payments;
+        // The SDK comparison uses ordinary rates. Reconcile only when the worksheet selects a rate method.
+        const difference = preferential ? totalCents - includedFederalTax : excessCents - shortfallCents;
+        payments = { includedTax: includedFederalTax, total: totalCents, difference };
     }
     return {
         ordinaryIncome: estimate.ordinaryIncomeCents,
@@ -114,7 +117,7 @@ export function estimateWorksheet(core: TaxCore, draft: TaxWorksheet) {
     };
 }
 
-export const paymentLimitations = 'Federal comparison only; not a refund or amount due. Credits, additional taxes, penalties and prior-year applied overpayments are excluded.';
+export const paymentLimitations = 'Federal comparison only. This is not a refund or amount due. Credits, additional taxes and penalties are excluded.';
 
 function paymentDifferenceLabel(difference: bigint) {
     if (difference === 0n) return 'Payments equal included tax';

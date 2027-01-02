@@ -19,7 +19,11 @@ node scripts/cli.mjs review draft.json
 
 Preview shows years, counts and exclusions. Convert only after explicit selection and approval. A supported year and known status are required. All years are validated. Keep the original for lossless recovery. Check exclusions and missing inputs before review.
 
-Export reads strict v1/v2 TaxFront worksheets and writes a new v2 input-only file. Review returns cent values as exact decimal strings. Exit 2 indicates missing confirmations. Only after verifying the relevant facts, append the needed flags. `--confirm-blanks-zero` treats unfilled optional amounts as zero. `--confirm-standard` confirms the base deduction and selects it if no deduction was chosen. `--confirm-preferential` confirms the limited preferential-income scope shown in the website worksheet. None of these flags are saved. Exit 1 means a file, input or command failed validation.
+Export accepts strict TaxFront drafts v1 through v4. It writes a new input-only file in v4 when an applied federal overpayment is entered (including explicit zero), v3 for an NJ resident check without that entry, or v2 otherwise. Earlier drafts open with the applied amount blank.
+
+For an enabled federal comparison, confirm separate decimal dollar strings for `federalWithholding`, direct `estimatedPayments` and `appliedOverpayment`. The last field is the filer's share credited from the preceding federal return toward this year's estimated tax. Exclude refunds and state amounts. Never add this amount again to a combined Form 1040 line 26 total.
+
+Review returns cent values as exact decimal strings. Exit 2 indicates missing confirmations. Only after verifying the relevant facts, append the needed flags. `--confirm-blanks-zero` treats unfilled optional amounts as zero. `--confirm-standard` confirms the base deduction and selects it if no deduction was chosen. `--confirm-preferential` confirms the limited preferential-income scope shown in the website worksheet. None of these flags are saved. Exit 1 means a file, input or command failed validation.
 
 ## Local stdio
 

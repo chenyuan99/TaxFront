@@ -174,7 +174,7 @@ describe('worksheet amount validation before formatting', () => {
         enteredDeduction: '0', comparePayments: true, federalWithholding: '1,234.56', estimatedPayments: '.01' };
 
     it.each(['wages', 'otherIncome', 'netProfit', 'coveredWages', 'adjustments', 'enteredDeduction',
-        'eligibleNetCapitalGain', 'qualifiedDividends', 'estimatedPayments', 'federalWithholding'])(
+        'eligibleNetCapitalGain', 'qualifiedDividends', 'estimatedPayments', 'federalWithholding', 'appliedOverpayment'])(
         'blocks malformed grouping in %s before calculation', field => {
             expect(() => estimateWorksheet(core, { ...draft, preferentialConfirmed: true, [field]: '1,00.01' })).toThrow();
         },
@@ -188,5 +188,24 @@ describe('worksheet amount validation before formatting', () => {
         expect(estimateWorksheet(core, { ...draft, netProfit: '-1,000.25' }).ordinaryIncome).toBe(899975n);
         expect(() => estimateWorksheet(core, { ...draft, enteredDeduction: '' })).toThrow();
         expect(estimateWorksheet(core, { ...draft, federalWithholding: '', estimatedPayments: '' }).payments?.total).toBe(0n);
+    });
+});
+
+describe('federal overpayment credited toward estimated tax', () => {
+    it.each([2024, 2025, 2026, 2027])('counts the applied amount once for %s with or without preferential income', year => {
+        const draft = { ...newWorksheet(), year, wages: '40000', netProfit: '1000',
+            deductionMode: 'entered' as const, enteredDeduction: '0', nj: true, njIncome: '20000',
+            comparePayments: true, federalWithholding: '1,234.56', estimatedPayments: '.01' };
+        for (const qualifiedDividends of ['', '20000']) {
+            const input = { ...draft, qualifiedDividends, preferentialConfirmed: true, appliedOverpayment: '10.02' };
+            const result = estimateWorksheet(core, input);
+            const disabled = estimateWorksheet(core, { ...input, comparePayments: false });
+            expect(disabled).toEqual({ ...result, payments: null });
+            expect(result.nj).toBeGreaterThan(0n);
+            expect(result.se.taxCents).toBeGreaterThan(0n);
+            const includedTax = result.federal + result.se.taxCents;
+            expect(result.payments).toEqual({ includedTax, total: 124459n, difference: 124459n - includedTax });
+            expect(() => estimateWorksheet(core, { ...input, appliedOverpayment: '-.01' })).toThrow();
+        }
     });
 });

@@ -46,7 +46,7 @@ it('keeps malformed federal entries out of saves, deductions and the WASM paymen
         enter('enteredDeduction', '0');
         click('Continue');
         act(() => container.querySelector<HTMLInputElement>('main form input[type=checkbox]')!.click());
-        for (const id of ['federalWithholding', 'estimatedPayments']) {
+        for (const id of ['federalWithholding', 'estimatedPayments', 'appliedOverpayment']) {
             const payment = enter(id, '5,00');
             click('Save worksheet file');
             expect(container.textContent).toContain('Could not save');
@@ -55,8 +55,10 @@ it('keeps malformed federal entries out of saves, deductions and the WASM paymen
             expect(payment.value).toBe('5,00');
             enter(id, id === 'federalWithholding' ? '1,234.56' : '.01');
         }
+        enter('appliedOverpayment', '10.02');
         click('Calculate estimate');
-        expect(container.textContent).toContain('Total federal payments$1,234.57');
+        expect(container.textContent).toContain('Total federal payments$1,244.59');
+        expect(container.textContent).toContain('Prior-year federal overpayment applied$10.02');
         expect(fetchAsset).toHaveBeenCalledTimes(1);
     } finally {
         cleanup();

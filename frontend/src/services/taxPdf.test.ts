@@ -46,6 +46,26 @@ describe('browser PDF Oxide WASM', () => {
         }
     });
 
+    it.each([false, true])('counts the applied payment and respects the input appendix choice (%s)', async include => {
+        const core = await loadTaxCore();
+        const draft = { ...newWorksheet(), year: 2025, wages: '10000', deductionMode: 'entered' as const,
+            enteredDeduction: '0', comparePayments: true, federalWithholding: '1,234.56',
+            estimatedPayments: '.01', appliedOverpayment: '10.02' };
+        const data = { year: draft.year, statusLabel: 'Single', summary: worksheetSummary(estimateWorksheet(core, draft)),
+            inputs: include ? worksheetReviewInputs(draft) : undefined };
+        const doc = new WasmPdfDocument(buildWorksheetPdf(WasmDocumentBuilder, data));
+        try {
+            const pages = Array.from({ length: doc.pageCount() }, (_, i) => doc.extractText(i, undefined));
+            for (const report of [worksheetTextReport(data), pages.join(' ').replace(/\s+/g, ' ')]) {
+                expect(report).toContain('Total federal payments: $1,244.59');
+                expect(report).toContain('Payments exceed included tax: $244.59');
+                expect(report.includes('Prior-year federal overpayment applied: $10.02')).toBe(include);
+            }
+        } finally {
+            doc.free();
+        }
+    });
+
     it.each([false, true])('explains a skipped NJ line 42 and respects input opt-in (%s)', async include => {
         const core = await loadTaxCore();
         const draft = { ...newWorksheet(), year: 2025, deductionMode: 'entered' as const, enteredDeduction: '0',
