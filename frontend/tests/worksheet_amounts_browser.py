@@ -80,6 +80,38 @@ class WorksheetAmounts(unittest.TestCase):
         self.click("Calculate estimate")
         expect(total).to_contain_text("$1.01")
 
+    def test_applied_overpayment_round_trip_and_year_reset(self):
+        self.click("Continue")
+        self.page.locator('input[name="deduction"]').last.check()
+        self.page.locator("#enteredDeduction").fill("0")
+        self.click("Continue")
+        compare = self.page.get_by_label("Compare federal payments")
+        compare.check()
+        self.page.get_by_label("Federal overpayment applied from 2024").fill("10.02")
+        self.page.locator("#estimatedPayments").fill(".01")
+        self.page.locator("#federalWithholding").fill("1234.56")
+        saved = self.download("Save worksheet file")
+        self.assertEqual(json.loads(saved)["version"], 4)
+        self.page.reload()
+        self.page.locator("#worksheet-file").set_input_files({
+            "name": "synthetic.json", "mimeType": "application/json", "buffer": saved,
+        })
+        expect(self.page.locator("#worksheet-year")).to_have_value("2025")
+        for _ in range(3):
+            self.click("Continue")
+        self.click("Calculate estimate")
+        report = self.download("Download draft worksheet text").decode()
+        self.assertIn("Total federal payments: $1,244.59", report)
+        self.assertNotIn("$10.02", report)
+        self.click("Edit Tax basics")
+        self.page.locator("#worksheet-year").select_option("2026")
+        reset = json.loads(self.download("Save worksheet file"))
+        self.assertEqual(reset["version"], 2)
+        self.assertFalse(reset["inputs"]["comparePayments"])
+        self.assertNotIn("appliedOverpayment", reset["inputs"])
+        self.assertEqual(reset["inputs"]["estimatedPayments"], "")
+        self.assertEqual(reset["inputs"]["federalWithholding"], "")
+
     def test_edit_signed_loss_and_keep_confirmation(self):
         loss = self.page.locator("#netProfit")
         loss.fill("-12,345.67")

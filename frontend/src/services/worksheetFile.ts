@@ -25,6 +25,7 @@ export interface TaxWorksheet {
     comparePayments: boolean;
     federalWithholding: string;
     estimatedPayments: string;
+    appliedOverpayment: string;
 }
 
 export function newWorksheet(): TaxWorksheet {
@@ -34,7 +35,7 @@ export function newWorksheet(): TaxWorksheet {
         netProfit: '', coveredWages: '',
         adjustments: '', deductionMode: '', enteredDeduction: '',
         standardConfirmed: false, njIncome: '', njStatus: '', njGross: '',
-        comparePayments: false, federalWithholding: '', estimatedPayments: '',
+        comparePayments: false, federalWithholding: '', estimatedPayments: '', appliedOverpayment: '',
     };
 }
 
@@ -44,7 +45,7 @@ const statuses = new Set(['single', 'married_filing_jointly', 'married_filing_se
 const v1MoneyFields = ['wages', 'otherIncome', 'netProfit', 'coveredWages', 'adjustments', 'enteredDeduction', 'njIncome', 'federalWithholding', 'estimatedPayments'] as const;
 const moneyFields = [...v1MoneyFields, 'qualifiedDividends', 'eligibleNetCapitalGain'] as const;
 const booleanFields = ['nj', 'comparePayments'] as const;
-type V2Inputs = Omit<TaxWorksheet, 'standardConfirmed' | 'preferentialConfirmed' | 'njStatus' | 'njGross'>;
+type V2Inputs = Omit<TaxWorksheet, 'standardConfirmed' | 'preferentialConfirmed' | 'njStatus' | 'njGross' | 'appliedOverpayment'>;
 
 function record(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid worksheet file.');
@@ -99,11 +100,24 @@ function readResidentInputs(input: Record<string, unknown>, draft: TaxWorksheet)
     return { njStatus, njGross };
 }
 
-function validateInputs(value: unknown, version: 1 | 2 | 3): TaxWorksheet {
+type DraftVersion = 1 | 2 | 3 | 4;
+
+function restoreAdditionalInputs(draft: TaxWorksheet, input: Record<string, unknown>, version: DraftVersion) {
+    if (version < 3) return draft;
+    if (version === 4) {
+        draft.appliedOverpayment = readSavedAmount(input.appliedOverpayment, false);
+        if (draft.appliedOverpayment === '') throw new Error('Missing applied overpayment.');
+        if (input.njStatus === '' && input.njGross === '') return draft;
+    }
+    return { ...draft, ...readResidentInputs(input, draft) };
+}
+
+function validateInputs(value: unknown, version: DraftVersion): TaxWorksheet {
     const input = record(value);
     const savedMoneyFields = version === 1 ? v1MoneyFields : moneyFields;
-    const stateFields = version === 3 ? ['njStatus', 'njGross'] : [];
-    exactKeys(input, ['year', 'filingStatus', 'deductionMode', ...savedMoneyFields, ...booleanFields, ...stateFields]);
+    const extraFields = version >= 3 ? ['njStatus', 'njGross'] : [];
+    if (version === 4) extraFields.push('appliedOverpayment');
+    exactKeys(input, ['year', 'filingStatus', 'deductionMode', ...savedMoneyFields, ...booleanFields, ...extraFields]);
     const draft = newWorksheet();
     if (typeof input.year !== 'number' || !worksheetYears.includes(input.year)) throw new Error('Unsupported worksheet tax year.');
     if (typeof input.filingStatus !== 'string' || !statuses.has(input.filingStatus)) throw new Error('Invalid filing status.');
@@ -118,7 +132,7 @@ function validateInputs(value: unknown, version: 1 | 2 | 3): TaxWorksheet {
     for (const key of savedMoneyFields) {
         draft[key] = readSavedAmount(input[key], key === 'netProfit');
     }
-    return version === 3 ? { ...draft, ...readResidentInputs(input, draft) } : draft;
+    return restoreAdditionalInputs(draft, input, version);
 }
 
 export function encodeWorksheetFile(draft: TaxWorksheet): string {
@@ -132,8 +146,16 @@ export function encodeWorksheetFile(draft: TaxWorksheet): string {
         enteredDeduction: draft.enteredDeduction, njIncome: draft.njIncome,
         federalWithholding: draft.federalWithholding, estimatedPayments: draft.estimatedPayments,
     };
-    const version = draft.njStatus === '' && draft.njGross === '' ? 2 : 3;
-    const inputs = version === 2 ? base : { ...base, njStatus: draft.njStatus, njGross: draft.njGross };
+    const { njStatus, njGross, appliedOverpayment } = draft;
+    const resident = njStatus !== '' || njGross !== '';
+    let version: 2 | 3 | 4 = 2;
+    if (resident) version = 3;
+    if (appliedOverpayment !== '') version = 4;
+    const inputs = {
+        ...base,
+        ...(version >= 3 && { njStatus, njGross }),
+        ...(version === 4 && { appliedOverpayment }),
+    };
     validateInputs(inputs, version);
     return JSON.stringify({ format, version, inputs }, null, 2);
 }
@@ -142,6 +164,6 @@ export function decodeWorksheetFile(text: string): TaxWorksheet {
     if (new TextEncoder().encode(text).length > MAX_WORKSHEET_FILE_BYTES) throw new Error('Worksheet file is too large.');
     const envelope = record(JSON.parse(text));
     exactKeys(envelope, ['format', 'version', 'inputs']);
-    if (envelope.format !== format || (envelope.version !== 1 && envelope.version !== 2 && envelope.version !== 3)) throw new Error('Unsupported worksheet file format.');
+    if (envelope.format !== format || (envelope.version !== 1 && envelope.version !== 2 && envelope.version !== 3 && envelope.version !== 4)) throw new Error('Unsupported worksheet file format.');
     return validateInputs(envelope.inputs, envelope.version);
 }

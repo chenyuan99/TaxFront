@@ -47,7 +47,7 @@ async function run([command, input, ...args]) {
     if (draft.standardConfirmed && !draft.deductionMode) draft.deductionMode = 'standard';
     draft.preferentialConfirmed = args.includes('--confirm-preferential');
     const fields = ['wages', 'otherIncome', 'qualifiedDividends', 'eligibleNetCapitalGain', 'netProfit', 'coveredWages', 'adjustments'];
-    if (draft.comparePayments) fields.push('federalWithholding', 'estimatedPayments');
+    if (draft.comparePayments) fields.push('federalWithholding', 'estimatedPayments', 'appliedOverpayment');
     const blanks = fields.filter(key => draft[key] === '');
     if (blanks.length && !args.includes('--confirm-blanks-zero')) return { needsConfirmation: blanks };
     if (!draft.deductionMode) return { needsConfirmation: ['deductionMode'] };

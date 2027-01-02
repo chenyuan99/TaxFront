@@ -181,11 +181,12 @@ export function makeServer(account?: { uid: string; rows: Row[] }) {
         taxDeltaCents: proposed.includedFederalTaxCents - baseline.includedFederalTaxCents, limitation };
     });
   const amount = z.string().max(32).optional().describe("Decimal dollars, blank if unknown");
-  tool("create_worksheet", "Create a local TaxFront v2 input draft. Amounts are decimal USD strings. Never sends or writes a file.",
+  tool("create_worksheet", "Create a local TaxFront input draft. Amounts are decimal USD strings. Never sends or writes a file.",
     { year: taxYear, filingStatus, wages: amount, otherIncome: amount, netProfit: amount, coveredWages: amount,
       qualifiedDividends: amount, eligibleNetCapitalGain: amount, adjustments: amount, enteredDeduction: amount,
       deductionMode: z.enum(["standard", "entered", ""]).optional(), nj: z.boolean().optional(), njIncome: amount,
-      comparePayments: z.boolean().optional(), federalWithholding: amount, estimatedPayments: amount },
+      comparePayments: z.boolean().optional(), federalWithholding: amount, estimatedPayments: amount,
+      appliedOverpayment: amount.describe("Prior federal overpayment credited to this year in dollars. Exclude it from estimatedPayments.") },
     x => {
       const text = encodeWorksheetFile({ ...newWorksheet(), ...x });
       return JSON.parse(text);

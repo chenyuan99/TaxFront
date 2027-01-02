@@ -64,3 +64,15 @@ it("retains a v3 NJ selection and refuses a hidden line 42 before overwriting", 
   await expect(call({ ...save, draft: JSON.stringify(invalid) })).rejects.toMatchObject({ code: "invalid-argument" });
   expect(await call(open)).toEqual({ draft: resident });
 });
+
+it("retains an applied payment and rejects an invalid replacement", async () => {
+  const paid = encodeWorksheetFile({
+    ...newWorksheet(), year: 2025, comparePayments: true, appliedOverpayment: "1,005.01",
+  });
+  await call({ ...save, draft: paid });
+  const invalid = JSON.parse(paid);
+  expect(invalid.version).toBe(4);
+  invalid.inputs.appliedOverpayment = "-1";
+  await expect(call({ ...save, draft: JSON.stringify(invalid) })).rejects.toMatchObject({ code: "invalid-argument" });
+  expect(await call(open)).toEqual({ draft: paid });
+});

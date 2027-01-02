@@ -239,6 +239,7 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
             changes.comparePayments = false;
             changes.federalWithholding = '';
             changes.estimatedPayments = '';
+            changes.appliedOverpayment = '';
         }
         if (key === 'qualifiedDividends' || key === 'eligibleNetCapitalGain') changes.preferentialConfirmed = false;
         revise(changes);
@@ -273,7 +274,7 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
         setError('');
     }
 
-    const money = (key: 'wages' | 'otherIncome' | 'qualifiedDividends' | 'eligibleNetCapitalGain' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'federalWithholding' | 'estimatedPayments', label: string, help?: string) =>
+    const money = (key: 'wages' | 'otherIncome' | 'qualifiedDividends' | 'eligibleNetCapitalGain' | 'netProfit' | 'coveredWages' | 'adjustments' | 'enteredDeduction' | 'federalWithholding' | 'estimatedPayments' | 'appliedOverpayment', label: string, help?: string) =>
         <MoneyField id={key} label={label} value={draft[key]} onChange={value => update(key, value)} help={help} />;
 
     const status = <WorksheetEngineStatus ready={engine !== null} loadError={loadError}
@@ -345,7 +346,9 @@ function Worksheet({ dashboard }: Readonly<{ dashboard: boolean }>) {
                             <label className="flex gap-2 items-start text-sm text-gray-700"><input type="checkbox" checked={draft.comparePayments} onChange={e => update('comparePayments', e.target.checked)} className="mt-1" /> Compare federal payments for tax year {draft.year}. Blank amounts mean zero.</label>
                             {draft.comparePayments && <>
                                 {money('federalWithholding', 'Federal income tax withheld', 'Same-year federal income tax only, not Social Security, Medicare, state or local withholding.')}
-                                {money('estimatedPayments', 'Federal estimated tax payments', 'Same-year payments only; exclude amounts applied from prior years.')}
+                                {money('estimatedPayments', 'Federal estimated tax payments', 'Enter direct payments only. Leave out any amount applied from the previous return.')}
+                                {money('appliedOverpayment', `Federal overpayment applied from ${draft.year - 1}`,
+                                    `Enter only your share credited toward ${draft.year} estimated tax. Exclude refunds and amounts already counted above.`)}
                                 <p className="text-xs text-gray-600">{paymentLimitations}</p>
                             </>}
                             {draft.nj ? <NjCalculatorInputs year={draft.year} input={worksheetNjInputs(draft)} taxableId="njIncome"

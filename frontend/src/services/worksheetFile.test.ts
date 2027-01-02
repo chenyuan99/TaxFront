@@ -107,3 +107,35 @@ describe('NJ worksheet draft versions', () => {
         expect(() => encodeWorksheetFile({ ...draft, njStatus: '' })).toThrow();
     });
 });
+
+describe('applied overpayment drafts', () => {
+    const draft = { ...newWorksheet(), year: 2025, comparePayments: true, appliedOverpayment: '1,005.01' };
+
+    it('keeps explicit zero and grouped cents distinct from a blank in each NJ mode', () => {
+        for (const state of [{}, { nj: true, njIncome: '500' },
+            { nj: true, njStatus: 'single' as const, njGross: '20000', njIncome: '500' }]) {
+            const input = { ...draft, ...state };
+            for (const appliedOverpayment of ['0', '1,005.01']) {
+                const file = encodeWorksheetFile({ ...input, appliedOverpayment, standardConfirmed: true });
+                expect(JSON.parse(file).version).toBe(4);
+                expect(decodeWorksheetFile(file)).toEqual({ ...input, appliedOverpayment });
+            }
+            const legacy = encodeWorksheetFile({ ...input, appliedOverpayment: '' });
+            expect(JSON.parse(legacy).version).toBe(input.njStatus ? 3 : 2);
+            expect(decodeWorksheetFile(legacy).appliedOverpayment).toBe('');
+        }
+    });
+
+    it('rejects invalid v4 amounts, fields and NJ combinations and rejects an incompatible version', () => {
+        const file = JSON.parse(encodeWorksheetFile(draft));
+        for (const invalid of [undefined, '', 0, '-1', '1,00', '0.001', '90071992547409.92']) {
+            const inputs = { ...file.inputs, appliedOverpayment: invalid };
+            expect(() => decodeWorksheetFile(JSON.stringify({ ...file, inputs }))).toThrow();
+        }
+        for (const extra of [{ bank: 'synthetic' }, { njGross: '1' }, { njStatus: 'single' },
+            { nj: true, njGross: '5000', njStatus: 'single', njIncome: '1000' }]) {
+            expect(() => decodeWorksheetFile(JSON.stringify({ ...file, inputs: { ...file.inputs, ...extra } }))).toThrow();
+        }
+        expect(() => decodeWorksheetFile(JSON.stringify({ ...file, version: 3 }))).toThrow();
+    });
+});

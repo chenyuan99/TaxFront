@@ -27,7 +27,7 @@ describe('worksheet review input recap', () => {
         const groups = worksheetReviewInputs({
             ...newWorksheet(), deductionMode: 'standard', standardConfirmed: true,
             enteredDeduction: 'invalid', njIncome: 'invalid',
-            federalWithholding: 'invalid', estimatedPayments: 'invalid',
+            federalWithholding: 'invalid', estimatedPayments: 'invalid', appliedOverpayment: 'invalid',
         });
         expect(groups[1].rows).toEqual([
             ['Other eligible income adjustments', 'Not entered (treated as $0.00)'],
